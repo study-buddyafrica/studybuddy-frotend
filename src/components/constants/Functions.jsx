@@ -3,17 +3,16 @@ import { jwtDecode } from "jwt-decode";
 import { authStorage } from "../../services/authStorage";
 
 export const FHOST = (
+  process.env.NEXT_PUBLIC_API_URL ||
   process.env.REACT_APP_API_URL ||
-  "http://127.0.0.1:8000"
+  "https://studybuddy-backend-testing.onrender.com/api"
 ).replace(/\/api\/?$/, "");
 
 export const checkUser = async (email) => {
-  //  FIX: Pointing to the exact explicit route defined in config/urls.py
   const serverUrl = `${FHOST}/api/auth/check_user/`;
 
   try {
     const response = await axios.post(serverUrl, { email });
-
     const responseData = response.data;
 
     if (responseData !== null) {
@@ -22,11 +21,9 @@ export const checkUser = async (email) => {
     return { error: "User not found" };
   } catch (error) {
     console.error("Error checking email:", error);
-
     if (error.response && error.response.data && error.response.data.message) {
       return { error: error.response.data.message };
     }
-
     return { error: "An unknown error occurred" };
   }
 };
@@ -34,7 +31,6 @@ export const checkUser = async (email) => {
 export const decodeJwtToken = (token) => {
   try {
     const decoded = jwtDecode(token);
-    console.log(decoded);
     return decoded;
   } catch (error) {
     console.error("Invalid token", error);
@@ -49,8 +45,6 @@ export const refreshAccessToken = async () => {
   const response = await axios.post(`${FHOST}/api/token/refresh/`, {
     refresh: refreshToken,
   });
-
-  console.log("response", response);
 
   const newAccessToken = response.data.access;
   authStorage.setTokens(newAccessToken, refreshToken);

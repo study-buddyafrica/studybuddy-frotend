@@ -8,8 +8,9 @@ import { authStorage } from "./authStorage";
 
 const getBaseUrl = () => {
   const rawBase = (
+    process.env.NEXT_PUBLIC_API_URL ||
     process.env.REACT_APP_API_URL ||
-    "https://studybuddy-backend-6vya.onrender.com/api"
+    "https://studybuddy-backend-testing.onrender.com/api"
   ).replace(/\/+$/, "");
   return rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 };
