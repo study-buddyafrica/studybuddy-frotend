@@ -1,6 +1,7 @@
 'use client';
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { FaStar, FaSearch } from "react-icons/fa";
 
 interface Tutor {
@@ -107,14 +108,12 @@ export default function TutorsPage() {
           >
             <div>
               <div className="flex items-center gap-4 mb-4">
-                <img
+                <Image
                   src={tutor.image}
                   alt={tutor.name}
+                  width={64}
+                  height={64}
                   className="w-16 h-16 rounded-full object-cover border-2 border-[#01B0F1]"
-                  onError={(e) => {
-                    // Fallback avatar
-                    (e.target as HTMLImageElement).src = "/images/tut.jpg";
-                  }}
                 />
                 <div>
                   <h2 className="font-bold font-lilita text-xl text-[#015575]">

@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { FaCheckCircle, FaGraduationCap, FaHandsHelping, FaGlobeAfrica } from "react-icons/fa";
+import { FaCheckCircle, FaHandsHelping, FaGlobeAfrica } from "react-icons/fa";
 
 export const metadata = {
   title: "About Us | StudyBuddy Africa",

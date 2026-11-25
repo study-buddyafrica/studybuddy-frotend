@@ -77,7 +77,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-7xl text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#01B0F1]/10 text-[#015575] font-medium text-sm mb-8">
             <FaStar className="text-yellow-500" />
-            <span>Africa's Premier 1-on-1 Learning Platform</span>
+            <span>Africa&apos;s Premier 1-on-1 Learning Platform</span>
           </div>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold font-lilita text-[#015575] tracking-tight max-w-4xl mx-auto leading-tight sm:leading-none">
             Learn Smarter with Collaborative Study Sessions
@@ -215,7 +215,7 @@ export default function HomePage() {
             Ready to Accelerate Your Academic Excellence?
           </h2>
           <p className="text-white/80 font-josefin text-lg max-w-2xl mx-auto mb-10">
-            Join hundreds of students, parents, and educators on Africa's most trusted learning network.
+            Join hundreds of students, parents, and educators on Africa&apos;s most trusted learning network.
           </p>
           <Link
             href="/signup"
