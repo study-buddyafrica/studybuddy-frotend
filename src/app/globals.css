@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-josefin: var(--font-josefin);
+  --font-lilita: var(--font-lilita);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-josefin), sans-serif;
+}
+
+/* Only authenticated application surfaces opt into the dashboard theme. */
+.app-dashboard,
+.app-dashboard * {
+  font-family: var(--font-josefin), sans-serif;
+}
+
+.app-dashboard h1,
+.app-dashboard h1 * {
+  font-family: var(--font-lilita), sans-serif;
+}
+
+.app-dashboard [class~="font-lilita"] {
+  font-family: var(--font-lilita), sans-serif;
+}
+
+.app-dashboard button,
+.app-dashboard input,
+.app-dashboard select,
+.app-dashboard textarea {
+  font-family: var(--font-josefin), sans-serif !important;
+}
+
+.app-dashboard button[class~="font-lilita"] {
+  font-family: var(--font-josefin), sans-serif !important;
+}
+
+.app-dashboard:not(.dark) {
+  color: #334155;
+  background-color: #f8fafc;
+}
+
+.app-dashboard:not(.dark) [class~="bg-gray-50"],
+.app-dashboard:not(.dark) [class~="bg-gray-100"] {
+  background-color: #f8fafc;
+}
+
+.app-dashboard:not(.dark) [class~="bg-gray-200"] {
+  background-color: #e2e8f0;
+}
+
+.app-dashboard:not(.dark) [class~="min-h-screen"][class~="bg-white"] {
+  background-color: #f8fafc;
+  color: #334155;
+}
+
+.app-dashboard:not(.dark) [class~="text-gray-900"],
+.app-dashboard:not(.dark) [class~="text-gray-800"] {
+  color: #1e293b;
+}
+
+.app-dashboard:not(.dark) [class~="text-gray-700"] {
+  color: #334155;
+}
+
+.app-dashboard:not(.dark) [class~="text-gray-600"] {
+  color: #475569;
+}
+
+.app-dashboard:not(.dark) [class~="text-gray-500"] {
+  color: #64748b;
+}
+
+.app-dashboard:not(.dark) [class~="text-gray-400"] {
+  color: #94a3b8;
+}
+
+.app-dashboard:not(.dark) [class~="text-blue-700"],
+.app-dashboard:not(.dark) [class~="text-blue-500"],
+.app-dashboard:not(.dark) [class~="text-blue-600"] {
+  color: #015575;
+}
+
+.app-dashboard:not(.dark) [class~="bg-blue-500"],
+.app-dashboard:not(.dark) [class~="bg-blue-600"] {
+  background-color: #015575;
+}
+
+.app-dashboard:not(.dark) [class~="bg-blue-800"] {
+  background-color: #013349;
+}
+
+.app-dashboard:not(.dark) [class~="bg-blue-700"] {
+  background-color: #01415e;
+}
+
+.app-dashboard:not(.dark) [class~="bg-blue-50"] {
+  background-color: #eaf6fc;
+}
+
+.app-dashboard:not(.dark) [class~="bg-blue-100"] {
+  background-color: #cdeafd;
+}
+
+.app-dashboard:not(.dark) [class~="border-blue-500"] {
+  border-color: #01b0f1;
+}

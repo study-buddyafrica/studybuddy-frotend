@@ -1,81 +1,98 @@
-import { useEffect, useState, useRef } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+'use client';
+import React, { useEffect, useState, useRef, useSyncExternalStore } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { FaBars, FaTimes, FaChevronDown } from "react-icons/fa";
 import { AnimatePresence, motion } from "framer-motion";
 import { authStorage } from "../services/authStorage";
 
-const programsDropdown = [
+function subscribeAuth(callback: () => void) {
+  if (typeof globalThis !== "undefined" && 'addEventListener' in globalThis) {
+    globalThis.addEventListener("storage", callback);
+    return () => globalThis.removeEventListener("storage", callback);
+  }
+  return () => {};
+}
+
+function getAuthSnapshot(): boolean {
+  return authStorage.isAuthenticated();
+}
+
+function getAuthServerSnapshot(): boolean {
+  return false;
+}
+
+interface ProgramItem {
+  title: string;
+  path: string;
+  role?: string;
+  education_level?: string;
+}
+
+const programsDropdown: ProgramItem[] = [
   {
     title: "Primary and Secondary",
-    path: "/signup",
-    state: { role: "student", education_level: "k-12" },
+    path: "/signup?role=student&education_level=k-12",
+    role: "student",
+    education_level: "k-12",
   },
   {
     title: "University and Higher Ed",
-    path: "/signup",
-    state: { role: "student", education_level: "university" },
+    path: "/signup?role=student&education_level=university",
+    role: "student",
+    education_level: "university",
   },
   {
     title: "Continuous Learning",
-    path: "/signup",
-    state: { role: "student", education_level: "continuous" },
+    path: "/signup?role=student&education_level=continuous",
+    role: "student",
+    education_level: "continuous",
   },
 ];
 
-const Navbar = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
+export default function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openDropdown, setOpenDropdown] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const navRef = useRef(null);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const isAuthenticated = useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthServerSnapshot);
+  const navRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    setIsAuthenticated(authStorage.isAuthenticated());
-  }, [location.pathname]);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  useEffect(() => {
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setMobileMenuOpen(false);
     setOpenDropdown(null);
-  }, [location.pathname, location.hash]);
+  }
 
-  // Scroll to section when landing on /home#...
   useEffect(() => {
-    if (location.pathname !== "/home" && location.pathname !== "/") return;
-    const id = location.hash?.replace("#", "");
-    if (!id) return;
-    const t = setTimeout(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    }, 100);
-    return () => clearTimeout(t);
-  }, [location.pathname, location.hash]);
+    if (typeof globalThis !== "undefined" && 'addEventListener' in globalThis) {
+      const onScroll = () => setScrolled(window.scrollY > 40);
+      globalThis.addEventListener("scroll", onScroll, { passive: true });
+      return () => globalThis.removeEventListener("scroll", onScroll);
+    }
+  }, []);
 
   const handleLogout = () => {
     authStorage.clearTokens();
-    window.location.href = "/login";
+    router.push("/login");
   };
 
-  /** Home sections: always go via /home#id so it works from any page */
-  const goToHomeSection = (sectionId) => {
+  const goToHomeSection = (sectionId: string) => {
     setMobileMenuOpen(false);
     setOpenDropdown(null);
-    if (location.pathname === "/home" || location.pathname === "/") {
+    if (pathname === "/home" || pathname === "/") {
       const el = document.getElementById(sectionId);
       if (el) {
         el.scrollIntoView({ behavior: "smooth" });
-        window.history.replaceState(null, "", `/home#${sectionId}`);
+        window.history.replaceState(null, "", `/#${sectionId}`);
       } else {
-        navigate(`/home#${sectionId}`);
+        router.push(`/#${sectionId}`);
       }
     } else {
-      navigate(`/home#${sectionId}`);
+      router.push(`/#${sectionId}`);
     }
   };
 
@@ -92,11 +109,14 @@ const Navbar = () => {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/home" className="flex-shrink-0">
-          <img
+        <Link href="/" className="flex-shrink-0">
+          <Image
             src="/images/logo.png"
             alt="StudyBuddy"
+            width={180}
+            height={64}
             className="h-14 w-auto sm:h-16"
+            priority
           />
         </Link>
 
@@ -133,8 +153,7 @@ const Navbar = () => {
                   {programsDropdown.map((item) => (
                     <Link
                       key={item.title}
-                      to={item.path}
-                      state={item.state}
+                      href={item.path}
                       className="block px-4 py-3 text-base text-[#015575] hover:bg-[#01B0F1]/10"
                     >
                       {item.title}
@@ -145,8 +164,7 @@ const Navbar = () => {
             </AnimatePresence>
           </div>
 
-          {/* Must match App.js route — change if your path is different */}
-          <Link to="/tutors" className={linkClass}>
+          <Link href="/tutors" className={linkClass}>
             Educators
           </Link>
 
@@ -158,7 +176,7 @@ const Navbar = () => {
             Lessons
           </button>
 
-          <Link to="/faq" className={linkClass}>
+          <Link href="/faq" className={linkClass}>
             FAQs
           </Link>
         </div>
@@ -174,14 +192,14 @@ const Navbar = () => {
             </button>
           ) : (
             <Link
-              to="/login"
+              href="/login"
               className="text-base font-medium text-[#015575] hover:text-[#01B0F1]"
             >
               Log in
             </Link>
           )}
           <Link
-            to="/signup"
+            href="/signup"
             className="rounded-full bg-[#01B0F1] px-6 py-2.5 text-base font-semibold text-white shadow-sm transition hover:bg-[#015575]"
           >
             Start learning free
@@ -216,7 +234,7 @@ const Navbar = () => {
                 How it works
               </button>
               <Link
-                to="/tutors"
+                href="/tutors"
                 className="block rounded-lg px-3 py-3 text-base font-medium text-[#015575]"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -230,7 +248,7 @@ const Navbar = () => {
                 Lessons
               </button>
               <Link
-                to="/faq"
+                href="/faq"
                 className="block rounded-lg px-3 py-3 text-base font-medium text-[#015575]"
                 onClick={() => setMobileMenuOpen(false)}
               >
@@ -244,8 +262,7 @@ const Navbar = () => {
                 {programsDropdown.map((item) => (
                   <Link
                     key={item.title}
-                    to={item.path}
-                    state={item.state}
+                    href={item.path}
                     className="block rounded-lg px-3 py-3 text-base text-[#015575]"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -265,7 +282,7 @@ const Navbar = () => {
                   </button>
                 ) : (
                   <Link
-                    to="/login"
+                    href="/login"
                     className="rounded-lg px-3 py-3 text-base font-medium text-[#015575]"
                     onClick={() => setMobileMenuOpen(false)}
                   >
@@ -273,7 +290,7 @@ const Navbar = () => {
                   </Link>
                 )}
                 <Link
-                  to="/signup"
+                  href="/signup"
                   className="rounded-full bg-[#01B0F1] py-3.5 text-center text-base font-semibold text-white"
                   onClick={() => setMobileMenuOpen(false)}
                 >
@@ -286,6 +303,4 @@ const Navbar = () => {
       </AnimatePresence>
     </nav>
   );
-};
-
-export default Navbar;
+}

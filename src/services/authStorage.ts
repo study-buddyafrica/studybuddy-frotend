@@ -1,15 +1,27 @@
-// src/services/authStorage.js
+// src/services/authStorage.ts
 // Access token lives ONLY in memory.
 // Refresh token lives in sessionStorage (dies when tab closes).
 // localStorage is never used for tokens again.
 // All browser storage access is SSR-safe guarded with typeof window !== 'undefined'.
 
-let accessToken = null;
+let accessToken: string | null = null;
 
 const isBrowser = typeof window !== "undefined";
 
+export interface UserInfo {
+  id?: string | number;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  role?: string;
+  is_superuser?: boolean;
+  country?: string;
+  onboarding_completed?: boolean;
+  [key: string]: unknown;
+}
+
 export const authStorage = {
-  setTokens(access, refresh) {
+  setTokens(access: string | null, refresh: string | null): void {
     accessToken = access || null;
 
     if (!isBrowser) return;
@@ -25,17 +37,17 @@ export const authStorage = {
     localStorage.removeItem("refresh_token");
   },
 
-  getAccessToken() {
+  getAccessToken(): string | null {
     return accessToken;
   },
 
-  getRefreshToken() {
+  getRefreshToken(): string | null {
     if (!isBrowser) return null;
     return sessionStorage.getItem("refresh_token");
   },
 
   // --- User Info Helpers ---
-  getUserInfo() {
+  getUserInfo(): UserInfo | null {
     if (!isBrowser) return null;
     try {
       const info = localStorage.getItem("userInfo");
@@ -45,7 +57,7 @@ export const authStorage = {
     }
   },
 
-  setUserInfo(info) {
+  setUserInfo(info: UserInfo | null): void {
     if (!isBrowser) return;
     if (info) {
       localStorage.setItem("userInfo", JSON.stringify(info));
@@ -55,7 +67,7 @@ export const authStorage = {
   },
 
   // Complete cleanup on logout or auth failure
-  clearTokens() {
+  clearTokens(): void {
     accessToken = null;
     if (!isBrowser) return;
     sessionStorage.removeItem("refresh_token");
@@ -64,11 +76,11 @@ export const authStorage = {
     localStorage.removeItem("userInfo");
   },
 
-  isAuthenticated() {
+  isAuthenticated(): boolean {
     return Boolean(accessToken);
   },
 
-  hasStoredSession() {
+  hasStoredSession(): boolean {
     if (!isBrowser) return false;
     return Boolean(sessionStorage.getItem("refresh_token"));
   },

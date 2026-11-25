@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import React from "react";
+import Image from "next/image";
+import Link from "next/link";
 import {
   FaTwitter,
   FaLinkedin,
@@ -9,9 +11,9 @@ import {
 import { MdEmail } from "react-icons/md";
 
 const productLinks = [
-  { name: "How it works", path: "/home#how-it-works" },
+  { name: "How it works", path: "/#how-it-works" },
   { name: "Educators", path: "/tutors" },
-  { name: "Lessons", path: "/home#lessons" },
+  { name: "Lessons", path: "/#lessons" },
   { name: "FAQs", path: "/faq" },
   { name: "Start learning", path: "/signup" },
 ];
@@ -31,10 +33,12 @@ export default function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="sm:col-span-2 lg:col-span-1">
-            <Link to="/home" className="inline-block">
-              <img
+            <Link href="/" className="inline-block">
+              <Image
                 src="/images/logo.png"
                 alt="StudyBuddy Africa"
+                width={160}
+                height={48}
                 className="h-12 w-auto object-contain"
               />
             </Link>
@@ -81,7 +85,7 @@ export default function Footer() {
               {productLinks.map((link) => (
                 <li key={link.path}>
                   <Link
-                    to={link.path}
+                    href={link.path}
                     className="font-josefin text-sm text-white/75 transition hover:text-white"
                   >
                     {link.name}
@@ -98,7 +102,7 @@ export default function Footer() {
               {companyLinks.map((link) => (
                 <li key={link.path}>
                   <Link
-                    to={link.path}
+                    href={link.path}
                     className="font-josefin text-sm text-white/75 transition hover:text-white"
                   >
                     {link.name}
