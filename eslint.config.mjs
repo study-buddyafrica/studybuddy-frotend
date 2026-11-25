@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Ignore legacy CRA subtrees not yet migrated to TypeScript
     "src/pages/**",
+    "src/legacy-pages/**",
     "src/components/admin/**",
     "src/components/auth/**",
     "src/components/common/**",

@@ -157,7 +157,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/15 pt-8 sm:flex-row">
           <p className="font-josefin text-xs text-white/60">
-            © {new Date().getFullYear()} StudyBuddy Africa. All rights reserved.
+            © 2026 StudyBuddy Africa. All rights reserved.
           </p>
           <p className="font-josefin text-xs text-white/50">
             Built for learners, parents & educators

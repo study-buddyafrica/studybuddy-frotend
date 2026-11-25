@@ -24,7 +24,7 @@ import {
 } from "./utils/onboardingRoutes";
 import RoleSelection from "./components/RoleSelection";
 import Scheduler from "./components/teachers/Scheduler";
-import HomePage from "./pages/HomePage";
+import HomePage from "./legacy-pages/HomePage";
 
 import Dashboard from "./components/admin/Dashboard";
 import Users from "./components/admin/Users";
@@ -39,26 +39,26 @@ import AdminWithdrawals from "./components/admin/Withdrawals";
 
 import CookieConsent from "./components/CookieConsent";
 
-const TutorProfilesPage = lazy(() => import("./pages/TutorProfilesPage"));
-const BlogPage = lazy(() => import("./pages/BlogPage"));
-const FAQPage = lazy(() => import("./pages/FAQPage"));
-const TestimonialPage = lazy(() => import("./pages/TestimonialPage"));
-const PricingPage = lazy(() => import("./pages/PricingPage"));
-const MeetTheTeamPage = lazy(() => import("./pages/MeetTheTeamPage"));
-const LiveChatPage = lazy(() => import("./pages/LiveChatPage"));
-const LoginPage = lazy(() => import("./pages/LoginPage"));
-const ForgotPasswordPage = lazy(() => import("./pages/ForgotPasswordPage"));
-const ParentSignUpPage = lazy(() => import("./pages/UniversalSignUpPage"));
-const VerificationCodePage = lazy(() => import("./pages/VerificationCodePage"));
-const AboutUsPage = lazy(() => import("./pages/AboutUsPage"));
-const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
-const CookiesPolicy = lazy(() => import("./pages/CookiesPolicy"));
+const TutorProfilesPage = lazy(() => import("./legacy-pages/TutorProfilesPage"));
+const BlogPage = lazy(() => import("./legacy-pages/BlogPage"));
+const FAQPage = lazy(() => import("./legacy-pages/FAQPage"));
+const TestimonialPage = lazy(() => import("./legacy-pages/TestimonialPage"));
+const PricingPage = lazy(() => import("./legacy-pages/PricingPage"));
+const MeetTheTeamPage = lazy(() => import("./legacy-pages/MeetTheTeamPage"));
+const LiveChatPage = lazy(() => import("./legacy-pages/LiveChatPage"));
+const LoginPage = lazy(() => import("./legacy-pages/LoginPage"));
+const ForgotPasswordPage = lazy(() => import("./legacy-pages/ForgotPasswordPage"));
+const ParentSignUpPage = lazy(() => import("./legacy-pages/UniversalSignUpPage"));
+const VerificationCodePage = lazy(() => import("./legacy-pages/VerificationCodePage"));
+const AboutUsPage = lazy(() => import("./legacy-pages/AboutUsPage"));
+const PrivacyPolicy = lazy(() => import("./legacy-pages/PrivacyPolicy"));
+const CookiesPolicy = lazy(() => import("./legacy-pages/CookiesPolicy"));
 const ChildrenSafetyGuidelines = lazy(
-  () => import("./pages/Children-Safety-Guidelines"),
+  () => import("./legacy-pages/Children-Safety-Guidelines"),
 );
-const TermsAndConditions = lazy(() => import("./pages/Terms-and-Conditions"));
-const ConfirmEmail = lazy(() => import("./pages/ConfirmEmail"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const TermsAndConditions = lazy(() => import("./legacy-pages/Terms-and-Conditions"));
+const ConfirmEmail = lazy(() => import("./legacy-pages/ConfirmEmail"));
+const NotFound = lazy(() => import("./legacy-pages/NotFound"));
 
 const StudentDashboard = lazy(() => import("./components/StudentDashboard"));
 const TeacherDashboard = lazy(() => import("./components/TeacherDashboard"));
