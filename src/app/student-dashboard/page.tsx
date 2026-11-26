@@ -2,7 +2,6 @@
 
 import React from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-// @ts-expect-error legacy JSX component
 import StudentDashboard from "@/components/StudentDashboard";
 
 export default function StudentDashboardPage() {

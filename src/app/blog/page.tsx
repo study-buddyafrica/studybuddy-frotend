@@ -2,13 +2,12 @@
 
 import React from "react";
 import MainLayout from "@/components/layouts/MainLayout";
-// @ts-expect-error legacy JS component
-import Blog from "@/legacy-pages/Blog";
+import BlogPage from "@/components/pages/BlogPage";
 
 export default function BlogRoute() {
   return (
     <MainLayout>
-      <Blog />
+      <BlogPage />
     </MainLayout>
   );
 }

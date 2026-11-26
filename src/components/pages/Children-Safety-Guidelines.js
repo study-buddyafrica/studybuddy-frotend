@@ -171,7 +171,7 @@ const SafetyGuidelines = () => {
 
         {/* Footer */}
         <footer className="bg-gradient-to-r from-grey-200 to-blue-400 mt-12 pt-8 border-t border-gray-100 text-center text-gray-500 text-sm font-josefin">
-          © {new Date().getFullYear()} StudyBuddy Africa. All rights reserved.<br />
+          © 2026 StudyBuddy Africa. All rights reserved.<br />
           Committed to Safe Digital Learning Environments
         </footer>
       </div>

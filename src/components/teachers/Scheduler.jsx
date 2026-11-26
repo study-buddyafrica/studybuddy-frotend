@@ -16,7 +16,11 @@ import {
 import { authStorage } from "../../services/authStorage";
 
 const Scheduler = ({ userInfo }) => {
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 0, 1));
+
+  useEffect(() => {
+    setCurrentDate(new Date());
+  }, []);
   const [selectedDay, setSelectedDay] = useState(null);
   const [activeTab, setActiveTab] = useState('availability');
   const [availableTimes, setAvailableTimes] = useState({});

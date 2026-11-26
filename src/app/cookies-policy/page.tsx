@@ -2,8 +2,7 @@
 
 import React from "react";
 import MainLayout from "@/components/layouts/MainLayout";
-// @ts-expect-error legacy JS component
-import CookiesPolicy from "@/legacy-pages/CookiesPolicy";
+import CookiesPolicy from "@/components/pages/CookiesPolicy";
 
 export default function CookiesPolicyRoute() {
   return (

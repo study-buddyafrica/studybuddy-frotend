@@ -1,14 +1,18 @@
 "use client";
 
-import React from "react";
+import dynamic from "next/dynamic";
 import MainLayout from "@/components/layouts/MainLayout";
-// @ts-expect-error legacy JS component
-import Scheduler from "@/legacy-pages/Scheduler";
+import { authStorage } from "@/services/authStorage";
+
+const Scheduler = dynamic(() => import("@/components/teachers/Scheduler"), {
+  ssr: false,
+});
 
 export default function SchedulerRoute() {
+  const userInfo = authStorage.getUserInfo() || {};
   return (
     <MainLayout>
-      <Scheduler />
+      <Scheduler userInfo={userInfo} />
     </MainLayout>
   );
 }

@@ -557,7 +557,7 @@ const PrivacyPolicy = () => {
 
           {/* Footer */}
           <footer className="mt-12 pt-8 border-t border-gray-100 text-center text-gray-500 text-sm">
-            © {new Date().getFullYear()} StudyBuddy Africa. All rights reserved.<br />
+            © 2026 StudyBuddy Africa. All rights reserved.<br />
             Protecting Your Privacy, Ensuring Digital Safety
           </footer>
         </div>
