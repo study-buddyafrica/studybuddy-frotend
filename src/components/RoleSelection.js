@@ -1,18 +1,18 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 
 const RoleSelection = () => {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const handleRoleSelect = (role) => {
     localStorage.setItem('selectedRole', role); // Store the selected role
 
     if (role === 'teacher') {
-      navigate('/teacher-dashboard');
+      router.push('/teacher-dashboard');
     } else if (role === 'parent') {
-      navigate('/parent-dashboard');
+      router.push('/parent-dashboard/home');
     } else if (role === 'admin') {
-      navigate('/admin');
+      router.push('/admin');
     }
   };
 

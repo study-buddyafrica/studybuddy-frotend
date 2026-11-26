@@ -1,5 +1,6 @@
 import React from 'react';
-import { Outlet, useLocation, useNavigate, Link } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, 
   Users, 
@@ -27,14 +28,13 @@ const navigation = [
   { name: 'Tutors', href: '/admin/tutors', icon: GraduationCap },
 ];
 
-const AdminLayout = () => {
-  const location = useLocation();
-  const navigate = useNavigate();
+const AdminLayout = ({ children }) => {
+  const pathname = usePathname();
+  const router = useRouter();
 
   const handleLogout = () => {
     authStorage.clearTokens();
-    // Redirect to login page
-    navigate('/login');
+    router.push('/login');
   };
 
   return (
@@ -52,14 +52,14 @@ const AdminLayout = () => {
                   {navigation.map((item) => (
                     <li key={item.name}>
                       <Link
-                        to={item.href}
+                        href={item.href}
                         className={`group flex items-center gap-x-3 rounded-lg px-3 py-2 text-sm font-medium ${
-                          item.href === location.pathname
+                          item.href === pathname
                             ? 'bg-[#01B0F1] text-white shadow-sm'
                             : 'text-[#B4C8DC] hover:bg-white/10 hover:text-white'
                         }`}
                       >
-                        <span className={`inline-flex h-8 w-8 items-center justify-center rounded-md ${item.href === location.pathname ? 'bg-white/15 text-white' : 'bg-white/5 text-[#B4C8DC]'}`}>
+                        <span className={`inline-flex h-8 w-8 items-center justify-center rounded-md ${item.href === pathname ? 'bg-white/15 text-white' : 'bg-white/5 text-[#B4C8DC]'}`}>
                           <item.icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         {item.name}
@@ -87,13 +87,13 @@ const AdminLayout = () => {
         <header className="sticky top-0 z-20 border-b border-blue-300 bg-gradient-to-r from-[#f2f9fe] to-[#cdeafd] shadow-sm">
           <div className="px-4 py-6 sm:px-6 lg:px-8">
             <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">
-              {navigation.find((item) => item.href === location.pathname)?.name || 'Dashboard'}
+              {navigation.find((item) => item.href === pathname)?.name || 'Dashboard'}
             </h1>
           </div>
         </header>
         <main className="min-h-[calc(100vh-5rem)] bg-[#F8FAFC] py-6">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <Outlet />
+            {children}
           </div>
         </main>
       </div>

@@ -1,27 +1,28 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom'; // Using useLocation to set active class
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import './Sidebar.css';
 
 const Sidebar = () => {
-  const location = useLocation(); // Get current route to set active class
+  const pathname = usePathname();
 
   return (
     <div className="sidebar">
       <h2>StudyBuddy</h2>
       <div className="menu-items">
-        <Link to="/dashboard/home" className={`menu-item ${location.pathname === "/dashboard/home" ? "active" : ""}`}>
+        <Link href="/dashboard/home" className={`menu-item ${pathname === "/dashboard/home" ? "active" : ""}`}>
           <div className="icon">🏠</div> Home
         </Link>
-        <Link to="/dashboard/courses" className={`menu-item ${location.pathname === "/dashboard/courses" ? "active" : ""}`}>
+        <Link href="/dashboard/courses" className={`menu-item ${pathname === "/dashboard/courses" ? "active" : ""}`}>
           <div className="icon">📚</div> Courses
         </Link>
-        <Link to="/dashboard/assignments" className={`menu-item ${location.pathname === "/dashboard/assignments" ? "active" : ""}`}>
+        <Link href="/dashboard/assignments" className={`menu-item ${pathname === "/dashboard/assignments" ? "active" : ""}`}>
           <div className="icon">📝</div> Assignments
         </Link>
-        <Link to="/dashboard/grades" className={`menu-item ${location.pathname === "/dashboard/grades" ? "active" : ""}`}>
+        <Link href="/dashboard/grades" className={`menu-item ${pathname === "/dashboard/grades" ? "active" : ""}`}>
           <div className="icon">📊</div> Grades
         </Link>
-        <Link to="/dashboard/settings" className={`menu-item ${location.pathname === "/dashboard/settings" ? "active" : ""}`}>
+        <Link href="/dashboard/settings" className={`menu-item ${pathname === "/dashboard/settings" ? "active" : ""}`}>
           <div className="icon">⚙️</div> Settings
         </Link>
       </div>

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRouter } from 'next/navigation';
 import { FHOST } from '../constants/Functions';
 import { authStorage } from "../../services/authStorage";
 import 'intasend-inlinejs-sdk';
@@ -14,7 +14,7 @@ const Intasend = ({ fetchTransactionHistory, userInfo }) => {
   const handleFailedRef = useRef(null);
   const handleInProgressRef = useRef(null);
 
-  const navigate = useNavigate();
+  const router = useRouter();
 
   useEffect(() => {
     const intasend = new window.IntaSend({

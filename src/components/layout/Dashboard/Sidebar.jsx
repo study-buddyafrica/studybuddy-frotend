@@ -14,7 +14,8 @@ import {
     Box,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
     LayoutDashboard,
     Users,
@@ -67,12 +68,12 @@ const Sidebar = ({ mobileOpen, onClose, userInfo }) => {
 };
 
 const SidebarContent = ({ onClose, userInfo }) => {
-    const location = useLocation();
-    const navigate = useNavigate();
+    const pathname = usePathname();
+    const router = useRouter();
 
     const handleLogout = () => {
         authStorage.clearTokens();
-        navigate("/login"); // Redirect to login page
+        router.push("/login"); // Redirect to login page
     };
 
     return (
@@ -108,11 +109,12 @@ const SidebarContent = ({ onClose, userInfo }) => {
             {/* Navigation */}
             <List>
                 {navigation.map((item) => {
-                    const isActive = location.pathname === item.href;
+                    const isActive = pathname === item.href;
                     return (
                         <ListItemButton
                             key={item.name}
                             component={Link}
+                            href={item.href}
                             to={item.href}
                             onClick={onClose}
                             sx={{

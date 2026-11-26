@@ -5,14 +5,15 @@ import SearchIcon from "@mui/icons-material/Search";
 import HomeIcon from "@mui/icons-material/Home";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 import MenuIcon from "@mui/icons-material/Menu";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { navigation } from "./Sidebar";
 import { authStorage } from "../../../services/authStorage";
 
 const Header = ({ onMenuClick, user }) => {
-    const location = useLocation();
-    const navigate = useNavigate();
-    const pageTitle = navigation.find((item) => item.href === location.pathname)?.name || "Dashboard";
+    const pathname = usePathname();
+    const router = useRouter();
+    const pageTitle = navigation.find((item) => item.href === pathname)?.name || "Dashboard";
 
     const [anchorEl, setAnchorEl] = useState(null);
     const handleMenuOpen = (event) => setAnchorEl(event.currentTarget);
@@ -21,7 +22,7 @@ const Header = ({ onMenuClick, user }) => {
     const handleLogout = () => {
         setAnchorEl(null);
         authStorage.clearTokens();
-        navigate("/login");
+        router.push("/login");
     };
 
     return (
@@ -46,7 +47,7 @@ const Header = ({ onMenuClick, user }) => {
                         <MenuIcon />
                     </IconButton>
                     <Breadcrumbs aria-label="breadcrumb" sx={{ color: "white" }}>
-                        <Link to="/">
+                        <Link href="/">
                             <HomeIcon fontSize="small" sx={{ color: "white" }} />
                         </Link>
                         <Typography sx={{ color: "white" }}>{pageTitle}</Typography>
