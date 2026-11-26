@@ -502,7 +502,7 @@ const Step1TeacherAccountOtp = ({
       {/* ========================================================================= */}
       <div className="sticky bottom-0 bg-[#F8FAFC]/95 backdrop-blur-md pt-4 pb-2 border-t border-slate-200/90 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
         <Link
-          to="/login"
+          href="/login"
           className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-2 sm:order-1"
         >
           <FaArrowLeft className="w-3 h-3" />

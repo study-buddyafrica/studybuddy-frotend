@@ -615,7 +615,7 @@ const Step1AccountOtp = ({
       {/* ========================================================================= */}
       <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200">
         <Link
-          to="/signup"
+          href="/signup"
           className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors font-josefin order-2 sm:order-1"
         >
           <FaArrowLeft className="w-3 h-3" />

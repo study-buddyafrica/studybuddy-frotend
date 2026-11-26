@@ -388,14 +388,14 @@ function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Link
-                to="/signup"
+                href="/signup"
                 className="inline-flex items-center gap-2 rounded-full bg-[#01B0F1] px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-[#015575]"
               >
                 Start learning free
                 <FaArrowRight className="text-xs" />
               </Link>
               <Link
-                to="/tutors"
+                href="/tutors"
                 className="inline-flex items-center rounded-full border border-[#015575]/20 bg-white px-6 py-3 text-sm font-semibold text-[#015575] hover:bg-[#f0f9ff]"
               >
                 Meet our educators
@@ -683,11 +683,7 @@ function HomePage() {
                       ))}
                     </ul>
                     <Link
-                      to="/signup"
-                      state={{
-                        role: track.role || "student",
-                        education_level: track.education_level,
-                      }}
+                      href="/signup"
                       className="mt-6 inline-flex items-center justify-center rounded-full border border-[#015575]/20 bg-white px-4 py-2.5 text-sm font-semibold text-[#015575] transition hover:border-[#01B0F1] hover:bg-[#01B0F1]/5"
                     >
                       {ctaLabel}
@@ -787,15 +783,7 @@ function HomePage() {
                   ))}
                 </ul>
                 <Link
-                  to="/signup"
-                  state={{
-                    role:
-                      audienceTab === "teacher"
-                        ? "teacher"
-                        : audienceTab === "parent"
-                          ? "parent"
-                          : "student",
-                  }}
+                  href="/signup"
                   className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#01B0F1] px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#015575]"
                 >
                   {audienceTab === "teacher"
@@ -854,7 +842,7 @@ function HomePage() {
               </p>
             </div>
             <Link
-              to="/tutors"
+              href="/tutors"
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#015575] shadow-lg transition hover:bg-[#e1f3ff]"
             >
               Browse all educators
@@ -956,7 +944,7 @@ function HomePage() {
                       </div>
 
                       <Link
-                        to="/tutors"
+                        href="/tutors"
                         className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#015575] py-2.5 text-sm font-semibold text-white transition hover:bg-[#01B0F1]"
                       >
                         View profile
@@ -1014,7 +1002,7 @@ function HomePage() {
               </p>
             </div>
             <Link
-              to="/tutors"
+              href="/tutors"
               className="inline-flex shrink-0 items-center justify-center rounded-full border border-[#015575]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#015575] hover:border-[#01B0F1]"
             >
               Explore all lessons
@@ -1185,7 +1173,7 @@ function HomePage() {
             app.
           </p>
           <Link
-            to="/faq"
+            href="/faq"
             className="mt-4 inline-flex text-sm font-semibold text-[#01B0F1] hover:text-[#015575]"
           >
             View all FAQs →

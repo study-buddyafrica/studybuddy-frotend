@@ -125,7 +125,7 @@ const FaqPage = () => {
           <p className="font-josefin text-sm text-white/90">Still need help?</p>
           <p className="mt-1 font-lilita text-xl">We’re here for you</p>
           <Link
-            to="/signup"
+            href="/signup"
             className="mt-4 inline-flex rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-[#015575] hover:bg-[#e1f3ff]"
           >
             Create an account

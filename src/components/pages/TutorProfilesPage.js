@@ -115,7 +115,7 @@ const TutorProfilesPage = () => {
               className="w-full flex-1 rounded-full border-0 bg-white/15 px-5 py-3 font-josefin text-white placeholder-white/60 outline-none ring-1 ring-white/25 focus:bg-white/20 focus:ring-2 focus:ring-white/40"
             />
             <Link
-              to="/signup"
+              href="/signup"
               className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#015575] shadow hover:bg-[#e1f3ff]"
             >
               Start learning
@@ -230,8 +230,7 @@ const TutorProfilesPage = () => {
                   </div>
 
                   <Link
-                    to="/signup"
-                    state={{ role: "student" }}
+                    href="/signup"
                     className="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#015575] py-2.5 text-sm font-semibold text-white transition hover:bg-[#01B0F1]"
                   >
                     Book a session
