@@ -1,5 +1,6 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FaCheck,
   FaShieldAlt,
@@ -104,7 +105,8 @@ const OnboardingLayout = ({
   onStepClick = null,
   onSaveAndExit = null,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (path) => router.push(path);
   const stepPercentage = Math.round((currentStep / 4) * 100);
 
   const stepsConfig =
@@ -129,7 +131,7 @@ const OnboardingLayout = ({
       {/* ========================================================================= */}
       <header className="md:hidden bg-gradient-to-r from-[#013349] via-[#01425c] to-[#015575] text-white px-5 py-4 shadow-md shrink-0 z-30">
         <div className="flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2">
+          <Link href="/" className="flex items-center gap-2">
             <div className="bg-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl border border-white/20">
               <img
                 src="/images/logo.png"
@@ -199,7 +201,7 @@ const OnboardingLayout = ({
         {/* Top: Brand Logo + Role Portal Identifier */}
         <div className="relative z-10 shrink-0">
           <Link
-            to="/"
+            href="/"
             className="inline-flex flex-col items-start gap-2 group transition-transform hover:scale-[1.02]"
             aria-label="StudyBuddy Africa Home"
           >

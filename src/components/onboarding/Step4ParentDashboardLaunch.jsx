@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import {
   FaArrowLeft,
   FaArrowRight,
@@ -26,7 +26,8 @@ const Step4ParentDashboardLaunch = ({
   registrationData = null,
   onBack = null,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (to) => router.push(to);
 
   // ---------------------------------------------------------------------------
   // Retrieve saved onboarding data from session storage with robust fallbacks

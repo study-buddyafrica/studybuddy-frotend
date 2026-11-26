@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useNextLocation } from "../../utils/navigationCompat";
 import OnboardingLayout from "./OnboardingLayout";
 import Step1AccountOtp from "./Step1AccountOtp";
 import Step2AcademicProfile from "./Step2AcademicProfile";
@@ -23,9 +24,13 @@ import { getDashboardPath, stepNumberFromOnboardingStep } from "../../utils/onbo
  * Manages steps, role detection, state persistence, and seamless transitions.
  */
 const OnboardingWizard = ({ initialStep = 1 }) => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
-  const navigate = useNavigate();
+  const searchParams = useSearchParams();
+  const location = useNextLocation();
+  const router = useRouter();
+  const navigate = (to, opts) => {
+    if (opts?.replace) router.replace(to);
+    else router.push(to);
+  };
 
   // Read step from URL param if available (?step=1, ?step=2)
   const stepParam = parseInt(searchParams.get("step"), 10);
@@ -86,18 +91,11 @@ const OnboardingWizard = ({ initialStep = 1 }) => {
     (role === "teacher" || role === "parent" ? "+254 712 345 678" : "");
 
   // Keep URL in sync with step and role
-const goToStep = (stepNumber) => {
-  setCurrentStep(stepNumber);
-  const nextParams = new URLSearchParams(searchParams);
-  nextParams.set("step", String(stepNumber));
-  nextParams.delete("role"); // role is in the path
-  setSearchParams(nextParams, { replace: true });
-
-  const base = `/onboarding/${role === "teacher" || role === "parent" ? role : "student"}`;
-  if (!location.pathname.startsWith(base)) {
+  const goToStep = (stepNumber) => {
+    setCurrentStep(stepNumber);
+    const base = `/onboarding/${role === "teacher" || role === "parent" ? role : "student"}`;
     navigate(`${base}?step=${stepNumber}`, { replace: true });
-  }
-};
+  };
 
   // Hydration & Resume Guard (SAD SBA-SAD-2026-006 §7 & PR #38)
   useEffect(() => {

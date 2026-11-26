@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import {
   FaRocket,
   FaArrowLeft,
@@ -23,7 +23,8 @@ const Step4TeacherDashboardLaunch = ({
   registrationData = null,
   onBack = null,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (to) => router.push(to);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 

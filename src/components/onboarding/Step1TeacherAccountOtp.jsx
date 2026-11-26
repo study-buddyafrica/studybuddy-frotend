@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link } from "react-router-dom";
+import Link from "next/link";
 import {
   // FaShieldAlt, // 'FaShieldAlt' is declared but its value is never read.
   FaEnvelope,

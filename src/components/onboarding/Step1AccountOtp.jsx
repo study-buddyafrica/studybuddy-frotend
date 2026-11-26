@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   FaEnvelope,
   FaClock,
@@ -24,7 +25,8 @@ const Step1AccountOtp = ({
   registrationData = null,
   onVerificationSuccess = null,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (to) => router.push(to);
 
   // Email context
   const [email, setEmail] = useState(

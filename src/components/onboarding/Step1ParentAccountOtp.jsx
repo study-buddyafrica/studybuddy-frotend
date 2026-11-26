@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import {
   FaShieldAlt,
   FaEnvelope,
@@ -28,7 +28,8 @@ const Step1ParentAccountOtp = ({
   registrationData = null,
   onVerificationSuccess = null,
 }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (to) => router.push(to);
 
   // ---------------------------------------------------------------------------
   // State: Identity & Contact Details (Clean initial state)

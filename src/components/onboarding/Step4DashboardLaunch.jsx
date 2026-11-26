@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import {
   FaRocket,
   FaArrowLeft,
@@ -17,7 +17,8 @@ import { onboardingService, getErrorMessage } from "../../services/onboardingSer
  * Displays synthesized profile, regional cohort community banner, and launches student dashboard.
  */
 const Step4DashboardLaunch = ({ onBack = null }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
+  const navigate = (to) => router.push(to);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
