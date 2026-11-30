@@ -1,10 +1,10 @@
 import React from "react";
-import BlankLayout from "@/components/layouts/BlankLayout";
+import AuthLayout from "@/features/auth/components/AuthLayout";
 
 export default function AuthGroupLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <BlankLayout>{children}</BlankLayout>;
+  return <AuthLayout>{children}</AuthLayout>;
 }

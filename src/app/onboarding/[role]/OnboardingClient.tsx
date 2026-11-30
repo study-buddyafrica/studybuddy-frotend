@@ -1,7 +1,7 @@
 'use client';
 import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import OnboardingWizard from "@/components/onboarding/OnboardingWizard";
+import OnboardingWizard from "@/features/onboarding/components/OnboardingWizard";
 import { normalizeRole } from "@/utils/onboardingRoutes";
 
 function OnboardingInner({ initialRole }: { initialRole: string }) {

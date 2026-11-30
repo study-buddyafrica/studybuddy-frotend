@@ -43,6 +43,10 @@ export const authStorage = {
     }
   },
 
+  getUser(): UserInfo | null {
+    return this.getUserInfo();
+  },
+
   setUserInfo(info: UserInfo | null): void {
     if (!isBrowser) return;
     if (info) {
@@ -50,6 +54,10 @@ export const authStorage = {
     } else {
       localStorage.removeItem("userInfo");
     }
+  },
+
+  setUser(info: UserInfo | null): void {
+    this.setUserInfo(info);
   },
 
   // Complete cleanup on logout or auth failure

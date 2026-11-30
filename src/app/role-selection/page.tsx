@@ -2,7 +2,7 @@
 
 import React from "react";
 import MainLayout from "@/components/layouts/MainLayout";
-import RoleSelection from "@/components/RoleSelection";
+import RoleSelection from "@/features/onboarding/components/RoleSelection";
 
 export default function RoleSelectionRoute() {
   return (

@@ -2,7 +2,7 @@
 
 import React from "react";
 import AdminProtectedRoute from "@/components/auth/AdminProtectedRoute";
-import AdminLayout from "@/components/layout/AdminLayout";
+import AdminLayout from "@/features/admin/components/AdminLayout";
 
 export default function AdminAppLayout({ children }: { children: React.ReactNode }) {
   return (
