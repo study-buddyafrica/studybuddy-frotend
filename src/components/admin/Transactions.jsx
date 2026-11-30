@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { DollarSign, Send } from "lucide-react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions.jsx";
+import { FHOST } from "../constants/Functions";
 import { authStorage } from "../../services/authStorage";
 
 const Transactions = () => {

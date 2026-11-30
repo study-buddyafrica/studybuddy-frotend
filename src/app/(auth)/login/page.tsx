@@ -184,8 +184,8 @@ export default function LoginPage() {
         return;
       }
 
-      const accessToken = UserInfo.access;
-      const refreshToken = UserInfo.refresh;
+      const accessToken = typeof UserInfo.access === "string" ? UserInfo.access : null;
+      const refreshToken = typeof UserInfo.refresh === "string" ? UserInfo.refresh : null;
 
       authStorage.setTokens(accessToken, refreshToken);
 

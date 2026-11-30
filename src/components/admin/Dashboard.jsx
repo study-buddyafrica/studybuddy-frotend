@@ -13,7 +13,7 @@ import {
 } from 'chart.js';
 import { Users } from 'lucide-react';
 import axios from 'axios';
-import { FHOST } from '../constants/Functions.jsx';
+import { FHOST } from '../constants/Functions';
 import { authStorage } from "../../services/authStorage";
 
 ChartJS.register(

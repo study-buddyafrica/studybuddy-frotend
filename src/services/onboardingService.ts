@@ -1,31 +1,39 @@
 /**
  * Onboarding API client — contracts from SBA-SAD-2026-006 §7 & PR #38 Handoff Report.
  * Dashboard hydration: SBA-SPEC-2026-007 §4
- * Target: https://studybuddy-backend-6vya.onrender.com/api
+ * Target: local dev fallback http://127.0.0.1:8000/api
  */
-import axios from "axios";
-import { authStorage } from "./authStorage";
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
+import { authStorage } from "@/lib/authStorage";
+import type {
+  CurriculumType,
+  RelationshipType,
+  UserDashboardData,
+  StudentStep2Payload,
+  StudentStep3Payload,
+  ParentStep2Payload,
+  ParentStep3Payload,
+} from "@/types/onboarding";
+import type { UserInfo } from "@/types/auth";
 
-const getBaseUrl = () => {
+const getBaseUrl = (): string => {
   const rawBase = (
     process.env.NEXT_PUBLIC_API_URL ||
-    process.env.REACT_APP_API_URL ||
-    "https://studybuddy-backend-testing.onrender.com/api"
+    (typeof window !== "undefined" && window.location?.origin
+      ? `${window.location.origin}/api`
+      : "http://127.0.0.1:8000/api")
   ).replace(/\/+$/, "");
   return rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 };
 
-export const client = axios.create({
+export const client: AxiosInstance = axios.create({
   baseURL: getBaseUrl(),
   headers: { "Content-Type": "application/json", Accept: "application/json" },
 });
 
-client.interceptors.request.use((config) => {
+client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   config.baseURL = getBaseUrl();
-  const token =
-    typeof authStorage.getAccessToken === "function"
-      ? authStorage.getAccessToken()
-      : null;
+  const token = authStorage.getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -34,7 +42,7 @@ client.interceptors.request.use((config) => {
 
 export const ONBOARDING_API_ENABLED = true;
 
-export const normalizeCurriculumType = (val) => {
+export const normalizeCurriculumType = (val: unknown): CurriculumType => {
   const v = String(val || "")
     .trim()
     .toUpperCase();
@@ -44,7 +52,7 @@ export const normalizeCurriculumType = (val) => {
   return "OTHER";
 };
 
-export const normalizeRelationshipType = (val) => {
+export const normalizeRelationshipType = (val: unknown): RelationshipType => {
   const v = String(val || "")
     .trim()
     .toLowerCase();
@@ -55,9 +63,9 @@ export const normalizeRelationshipType = (val) => {
 };
 
 export const getErrorMessage = (
-  error,
-  fallback = "An unexpected error occurred.",
-) => {
+  error: any,
+  fallback: string = "An unexpected error occurred.",
+): string => {
   if (!error) return fallback;
   const data = error.response?.data;
   if (!data) return error.message || fallback;
@@ -66,52 +74,55 @@ export const getErrorMessage = (
     const first = data.errors[0];
     return first.detail || first.message || fallback;
   }
-  if (data.detail) return data.detail;
-  if (data.message) return data.message;
+  if (data.detail) return String(data.detail);
+  if (data.message) return String(data.message);
   if (typeof data === "string") return data;
   return fallback;
 };
 
 const auth = {
-  register: (payload) => client.post("/users/register/", payload),
-  requestOtp: (email) => client.post("/verify-email/request/", { email }),
-  verifyOtp: (payload) => client.post("/verify-email/confirm/", payload),
-  requestToken: async (email, password) => {
-    const res = await client.post("/token/request/", { email, password });
+  register: (payload: unknown) => client.post("/users/register/", payload),
+  requestOtp: (email: string) => client.post("/verify-email/request/", { email }),
+  verifyOtp: (payload: unknown) => client.post("/verify-email/confirm/", payload),
+  requestToken: async (email: string, password: string) => {
+    const res = await client.post<{ access?: string; refresh?: string }>(
+      "/token/request/",
+      { email, password },
+    );
     const access = res.data?.access;
     const refresh = res.data?.refresh;
     if (access) {
-      authStorage.setTokens(access, refresh);
+      authStorage.setTokens(access, refresh || null);
     }
     return res;
   },
-  refreshToken: (refresh) => client.post("/token/refresh/", { refresh }),
+  refreshToken: (refresh: string) => client.post("/token/refresh/", { refresh }),
 };
 
 const onboarding = {
   status: () => client.get("/v1/onboarding/status/"),
   getStatus: () => client.get("/v1/onboarding/status/"),
 
-  step2: (data, { multipart = false } = {}) =>
+  step2: (data: unknown, { multipart = false }: { multipart?: boolean } = {}) =>
     client.patch("/v1/onboarding/step-2/", data, {
       headers: multipart
         ? { "Content-Type": "multipart/form-data" }
         : { "Content-Type": "application/json" },
     }),
-  submitStep2: (data, isMultipart = false) =>
+  submitStep2: (data: unknown, isMultipart: boolean = false) =>
     client.patch("/v1/onboarding/step-2/", data, {
       headers: isMultipart
         ? { "Content-Type": "multipart/form-data" }
         : { "Content-Type": "application/json" },
     }),
 
-  step3: (data, { multipart = false } = {}) =>
+  step3: (data: unknown, { multipart = false }: { multipart?: boolean } = {}) =>
     client.patch("/v1/onboarding/step-3/", data, {
       headers: multipart
         ? { "Content-Type": "multipart/form-data" }
         : { "Content-Type": "application/json" },
     }),
-  submitStep3: (data, isMultipart = false) =>
+  submitStep3: (data: unknown, isMultipart: boolean = false) =>
     client.patch("/v1/onboarding/step-3/", data, {
       headers: isMultipart
         ? { "Content-Type": "multipart/form-data" }
@@ -119,7 +130,7 @@ const onboarding = {
     }),
 
   complete: async () => {
-    const response = await client.post("/v1/onboarding/complete/", {});
+    const response = await client.post<{ tokens?: { access: string; refresh: string }; data?: { user?: UserInfo }; user?: UserInfo }>("/v1/onboarding/complete/", {});
     const data = response.data;
     if (data?.tokens) {
       authStorage.setTokens(data.tokens.access, data.tokens.refresh);
@@ -132,7 +143,7 @@ const onboarding = {
     return response;
   },
   completeOnboarding: async () => {
-    const response = await client.post("/v1/onboarding/complete/", {});
+    const response = await client.post<{ tokens?: { access: string; refresh: string }; data?: { user?: UserInfo }; user?: UserInfo }>("/v1/onboarding/complete/", {});
     const data = response.data;
     if (data?.tokens) {
       authStorage.setTokens(data.tokens.access, data.tokens.refresh);
@@ -153,7 +164,13 @@ export const onboardingPayloads = {
     grade_id = null,
     school_name = "",
     gender = "",
-  }) => ({
+  }: {
+    curriculum_type?: unknown;
+    education_level_id?: string | number | null;
+    grade_id?: string | number | null;
+    school_name?: string;
+    gender?: string;
+  }): StudentStep2Payload => ({
     curriculum_type: normalizeCurriculumType(curriculum_type),
     education_level_id: education_level_id || null,
     grade_id: grade_id || null,
@@ -165,7 +182,11 @@ export const onboardingPayloads = {
     target_subjects = [],
     primary_learning_goal = "",
     parent_phone_number = "",
-  }) => ({
+  }: {
+    target_subjects?: unknown;
+    primary_learning_goal?: string;
+    parent_phone_number?: string;
+  }): StudentStep3Payload => ({
     target_subjects: Array.isArray(target_subjects) ? target_subjects : [],
     primary_learning_goal: primary_learning_goal
       ? primary_learning_goal.trim().slice(0, 255)
@@ -179,7 +200,11 @@ export const onboardingPayloads = {
     child_identifier = "",
     relationship_type = "Guardian",
     child_name = "",
-  }) => ({
+  }: {
+    child_identifier?: string;
+    relationship_type?: unknown;
+    child_name?: string;
+  }): ParentStep2Payload => ({
     relationship_type: normalizeRelationshipType(relationship_type),
     child_identifier: (child_identifier || child_name || "")
       .trim()
@@ -190,13 +215,17 @@ export const onboardingPayloads = {
     mpesa_billing_phone = "",
     weekly_spend_limit_kes = "5000.00",
     notification_preferences = { sms_attendance: true, weekly_report: true },
-  }) => ({
+  }: {
+    mpesa_billing_phone?: string;
+    weekly_spend_limit_kes?: string | number;
+    notification_preferences?: Record<string, boolean>;
+  }): ParentStep3Payload => ({
     mpesa_billing_phone: mpesa_billing_phone
       ? mpesa_billing_phone.trim().slice(0, 50)
       : "",
     weekly_spend_limit_kes: String(weekly_spend_limit_kes || "5000.00"),
     notification_preferences:
-      typeof notification_preferences === "object"
+      typeof notification_preferences === "object" && notification_preferences !== null
         ? notification_preferences
         : { sms_attendance: true, weekly_report: true },
   }),
@@ -207,6 +236,12 @@ export const onboardingPayloads = {
     experience = 0,
     national_identity_card = null,
     bio = "",
+  }: {
+    national_identity_number?: string;
+    tsc_number?: string;
+    experience?: number | string;
+    national_identity_card?: File | null;
+    bio?: string;
   }) => {
     const fd = new FormData();
     if (national_identity_number)
@@ -230,6 +265,14 @@ export const onboardingPayloads = {
     bio = "",
     academic_certificate = null,
     subjects = [],
+  }: {
+    highest_qualification?: string;
+    institution_attended?: string;
+    curriculums_taught?: unknown;
+    hourly_rate_kes?: number | string;
+    bio?: string;
+    academic_certificate?: File | null;
+    subjects?: unknown;
   }) => {
     const fd = new FormData();
     if (highest_qualification)
@@ -268,8 +311,8 @@ export const onboardingPayloads = {
 /**
  * GET /api/v1/onboarding/status/ → normalized dashboard payload (SBA-SPEC-2026-007).
  */
-export async function getUserDashboardData() {
-  const empty = {
+export async function getUserDashboardData(): Promise<UserDashboardData> {
+  const empty: UserDashboardData = {
     ok: false,
     user: null,
     profile: null,
@@ -294,7 +337,7 @@ export async function getUserDashboardData() {
       currency: data.currency || "KES",
     };
 
-    const user = {
+    const user: UserInfo = {
       id: data.user_id || data.id,
       email: data.email,
       first_name: data.first_name,
@@ -350,7 +393,7 @@ export async function getUserDashboardData() {
       ),
       raw: data,
     };
-  } catch (err) {
+  } catch (err: any) {
     console.warn("getUserDashboardData failed:", getErrorMessage(err));
     return { ...empty, error: err };
   }

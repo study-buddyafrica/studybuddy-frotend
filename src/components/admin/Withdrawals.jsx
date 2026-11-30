@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions.jsx";
+import { FHOST } from "../constants/Functions";
 import { Check, X, Search } from "lucide-react";
 
 const Withdrawals = () => {

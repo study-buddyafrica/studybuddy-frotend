@@ -8,15 +8,8 @@
 
 /**
  * Normalizes a single subject entry into a clean, safe string label.
- * - Preserves string subjects (trimmed).
- * - For object subjects, prefers readable name fields (`name`, then `subject`, then `title`, `label`, etc.).
- * - Ignores null/undefined/empty values.
- * - Safe final fallback guaranteed NEVER to return '[object Object]'.
- *
- * @param {*} sub - Raw subject entry (string, object, number, etc.)
- * @returns {string} Normalized subject label or empty string.
  */
-export const normalizeSubject = (sub) => {
+export const normalizeSubject = (sub: unknown): string => {
   if (sub === null || sub === undefined) {
     return "";
   }
@@ -31,15 +24,16 @@ export const normalizeSubject = (sub) => {
   }
 
   if (typeof sub === "object") {
+    const s = sub as Record<string, unknown>;
     // Check candidates in order of contract preference
     const candidateFields = [
-      sub.name,
-      sub.subject,
-      sub.title,
-      sub.label,
-      sub.subject_name,
-      sub.name_en,
-      sub.value,
+      s.name,
+      s.subject,
+      s.title,
+      s.label,
+      s.subject_name,
+      s.name_en,
+      s.value,
     ];
 
     for (const candidate of candidateFields) {
@@ -68,18 +62,15 @@ export const normalizeSubject = (sub) => {
 /**
  * Normalizes an array or single value of subjects into a clean array of string labels.
  * Filters out null, undefined, empty strings, and duplicates while preserving order.
- *
- * @param {Array|*} subjects - Raw subjects array or value.
- * @returns {string[]} Array of clean, normalized subject labels.
  */
-export const normalizeSubjectList = (subjects) => {
+export const normalizeSubjectList = (subjects: unknown): string[] => {
   if (!subjects) {
     return [];
   }
 
   const rawArray = Array.isArray(subjects) ? subjects : [subjects];
-  const seen = new Set();
-  const result = [];
+  const seen = new Set<string>();
+  const result: string[] = [];
 
   for (const item of rawArray) {
     const label = normalizeSubject(item);
@@ -94,12 +85,11 @@ export const normalizeSubjectList = (subjects) => {
 
 /**
  * Formats a subject list into a human-readable comma-separated string.
- *
- * @param {Array|*} subjects - Raw subjects array or value.
- * @param {string} [emptyFallback=""] - Fallback string if no valid subjects exist.
- * @returns {string} Formatted comma-separated subjects or fallback.
  */
-export const formatSubjects = (subjects, emptyFallback = "") => {
+export const formatSubjects = (
+  subjects: unknown,
+  emptyFallback: string = "",
+): string => {
   const list = normalizeSubjectList(subjects);
   return list.length > 0 ? list.join(", ") : emptyFallback;
 };

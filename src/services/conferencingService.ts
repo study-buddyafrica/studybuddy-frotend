@@ -2,33 +2,33 @@
  * Conferencing control plane — SBA-SAD-2026-004 endpoints.
  * Media plane: Jitsi / 8x8 (not Daily.co embeds).
  */
-import axios from "axios";
-import { authStorage } from "./authStorage";
+import axios, { type AxiosInstance, type InternalAxiosRequestConfig } from "axios";
+import { authStorage } from "@/lib/authStorage";
+import type {
+  AdaptedSessionPayload,
+  ConferencingExtra,
+} from "@/types/conferencing";
 
-const getBaseUrl = () => {
+const getBaseUrl = (): string => {
   const rawBase = (
     process.env.NEXT_PUBLIC_API_URL ||
-    process.env.REACT_APP_API_URL ||
     (typeof window !== "undefined" && window.location?.origin
       ? `${window.location.origin}/api`
-      : "https://studybuddy-backend-testing.onrender.com/api")
+      : "http://127.0.0.1:8000/api")
   ).replace(/\/+$/, "");
   return rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;
 };
 
 const PREFIX = "/v1/conferencing";
 
-export const client = axios.create({
+export const client: AxiosInstance = axios.create({
   baseURL: getBaseUrl(),
   headers: { "Content-Type": "application/json", Accept: "application/json" },
 });
 
-client.interceptors.request.use((config) => {
+client.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   config.baseURL = getBaseUrl();
-  const token =
-    typeof authStorage.getAccessToken === "function"
-      ? authStorage.getAccessToken()
-      : null;
+  const token = authStorage.getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -38,7 +38,10 @@ client.interceptors.request.use((config) => {
 /** Flip false if backend routes are down */
 export const CONFERENCING_API_ENABLED = true;
 
-export const getErrorMessage = (err, fallback = "Something went wrong") => {
+export const getErrorMessage = (
+  err: any,
+  fallback: string = "Something went wrong",
+): string => {
   const data = err?.response?.data;
   if (!data) return err?.message || fallback;
   if (typeof data === "string") return data;
@@ -54,7 +57,9 @@ export const getErrorMessage = (err, fallback = "Something went wrong") => {
   }
 };
 
-export function adaptSessionPayload(data = {}) {
+export function adaptSessionPayload(
+  data: Record<string, any> = {},
+): AdaptedSessionPayload {
   const d = data?.data || data || {};
   return {
     live_session_id: d.live_session_id || d.id || null,
@@ -82,7 +87,10 @@ export function adaptSessionPayload(data = {}) {
   };
 }
 
-export async function initializeSession(sessionBookingId, extra = {}) {
+export async function initializeSession(
+  sessionBookingId: string | number,
+  extra: ConferencingExtra = {},
+): Promise<AdaptedSessionPayload> {
   const body = {
     session_booking_id: sessionBookingId,
     ...(extra.title ? { title: extra.title } : {}),
@@ -92,20 +100,30 @@ export async function initializeSession(sessionBookingId, extra = {}) {
   return adaptSessionPayload(res.data);
 }
 
-export async function joinSession(liveSessionId, extra = {}) {
+export async function joinSession(
+  liveSessionId: string | number,
+  extra: Record<string, unknown> = {},
+): Promise<AdaptedSessionPayload> {
   const res = await client.post(`${PREFIX}/${liveSessionId}/join/`, extra);
   return adaptSessionPayload(res.data);
 }
 
-export async function sendHeartbeat(liveSessionId, mediaState = {}) {
+export async function sendHeartbeat(
+  liveSessionId: string | number,
+  mediaState: Record<string, unknown> = {},
+): Promise<unknown> {
   const res = await client.post(`${PREFIX}/${liveSessionId}/heartbeat/`, {
     media_state: mediaState,
   });
   return res.data;
 }
 
-export async function saveWhiteboardSnapshot(liveSessionId, payload = {}) {
-  const body = payload?.snapshot !== undefined ? payload : { snapshot: payload };
+export async function saveWhiteboardSnapshot(
+  liveSessionId: string | number,
+  payload: any = {},
+): Promise<unknown> {
+  const body =
+    payload?.snapshot !== undefined ? payload : { snapshot: payload };
   const res = await client.post(
     `${PREFIX}/${liveSessionId}/whiteboard/`,
     body,
@@ -115,7 +133,10 @@ export async function saveWhiteboardSnapshot(liveSessionId, payload = {}) {
 
 export const saveWhiteboard = saveWhiteboardSnapshot;
 
-export async function completeSession(liveSessionId, payload = {}) {
+export async function completeSession(
+  liveSessionId: string | number,
+  payload: Record<string, unknown> = {},
+): Promise<unknown> {
   const res = await client.post(
     `${PREFIX}/${liveSessionId}/complete/`,
     payload,

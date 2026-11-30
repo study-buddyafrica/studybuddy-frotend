@@ -1,5 +1,9 @@
 # Teacher Profile & Booking Flow - Student Dashboard
 
+> **Document Status:** Reference & Domain Specification
+> **Relocated:** 2026-11-30 (Moved to `docs/` during Next.js App Router migration Phase 2 Slice 1 SBA-DEL-2026-006)
+> **Scope:** Student Dashboard booking flow (`src/components/students/TeachersProfiles.jsx`), backend endpoints `/api/teachers` and `/api/student/session-bookings/`.
+
 ## Overview
 This document explains how the teacher profile system works in the student dashboard, what data is displayed, which teachers are visible, and the complete booking flow.
 

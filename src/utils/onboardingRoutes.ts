@@ -1,16 +1,14 @@
 /**
  * Map backend onboarding_step → frontend path (SAD SBA-SAD-2026-006).
  */
+import {
+  ONBOARDING_STEPS,
+  type OnboardingRole,
+  type StoredUser,
+} from "@/types/onboarding";
 
-export const ONBOARDING_STEPS = {
-  PENDING_OTP: "pending_otp",
-  STEP_2: "step_2_profile",
-  STEP_3: "step_3_academic_kyc",
-  STEP_4: "step_4_launch",
-  COMPLETED: "completed",
-} as const;
-
-export type OnboardingRole = "student" | "teacher" | "parent";
+export { ONBOARDING_STEPS };
+export type { OnboardingRole, StoredUser };
 
 export function normalizeRole(role?: string | null): OnboardingRole {
   const r = String(role || "student").toLowerCase();
@@ -19,14 +17,19 @@ export function normalizeRole(role?: string | null): OnboardingRole {
 }
 
 /** @returns {string} path like /onboarding/student?step=2 */
-export function getOnboardingPath(role?: string | null, stepNumber: number = 2): string {
+export function getOnboardingPath(
+  role?: string | null,
+  stepNumber: number = 2,
+): string {
   const r = normalizeRole(role);
   const step = Math.min(4, Math.max(1, Number(stepNumber) || 2));
   return `/onboarding/${r}?step=${step}`;
 }
 
 /** Map API enum → step number 1–4 */
-export function stepNumberFromOnboardingStep(onboardingStep?: string | null): number {
+export function stepNumberFromOnboardingStep(
+  onboardingStep?: string | null,
+): number {
   switch (String(onboardingStep || "").toLowerCase()) {
     case ONBOARDING_STEPS.PENDING_OTP:
       return 1;
@@ -40,16 +43,6 @@ export function stepNumberFromOnboardingStep(onboardingStep?: string | null): nu
     default:
       return 2;
   }
-}
-
-export interface StoredUser {
-  role?: string;
-  onboarding_step?: string;
-  is_superuser?: boolean;
-  email?: string;
-  first_name?: string;
-  last_name?: string;
-  [key: string]: any;
 }
 
 /**

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions.jsx";
+import { FHOST } from "../constants/Functions";
 
 const ParentFeedback = ({ parentId, students }) => {
   const [activeStudentId, setActiveStudentId] = useState("");

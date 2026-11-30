@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions.jsx";
+import { FHOST } from "../constants/Functions";
 import { Check, X, Search, Filter, BadgeDollarSign, Eye, FileText } from "lucide-react";
 import { authStorage } from "../../services/authStorage";
 
