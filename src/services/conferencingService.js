@@ -1,9 +1,10 @@
 /**
- * Conferencing control plane — SBA-SAD-2026-004 endpoints.
- * Media plane: Jitsi / 8x8 (not Daily.co embeds).
+ * Conferencing control plane — SBA-SAD-2026-004
+ * Media plane: Jitsi / 8x8 (in-app embedding only)
  */
 import axios from "axios";
 import { authStorage } from "./authStorage";
+import { getApiErrorMessage } from "../utils/errorMessages";
 
 const getBaseUrl = () => {
   const rawBase = (
@@ -17,9 +18,13 @@ const PREFIX = "/v1/conferencing";
 
 export const client = axios.create({
   baseURL: getBaseUrl(),
-  headers: { "Content-Type": "application/json", Accept: "application/json" },
+  headers: {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  },
 });
 
+// Attach Bearer token on every request
 client.interceptors.request.use((config) => {
   config.baseURL = getBaseUrl();
   const token =
@@ -32,25 +37,15 @@ client.interceptors.request.use((config) => {
   return config;
 });
 
-/** Flip false if backend routes are down */
+/** Set to false if backend conferencing routes are temporarily down */
 export const CONFERENCING_API_ENABLED = true;
 
-export const getErrorMessage = (err, fallback = "Something went wrong") => {
-  const data = err?.response?.data;
-  if (!data) return err?.message || fallback;
-  if (typeof data === "string") return data;
-  if (data.detail) return String(data.detail);
-  if (data.message) return String(data.message);
-  if (Array.isArray(data.errors) && data.errors[0]?.detail) {
-    return data.errors[0].detail;
-  }
-  try {
-    return JSON.stringify(data);
-  } catch {
-    return fallback;
-  }
-};
+export const getErrorMessage = getApiErrorMessage;
 
+/**
+ * Normalize any backend response into a consistent shape
+ * that both teacher and student classrooms can consume.
+ */
 export function adaptSessionPayload(data = {}) {
   return {
     live_session_id: data.live_session_id || data.id || null,
@@ -71,21 +66,33 @@ export function adaptSessionPayload(data = {}) {
   };
 }
 
+/**
+ * Teacher creates / starts a live session
+ * @param {string|number} sessionBookingId
+ * @param {object} extra - { title, description }
+ */
 export async function initializeSession(sessionBookingId, extra = {}) {
   const body = {
     session_booking_id: sessionBookingId,
     ...(extra.title ? { title: extra.title } : {}),
     ...(extra.description ? { description: extra.description } : {}),
   };
+
   const res = await client.post(`${PREFIX}/initialize/`, body);
   return adaptSessionPayload(res.data);
 }
 
+/**
+ * Student (or teacher re-join) joins an already initialized session
+ */
 export async function joinSession(liveSessionId, extra = {}) {
   const res = await client.post(`${PREFIX}/${liveSessionId}/join/`, extra);
   return adaptSessionPayload(res.data);
 }
 
+/**
+ * Heartbeat – keep session alive + report media state
+ */
 export async function sendHeartbeat(liveSessionId, mediaState = {}) {
   const res = await client.post(`${PREFIX}/${liveSessionId}/heartbeat/`, {
     media_state: mediaState,
@@ -93,6 +100,9 @@ export async function sendHeartbeat(liveSessionId, mediaState = {}) {
   return res.data;
 }
 
+/**
+ * Optional whiteboard snapshot persistence
+ */
 export async function saveWhiteboardSnapshot(liveSessionId, payload = {}) {
   const res = await client.post(
     `${PREFIX}/${liveSessionId}/whiteboard/`,
@@ -101,6 +111,9 @@ export async function saveWhiteboardSnapshot(liveSessionId, payload = {}) {
   return res.data;
 }
 
+/**
+ * Teacher ends the class → triggers settlement
+ */
 export async function completeSession(liveSessionId, payload = {}) {
   const res = await client.post(
     `${PREFIX}/${liveSessionId}/complete/`,
@@ -116,6 +129,7 @@ export const conferencingService = {
   heartbeat: sendHeartbeat,
   whiteboard: saveWhiteboardSnapshot,
   complete: completeSession,
+  getErrorMessage,
 };
 
 export default conferencingService;

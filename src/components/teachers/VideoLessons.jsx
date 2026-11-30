@@ -317,7 +317,7 @@ const handleAddComment = (commentText) => {
             </div>
 
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-2">
+              <h3 className="text-xl mb-2 font-bold text-[#015575]">
                 {expandedVideo.title}
               </h3>
               <p className="text-gray-600 mb-4">{expandedVideo.description}</p>
@@ -331,7 +331,7 @@ const handleAddComment = (commentText) => {
               </button>
 
               <div className="mt-6">
-                <h4 className="font-semibold text-gray-800 mb-2">Rate this video:</h4>
+                <h4 className="mb-2 font-semibold text-[#015575]">Rate this video:</h4>
                 <div className="flex">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <FaStar
@@ -345,7 +345,7 @@ const handleAddComment = (commentText) => {
 
               <div className="mt-6">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-gray-800 mb-2">Comments</h4>
+                  <h4 className="mb-2 font-semibold text-[#015575]">Comments</h4>
                   <button
                     onClick={() => setCommentsVisible(!commentsVisible)}
                     className="text-blue-600 bg-white hover:bg-gray-50 flex items-center"
@@ -371,7 +371,7 @@ const handleAddComment = (commentText) => {
           </div>
 
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-gray-800">Related Videos</h3>
+            <h3 className="text-xl font-bold text-[#015575]">Related Videos</h3>
             {videos
               .filter((video) => video.id !== expandedVideo.id)
               .map((video) => (
@@ -380,7 +380,7 @@ const handleAddComment = (commentText) => {
                   className="bg-white rounded-lg shadow-lg p-4 cursor-pointer hover:bg-gray-100"
                   onClick={() => handleExpandVideo(video)}
                 >
-                  <h4 className="text-lg font-semibold text-gray-800">
+                  <h4 className="text-lg font-semibold text-[#015575]">
                     {video.title}
                   </h4>
                   <p className="text-gray-600">{video.teacher}</p>
@@ -418,7 +418,7 @@ const handleAddComment = (commentText) => {
               </div>
                 <div className="p-4 relative">
                     {/* Video Title */}
-                    <h3 className="text-lg font-semibold text-gray-800 line-clamp-2">
+                    <h3 className="text-lg line-clamp-2 font-semibold text-[#015575]">
                         {video.title}
                     </h3>
 
@@ -426,7 +426,7 @@ const handleAddComment = (commentText) => {
                     <div className="relative left-0 bottom-0 flex items-center space-x-2 bg-gray-900 bg-opacity-70 p-1 rounded-lg">
                         <FaUser className="text-white w-10 h-10 p-2 bg-gray-500 rounded-full" />
                         <div className="text-white">
-                        <h3 className="font-semibold">{video.teacher}</h3>
+                        <h3 className="font-semibold text-[#015575]">{video.teacher}</h3>
                         <p className="text-sm">Expert Teacher</p>
                         </div>
                     </div>
@@ -443,7 +443,7 @@ const handleAddComment = (commentText) => {
       {showPaymentPrompt && (
         <div className="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50">
           <div className="bg-white p-6 rounded-lg shadow-lg text-center">
-            <h3 className="text-lg font-bold text-gray-800 mb-4">
+            <h3 className="mb-4 text-lg font-bold text-[#015575]">
               Payment Required
             </h3>
             <p className="text-gray-600 mb-6">

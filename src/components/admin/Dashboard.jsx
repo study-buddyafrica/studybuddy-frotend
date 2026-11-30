@@ -231,13 +231,13 @@ useEffect(() => {
       {/* Charts */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="rounded-lg bg-white p-6 shadow">
-          <h3 className="text-lg font-medium text-gray-900">User Growth</h3>
+          <h3 className="text-lg font-semibold text-[#015575]">User Growth</h3>
           <div className="mt-4">
             <Line data={lineChartData} />
           </div>
         </div>
         <div className="rounded-lg bg-white p-6 shadow">
-          <h3 className="text-lg font-medium text-gray-900">User Distribution</h3>
+          <h3 className="text-lg font-semibold text-[#015575]">User Distribution</h3>
           <div className="mt-4">
             <Doughnut data={doughnutData} />
           </div>
@@ -247,7 +247,7 @@ useEffect(() => {
       {/* Recent Activity */}
       <div className="rounded-lg bg-white shadow">
         <div className="px-4 py-5 sm:p-6">
-          <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+          <h3 className="text-lg font-semibold text-[#015575]">Recent Activity</h3>
           <div className="mt-4 flow-root">
             <ul className="-mb-8">
               {loading ? (

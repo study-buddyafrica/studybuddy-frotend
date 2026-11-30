@@ -3,11 +3,11 @@ import React from 'react';
 const Settings = () => {
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Settings</h1>
+      <h1 className="mb-6 text-2xl font-bold text-[#015575]">Settings</h1>
       <div className="bg-white rounded-lg shadow-md p-6">
         <div className="space-y-6">
           <div>
-            <h2 className="text-lg font-semibold mb-4">General Settings</h2>
+            <h2 className="mb-4 text-lg font-semibold text-[#015575]">General Settings</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">Site Name</label>
@@ -32,7 +32,7 @@ const Settings = () => {
           </div>
           
           <div>
-            <h2 className="text-lg font-semibold mb-4">Email Settings</h2>
+            <h2 className="mb-4 text-lg font-semibold text-[#015575]">Email Settings</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700">SMTP Host</label>
@@ -54,7 +54,7 @@ const Settings = () => {
           </div>
 
           <div>
-            <h2 className="text-lg font-semibold mb-4">Notification Settings</h2>
+            <h2 className="mb-4 text-lg font-semibold text-[#015575]">Notification Settings</h2>
             <div className="space-y-4">
               <div className="flex items-center">
                 <input

@@ -89,7 +89,7 @@ const Forum = () => {
 
   return (
     <div className="p-6 bg-gray-100 min-h-screen">
-      <h2 className="text-2xl font-bold mb-4">Forum</h2>
+      <h2 className="mb-4 text-2xl font-bold text-[#015575]">Forum</h2>
 
       {/* New Post Input */}
       <div className="bg-white p-4 rounded-lg shadow mb-6">

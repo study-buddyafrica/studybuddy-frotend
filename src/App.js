@@ -1,9 +1,16 @@
-import React, { Suspense, lazy, useState, useEffect } from "react";
+import React, {
+  Suspense,
+  lazy,
+  useLayoutEffect,
+  useState,
+  useEffect,
+} from "react";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -67,6 +74,34 @@ const ParentDashboard = lazy(() => import("./components/ParentDashboard"));
 const OnboardingWizard = lazy(
   () => import("./components/onboarding/OnboardingWizard"),
 );
+
+const PUBLIC_MARKETING_PATHS = new Set([
+  "/",
+  "/home",
+  "/tutors",
+  "/blog",
+  "/faq",
+  "/testimonials",
+  "/pricing",
+  "/team",
+  "/about-us",
+]);
+
+const PageTypographyScope = () => {
+  const { pathname } = useLocation();
+  const normalizedPath =
+    pathname === "/" ? pathname : pathname.replace(/\/+$/, "");
+  const isPublicMarketingPage = PUBLIC_MARKETING_PATHS.has(normalizedPath);
+
+  useLayoutEffect(() => {
+    const root = document.getElementById("root");
+    root?.classList.toggle("app-student-typography", !isPublicMarketingPage);
+
+    return () => root?.classList.remove("app-student-typography");
+  }, [isPublicMarketingPage]);
+
+  return null;
+};
 
 const ProtectedRoute = ({ children }) => {
   const isAuthenticated = authStorage.isAuthenticated();
@@ -155,6 +190,7 @@ const App = () => {
 
   return (
     <Router>
+      <PageTypographyScope />
       <CookieConsent />
       <ToastContainer />
       <Suspense

@@ -76,7 +76,7 @@ const VideoComments = ({ videoId, userId }) => {
 
   return (
     <div className="comments-section">
-      <h2 className="text-xl font-bold mb-4">Comments</h2>
+      <h2 className="mb-4 text-xl font-bold text-[#015575]">Comments</h2>
 
       {/* Add a comment */}
       <div className="add-comment mb-4">

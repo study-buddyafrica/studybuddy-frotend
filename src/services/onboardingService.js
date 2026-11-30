@@ -5,6 +5,7 @@
  */
 import axios from "axios";
 import { authStorage } from "./authStorage";
+import { getApiErrorMessage } from "../utils/errorMessages";
 
 const getBaseUrl = () => {
   const rawBase = (
@@ -57,18 +58,7 @@ export const getErrorMessage = (
   error,
   fallback = "An unexpected error occurred.",
 ) => {
-  if (!error) return fallback;
-  const data = error.response?.data;
-  if (!data) return error.message || fallback;
-
-  if (Array.isArray(data.errors) && data.errors.length > 0) {
-    const first = data.errors[0];
-    return first.detail || first.message || fallback;
-  }
-  if (data.detail) return data.detail;
-  if (data.message) return data.message;
-  if (typeof data === "string") return data;
-  return fallback;
+  return getApiErrorMessage(error, fallback);
 };
 
 const auth = {

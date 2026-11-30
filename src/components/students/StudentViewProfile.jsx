@@ -36,7 +36,7 @@ const StudentViewProfile = ({ userInfo, dashProfile }) => {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:p-8">
-        <h2 className="mb-2 font-lilita text-2xl text-[#015575]">My account</h2>
+        <h2 className="mb-2 text-2xl font-semibold text-[#015575]">My account</h2>
         <p className="mb-6 font-josefin text-sm text-slate-500">
           Profile from onboarding (read-only). To update your core academic
           curriculum or institution, contact your school administrator or
@@ -47,7 +47,7 @@ const StudentViewProfile = ({ userInfo, dashProfile }) => {
           <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#01B0F1]/15">
             <FaUser className="text-3xl text-[#015575]" />
           </div>
-          <p className="mt-3 font-lilita text-xl text-[#015575]">{fullName}</p>
+          <p className="mt-3 text-xl font-semibold text-[#015575]">{fullName}</p>
           {userInfo?.email && (
             <p className="mt-1 flex items-center gap-2 font-josefin text-sm text-slate-500">
               <FaEnvelope className="text-[#01B0F1]" />

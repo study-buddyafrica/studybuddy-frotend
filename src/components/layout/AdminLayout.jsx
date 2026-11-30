@@ -86,7 +86,7 @@ const AdminLayout = () => {
       <div className="pl-64">
         <header className="sticky top-0 z-20 border-b border-blue-300 bg-gradient-to-r from-[#f2f9fe] to-[#cdeafd] shadow-sm">
           <div className="px-4 py-6 sm:px-6 lg:px-8">
-            <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[#015575]">
               {navigation.find((item) => item.href === location.pathname)?.name || 'Dashboard'}
             </h1>
           </div>

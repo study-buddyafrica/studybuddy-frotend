@@ -507,7 +507,7 @@ const handleSubmit = async (event) => {
   return (
     <div className="min-h-screen bg-gray-50 font-josefin">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-3xl font-lilita text-[#015575] text-center mb-8">
+        <h1 className="text-center mb-8 text-3xl font-semibold text-[#015575]">
           Update Profile
         </h1>
 
@@ -553,7 +553,7 @@ const handleSubmit = async (event) => {
 
           {/* Personal Information */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Personal Information</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Personal Information</h3>
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Phone Number</label>
@@ -597,7 +597,7 @@ const handleSubmit = async (event) => {
 
           {/* Professional Information */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Professional Information</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Professional Information</h3>
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Teacher License Number</label>
@@ -636,7 +636,7 @@ const handleSubmit = async (event) => {
 
           {/* Consolidated Documents */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Documents & Verification</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Documents & Verification</h3>
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Identity Verification (National ID / Passport)</label>
@@ -663,7 +663,7 @@ const handleSubmit = async (event) => {
 
           {/* Bio */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Bio</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Bio</h3>
             <textarea name="bio" value={formData.bio} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] h-32" placeholder="Tell us about yourself..." disabled={loading} />
           </div>
 

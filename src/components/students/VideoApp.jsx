@@ -85,7 +85,7 @@ const VideoApp = ({ userInfo, darkMode }) => {
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2 text-gray-800">Video Content from Teachers</h1>
+          <h1 className="mb-2 text-3xl font-bold text-[#015575]">Video Content from Teachers</h1>
           <p className="text-lg text-gray-600">
             Access educational videos created by qualified teachers across various subjects
           </p>
@@ -158,7 +158,7 @@ const VideoApp = ({ userInfo, darkMode }) => {
                 </div>
                 
                 <div className="p-4">
-                  <h3 className="font-bold text-lg mb-2 line-clamp-2">{video.title}</h3>
+                  <h3 className="mb-2 line-clamp-2 text-lg font-bold text-[#015575]">{video.title}</h3>
                   <p className="text-sm mb-3 line-clamp-2 text-gray-600">
                     {video.description}
                   </p>
@@ -198,7 +198,7 @@ const VideoApp = ({ userInfo, darkMode }) => {
 
         {/* Quick Stats */}
         <div className="mt-12 p-6 rounded-xl bg-gray-50">
-          <h3 className="text-xl font-semibold mb-4 text-gray-800">Video Library Overview</h3>
+          <h3 className="mb-4 text-xl font-semibold text-[#015575]">Video Library Overview</h3>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-center">
             <div>
               <div className="text-2xl font-bold text-blue-600">{videos.length}</div>

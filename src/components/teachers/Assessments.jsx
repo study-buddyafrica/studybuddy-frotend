@@ -290,7 +290,7 @@ const handleUpdateAssessment = async (e) => {
             <FaArrowLeft className="text-xl" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">Assessment Details</h1>
+            <h1 className="text-2xl font-bold text-[#015575]">Assessment Details</h1>
             <p className="text-gray-600">Viewing: {viewingAssessment.title}</p>
           </div>
         </div>
@@ -299,7 +299,7 @@ const handleUpdateAssessment = async (e) => {
         <div className="bg-white rounded-xl shadow border border-gray-100 p-6">
           <div className="flex justify-between items-start mb-6">
             <div>
-              <h2 className="text-2xl font-bold text-[#015575] mb-2">{viewingAssessment.title}</h2>
+              <h2 className="mb-2 text-2xl font-bold text-[#015575]">{viewingAssessment.title}</h2>
               <p className="text-gray-600 mb-4">{viewingAssessment.description}</p>
               
               <div className="flex flex-wrap gap-4 text-sm">
@@ -345,14 +345,14 @@ const handleUpdateAssessment = async (e) => {
 
         {/* Questions */}
         <div className="bg-white rounded-xl shadow border border-gray-100 p-6">
-          <h3 className="text-xl font-semibold text-[#015575] border-b pb-3 mb-6">Questions ({viewingAssessment.questions?.length || 0})</h3>
+          <h3 className="border-b pb-3 mb-6 text-xl font-semibold text-[#015575]">Questions ({viewingAssessment.questions?.length || 0})</h3>
           
           {viewingAssessment.questions && viewingAssessment.questions.length > 0 ? (
             <div className="space-y-6">
               {viewingAssessment.questions.map((question, qIndex) => (
                 <div key={qIndex} className="border border-gray-200 rounded-lg p-6">
                   <div className="flex justify-between items-start mb-4">
-                    <h4 className="text-lg font-semibold text-gray-800">
+                    <h4 className="text-lg font-semibold text-[#015575]">
                       Question {qIndex + 1}
                     </h4>
                     <div className="flex gap-4 text-sm text-gray-500">
@@ -408,7 +408,7 @@ const handleUpdateAssessment = async (e) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Assessments</h1>
+          <h1 className="text-2xl font-bold text-[#015575]">Assessments</h1>
           <p className="text-gray-600">Create and manage assessments for your courses</p>
         </div>
         <button
@@ -479,7 +479,7 @@ const handleUpdateAssessment = async (e) => {
                       <FaQuestionCircle className="text-[#01B0F1] text-xl" />
                     </div>
                     <div className="flex-1">
-                      <h3 className="text-xl font-semibold text-gray-800 mb-2">{assessment.title}</h3>
+                      <h3 className="mb-2 text-xl font-semibold text-[#015575]">{assessment.title}</h3>
                       <p className="text-gray-600 mb-3">{assessment.description}</p>
                       
                       <div className="flex flex-wrap gap-4 text-sm text-gray-600">
@@ -565,7 +565,7 @@ const handleUpdateAssessment = async (e) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold text-[#015575] mb-4">Create Assessment</h2>
+              <h2 className="mb-4 text-2xl font-semibold text-[#015575]">Create Assessment</h2>
               <form onSubmit={handleCreateAssessment} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -646,7 +646,7 @@ const handleUpdateAssessment = async (e) => {
                 {/* Questions Section */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-medium">Questions</h3>
+                    <h3 className="text-lg font-semibold text-[#015575]">Questions</h3>
                     <button
                       type="button"
                       onClick={addQuestion}
@@ -660,7 +660,7 @@ const handleUpdateAssessment = async (e) => {
                   {newAssessment.questions.map((question, qIndex) => (
                     <div key={qIndex} className="border border-gray-200 rounded-lg p-4 space-y-3">
                       <div className="flex justify-between items-start">
-                        <h4 className="font-medium">Question {qIndex + 1}</h4>
+                        <h4 className="font-semibold text-[#015575]">Question {qIndex + 1}</h4>
                         <button
                           type="button"
                           onClick={() => removeQuestion(qIndex)}
@@ -781,7 +781,7 @@ const handleUpdateAssessment = async (e) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold text-[#015575] mb-4">Edit Assessment</h2>
+              <h2 className="mb-4 text-2xl font-semibold text-[#015575]">Edit Assessment</h2>
               <form onSubmit={handleUpdateAssessment} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -862,7 +862,7 @@ const handleUpdateAssessment = async (e) => {
                 {/* Questions Section */}
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
-                    <h3 className="text-lg font-medium">Questions</h3>
+                    <h3 className="text-lg font-semibold text-[#015575]">Questions</h3>
                     <button
                       type="button"
                       onClick={addQuestion}
@@ -876,7 +876,7 @@ const handleUpdateAssessment = async (e) => {
                   {newAssessment.questions.map((question, qIndex) => (
                     <div key={qIndex} className="border border-gray-200 rounded-lg p-4 space-y-3">
                       <div className="flex justify-between items-start">
-                        <h4 className="font-medium">Question {qIndex + 1}</h4>
+                        <h4 className="font-semibold text-[#015575]">Question {qIndex + 1}</h4>
                         <button
                           type="button"
                           onClick={() => removeQuestion(qIndex)}

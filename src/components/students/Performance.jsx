@@ -168,7 +168,7 @@ const Performance = ({ userInfo, darkMode }) => {
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-2 font-lilita text-2xl text-[#015575] sm:text-3xl">Performance & Teacher Feedback</h1>
+          <h1 className="mb-2 text-2xl sm:text-3xl font-semibold text-[#015575]">Performance & Teacher Feedback</h1>
           <p className="text-sm text-slate-600 sm:text-base">
             Track your academic progress and provide feedback to teachers you've worked with
           </p>
@@ -209,7 +209,7 @@ const Performance = ({ userInfo, darkMode }) => {
           <div className="space-y-6">
             {/* Overall Progress */}
             <div className="p-6 rounded-xl shadow-lg bg-white">
-              <h2 className="text-2xl font-bold mb-6">Overall Academic Progress</h2>
+              <h2 className="mb-6 text-2xl font-bold text-[#015575]">Overall Academic Progress</h2>
               <div className="flex items-center justify-center mb-8">
                 <div className="relative w-40 h-40">
                   <svg className="w-full h-full" viewBox="0 0 36 36">
@@ -261,7 +261,7 @@ const Performance = ({ userInfo, darkMode }) => {
 
             {/* Subject Performance */}
             <div className="p-6 rounded-xl shadow-lg bg-white">
-              <h3 className="text-xl font-semibold mb-4">Subject Performance</h3>
+              <h3 className="mb-4 text-xl font-semibold text-[#015575]">Subject Performance</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {academicData.subjects.map((subject) => {
                   const colorScheme = {
@@ -277,7 +277,7 @@ const Performance = ({ userInfo, darkMode }) => {
                       className={`p-5 rounded-xl bg-gradient-to-br ${colorScheme.bg} border ${colorScheme.border} shadow-lg transition-all hover:shadow-xl hover:scale-105`}
                     >
                       <div className="flex justify-between items-center mb-4">
-                        <h4 className={`text-lg font-bold ${colorScheme.text}`}>{subject.name}</h4>
+                        <h4 className="text-lg font-bold text-[#015575]">{subject.name}</h4>
                         <span className={`px-3 py-1 rounded-full font-bold bg-white ${colorScheme.text} shadow-sm`}>
                           {subject.progress}%
                         </span>
@@ -314,7 +314,7 @@ const Performance = ({ userInfo, darkMode }) => {
         {activeTab === "teachers" && (
           <div className="space-y-6">
             <div className="p-6 rounded-xl shadow-lg bg-white">
-              <h2 className="text-2xl font-bold mb-6 text-gray-800">Rate & Report Teachers</h2>
+              <h2 className="mb-6 text-2xl font-bold text-[#015575]">Rate & Report Teachers</h2>
               <p className="text-lg mb-6 text-gray-600">
                 Provide feedback and ratings for teachers you've worked with
               </p>
@@ -339,7 +339,7 @@ const Performance = ({ userInfo, darkMode }) => {
                           className="w-12 h-12 rounded-full mr-3"
                         />
                         <div>
-                          <h4 className="font-semibold">{teacher.name}</h4>
+                          <h4 className="font-semibold text-[#015575]">{teacher.name}</h4>
                           <p className="text-sm text-gray-600">
                             {formatSubjects(teacher.subjects, "Multiple Subjects")}
                           </p>
@@ -396,7 +396,7 @@ const Performance = ({ userInfo, darkMode }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="p-6 rounded-xl shadow-2xl w-96 max-w-[90vw] bg-white">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold">Rate {selectedTeacher.name}</h3>
+              <h3 className="text-lg font-bold text-[#015575]">Rate {selectedTeacher.name}</h3>
               <button 
                 onClick={closeModals} 
                 className="text-gray-500 hover:text-gray-700"
@@ -449,7 +449,7 @@ const Performance = ({ userInfo, darkMode }) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="p-6 rounded-xl shadow-2xl w-96 max-w-[90vw] bg-white">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-bold">Report {selectedTeacher.name}</h3>
+              <h3 className="text-lg font-bold text-[#015575]">Report {selectedTeacher.name}</h3>
               <button 
                 onClick={closeModals} 
                 className="text-gray-500 hover:text-gray-700"

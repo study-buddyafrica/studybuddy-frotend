@@ -26,7 +26,7 @@ const Sidebar = () => {
   return (
     <div className="h-screen w-64 text-gray-900 p-4" style={{ backgroundColor: '#87CEEB' }}>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold">Admin Panel</h1>
+        <h1 className="text-2xl font-bold text-[#015575]">Admin Panel</h1>
       </div>
       <nav>
         {menuItems.map((item) => (

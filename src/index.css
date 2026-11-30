@@ -2,30 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Only authenticated application surfaces opt into the dashboard theme. */
+/* Dashboard pages and non-marketing routes use the student dashboard type. */
+#root.app-student-typography,
+#root.app-student-typography *,
 .app-dashboard,
 .app-dashboard * {
   font-family: 'Josefin Sans', sans-serif;
 }
 
-.app-dashboard h1,
-.app-dashboard h1 * {
+#root.app-student-typography :is(h1, h2, h3, h4, h5, h6),
+.app-dashboard :is(h1, h2, h3, h4, h5, h6) {
   font-family: 'Lilita One', sans-serif;
+  font-weight: 400;
 }
 
+#root.app-student-typography h1,
+.app-dashboard h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+
+#root.app-student-typography h2,
+.app-dashboard h2,
+#root.app-student-typography h3,
+.app-dashboard h3 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+
+#root.app-student-typography h4,
+.app-dashboard h4 {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+
+#root.app-student-typography h5,
+.app-dashboard h5 {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+#root.app-student-typography h6,
+.app-dashboard h6 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+#root.app-student-typography header h1,
+.app-dashboard header h1 {
+  font-family: 'Josefin Sans', sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+#root.app-student-typography [class~="font-lilita"],
 .app-dashboard [class~="font-lilita"] {
   font-family: 'Lilita One', sans-serif;
 }
 
 .app-dashboard button,
+#root.app-student-typography button,
 .app-dashboard input,
+#root.app-student-typography input,
 .app-dashboard select,
-.app-dashboard textarea {
+#root.app-student-typography select,
+.app-dashboard textarea,
+#root.app-student-typography textarea {
   font-family: 'Josefin Sans', sans-serif !important;
 }
 
-.app-dashboard button[class~="font-lilita"] {
+.app-dashboard button[class~="font-lilita"],
+#root.app-student-typography button[class~="font-lilita"] {
   font-family: 'Josefin Sans', sans-serif !important;
+}
+
+@media (min-width: 640px) {
+  #root.app-student-typography h1,
+  .app-dashboard h1 {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+}
+
+@media (min-width: 768px) {
+  #root.app-student-typography h3,
+  .app-dashboard h3 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  #root.app-student-typography header h1,
+  .app-dashboard header h1 {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
 }
 
 .app-dashboard:not(.dark) {

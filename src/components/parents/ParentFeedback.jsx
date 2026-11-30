@@ -75,7 +75,7 @@ const ParentFeedback = ({ parentId, students }) => {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <h2 className="text-2xl font-bold text-gray-800">Feedback</h2>
+        <h2 className="text-2xl font-bold text-[#015575]">Feedback</h2>
         <select
           value={activeStudentId}
           onChange={(e) => setActiveStudentId(e.target.value)}
@@ -91,7 +91,7 @@ const ParentFeedback = ({ parentId, students }) => {
         {/* Teacher Notes */}
         <div className="bg-white p-6 rounded-2xl shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-blue-600">Teacher Notes</h3>
+            <h3 className="text-xl font-semibold text-[#015575]">Teacher Notes</h3>
             <button
               onClick={fetchNotes}
               className="text-blue-600 text-sm hover:text-blue-800"
@@ -108,7 +108,7 @@ const ParentFeedback = ({ parentId, students }) => {
               notes.map((n) => (
                 <div key={n.id} className="p-4 bg-gray-50 rounded-xl border-l-4 border-blue-500">
                   <div className="flex items-center justify-between">
-                    <h4 className="font-medium text-gray-800">{n.teacher_name || 'Teacher'}</h4>
+                    <h4 className="font-semibold text-[#015575]">{n.teacher_name || 'Teacher'}</h4>
                     <span className="text-xs text-gray-500">{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</span>
                   </div>
                   <p className="text-gray-700 text-sm mt-2">{n.text}</p>
@@ -121,7 +121,7 @@ const ParentFeedback = ({ parentId, students }) => {
         {/* Chat */}
         <div className="bg-white p-6 rounded-2xl shadow-sm flex flex-col">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-xl font-semibold text-blue-600">Chat</h3>
+            <h3 className="text-xl font-semibold text-[#015575]">Chat</h3>
             <button
               onClick={fetchMessages}
               className="text-blue-600 text-sm hover:text-blue-800"

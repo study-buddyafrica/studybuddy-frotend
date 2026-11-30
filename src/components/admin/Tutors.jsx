@@ -82,7 +82,7 @@ useEffect(() => {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-medium text-gray-900">Tutors</h2>
+        <h2 className="text-lg font-semibold text-[#015575]">Tutors</h2>
       </div>
 
       {/* Form for adding/editing tutors */}
@@ -106,7 +106,7 @@ useEffect(() => {
           <div key={tutor.id} className="bg-white rounded-lg shadow p-6">
             <div className="flex justify-between items-start">
               <div>
-                <h3 className="text-lg font-medium text-gray-900">{tutor.name}</h3>
+                <h3 className="text-lg font-semibold text-[#015575]">{tutor.name}</h3>
                 <div className="mt-1 flex items-center">
                   <Star className="h-4 w-4 text-yellow-400" />
                   <span className="ml-1 text-sm text-gray-600">{tutor.rating}</span>

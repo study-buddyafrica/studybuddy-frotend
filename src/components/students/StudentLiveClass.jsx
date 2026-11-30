@@ -1,1229 +1,530 @@
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-  useRef,
-  useCallback,
-} from "react";
-import {
-  FaArrowLeft,
-  FaBookOpen,
-  FaCalendarAlt,
-  FaCamera,
-  FaDesktop,
-  FaExternalLinkAlt,
-  FaMicrophone,
-  FaPaperPlane,
-  FaPhoneSlash,
-  FaRegClock,
-  FaRedo,
-  FaShareAlt,
-  FaUsers,
-  FaVideoSlash,
-} from "react-icons/fa";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions";
 import { authStorage } from "../../services/authStorage";
 import { authService } from "../../services/authService";
-import {
-  conferencingService,
-  getErrorMessage as confErr,
+import conferencingService, {
+  getErrorMessage,
 } from "../../services/conferencingService";
+import DashboardPageShell, {
+  DashboardCard,
+} from "../layout/DashboardPageShell";
 
-const getSessionStatus = (session) => {
-  const now = Date.now();
-  const start = session.started_at
-    ? new Date(session.started_at).getTime()
-    : null;
-  const end = session.ended_at ? new Date(session.ended_at).getTime() : null;
+const FHOST =
+  process.env.REACT_APP_API_URL ||
+  "https://studybuddy-backend-6vya.onrender.com";
 
-  if (session.status === "ended" || (end && end <= now)) return "ended";
-  if (
-    session.status === "live" ||
-    (start && start <= now && (!end || end > now))
-  ) {
-    return "live";
-  }
-  return "upcoming";
-};
-
-const formatSessionDate = (value) => {
+/* ---------- Helpers ---------- */
+const formatEAT = (value) => {
   if (!value) return "Time to be confirmed";
-  return new Date(value).toLocaleString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  try {
+    return new Date(value).toLocaleString("en-KE", {
+      timeZone: "Africa/Nairobi",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "Invalid date";
+  }
 };
 
-const getDurationLabel = (session) => {
-  if (session.duration_minutes) return `${session.duration_minutes} min`;
-  if (session.duration_hours) {
-    const hours = Number(session.duration_hours);
-    if (hours === 1) return "60 min";
-    if (hours < 1) return `${Math.round(hours * 60)} min`;
-    return `${hours} hr`;
-  }
-  if (session.started_at && session.ended_at) {
-    const mins = Math.round(
-      (new Date(session.ended_at) - new Date(session.started_at)) / 60000,
-    );
-    if (mins > 0) return `${mins} min`;
-  }
-  return null;
-};
-
-const getSubjectLabel = (session) =>
-  session.subject_name ||
-  session.subject?.name ||
-  session.subject ||
-  session.course_subject ||
-  session.course?.subject?.name ||
-  "CLASS";
-
-const getTeacherLabel = (session) =>
-  session.teacher_name ||
-  session.teacher?.full_name ||
-  (session.teacher?.first_name
-    ? `${session.teacher.first_name} ${session.teacher.last_name || ""}`.trim()
-    : null) ||
-  session.instructor_name ||
-  null;
-
-const getJoinCount = (session) =>
-  session.join_count ??
-  session.participants_count ??
-  session.attendees_count ??
-  session.student_count ??
-  null;
-
-/** Reject placeholder links while allowing configured conferencing hosts. */
 const isUsableMeetingUrl = (url) => {
   if (!url || typeof url !== "string") return false;
-  const u = url.toLowerCase();
-  return !u.includes("mock.daily");
+  // Block only known mock/daily links
+  if (url.includes("mock.daily") || url.includes("daily.co/mock")) return false;
+  return true;
 };
 
-const parseJitsiRoom = (url) => {
+const parseJitsiRoom = (roomUrl, domainHint) => {
+  if (!roomUrl) return { domain: domainHint || "meet.jit.si", roomName: null };
+
   try {
-    const u = new URL(url);
-    const domain = u.hostname || "8x8.vc";
-    // Tenant-scoped room name retains all path segments (e.g. "app_id/room_name")
-    const roomName = u.pathname.replace(/^\/+/, "").replace(/\/+$/, "");
-    return { domain, roomName: roomName || null };
+    const url = new URL(roomUrl);
+    const domain = domainHint || url.hostname;
+    const roomName = url.pathname.replace(/^\//, "") || null;
+    return { domain, roomName };
   } catch {
-    return { domain: "8x8.vc", roomName: null };
+    return { domain: domainHint || "meet.jit.si", roomName: roomUrl };
   }
 };
 
-const loadJitsiScript = (domain = "8x8.vc") =>
-  new Promise((resolve, reject) => {
-    if (window.JitsiMeetExternalAPI) {
-      resolve();
-      return;
-    }
-    const host = domain && domain !== "meet.jit.si" ? domain : "8x8.vc";
-    const src = `https://${host}/external_api.js`;
-    const existing = document.querySelector(
-      `script[src*="${host}/external_api.js"], script[data-jitsi-external-api="true"]`,
-    );
-    if (existing) {
-      if (window.JitsiMeetExternalAPI) {
-        resolve();
-        return;
-      }
-      existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener(
-        "error",
-        () => reject(new Error(`Failed to load conferencing script from ${host}`)),
-        { once: true },
-      );
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = src;
-    script.async = true;
-    script.dataset.jitsiExternalApi = "true";
-    script.onload = () => resolve();
-    script.onerror = () =>
-      reject(new Error(`Failed to load conferencing script from ${host}`));
-    document.body.appendChild(script);
-  });
-
-const statusBadge = (status) => {
-  if (status === "live") {
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-600">
-        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-        LIVE NOW
-      </span>
-    );
-  }
-  if (status === "ended") {
-    return (
-      <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-        ENDED
-      </span>
-    );
-  }
-  return (
-    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-600">
-      UPCOMING
-    </span>
-  );
-};
-
-const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }) => {
+/* ---------- Component ---------- */
+const StudentLiveClass = () => {
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
-  const [view, setView] = useState("list");
+  const [view, setView] = useState("list"); // "list" | "room"
   const [loading, setLoading] = useState(true);
+  const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
-  const [meetingUrl, setMeetingUrl] = useState(null);
-  const [meetingToken, setMeetingToken] = useState(null);
-  const [meetingRoomName, setMeetingRoomName] = useState(null);
-  const [meetingDomain, setMeetingDomain] = useState("8x8.vc");
-  const [meetingLoading, setMeetingLoading] = useState(false);
-  const [micOn, setMicOn] = useState(true);
-  const [cameraOn, setCameraOn] = useState(true);
-  const [shareOn, setShareOn] = useState(false);
-  const [currentTime, setCurrentTime] = useState(Date.now());
-  const [liveSessionId, setLiveSessionId] = useState(null);
-  const [isPreview, setIsPreview] = useState(false);
-  const [previewSecondsLeft, setPreviewSecondsLeft] = useState(null);
+  const [success, setSuccess] = useState("");
 
-  const jitsiApiRef = useRef(null);
   const jitsiContainerRef = useRef(null);
+  const jitsiApiRef = useRef(null);
   const heartbeatRef = useRef(null);
-  const [jitsiReady, setJitsiReady] = useState(false);
-  const [chatMessages, setChatMessages] = useState([]);
-  const [chatInput, setChatInput] = useState("");
+  const currentLiveSessionIdRef = useRef(null);
 
-  const disposeJitsi = useCallback(() => {
-    if (jitsiApiRef.current) {
+  /* ---------- Load sessions (B1: merge live-sessions + bookings) ---------- */
+  const loadSessions = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    setSuccess("");
+
+    let token = authStorage.getAccessToken();
+    if (!token && authStorage.getRefreshToken()) {
       try {
-        jitsiApiRef.current.dispose();
-      } catch (_) {
-        /* ignore */
+        token = await authService.refreshToken();
+      } catch (e) {
+        console.error("Token refresh failed", e);
       }
-      jitsiApiRef.current = null;
     }
-    setJitsiReady(false);
+
+    if (!token) {
+      setError("Your session has expired. Please sign in again.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const [sessionsRes, bookingsRes] = await Promise.all([
+        axios.get(`${FHOST}/api/live-sessions/`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        axios
+          .get(`${FHOST}/api/student/session-bookings/`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          .catch(() => ({ data: [] })),
+      ]);
+
+      const liveList = sessionsRes.data?.results || sessionsRes.data || [];
+      const bookingList = bookingsRes.data?.results || bookingsRes.data || [];
+
+      const byId = new Map();
+
+      (Array.isArray(liveList) ? liveList : []).forEach((s) => {
+        byId.set(String(s.id), {
+          ...s,
+          _source: "live",
+        });
+      });
+
+      (Array.isArray(bookingList) ? bookingList : []).forEach((b) => {
+        const key = String(b.live_session_id || b.session_id || b.id);
+        if (!byId.has(key)) {
+          byId.set(key, {
+            ...b,
+            id: key,
+            session_booking_id: b.id,
+            started_at: b.scheduled_start || b.started_at,
+            title: b.title || b.course_title || "Booked class",
+            teacher_name: b.teacher_name || b.teacher?.full_name,
+            _source: "booking",
+          });
+        } else {
+          const existing = byId.get(key);
+          byId.set(key, {
+            ...existing,
+            session_booking_id: b.id,
+            is_allowed: b.is_allowed ?? existing.is_allowed,
+            attended: b.attended ?? existing.attended,
+            cost: b.cost ?? existing.cost,
+            teacher_name:
+              existing.teacher_name || b.teacher_name || b.teacher?.full_name,
+          });
+        }
+      });
+
+      const nextSessions = Array.from(byId.values()).sort((a, b) => {
+        const da = new Date(a.started_at || a.scheduled_start || 0);
+        const db = new Date(b.started_at || b.scheduled_start || 0);
+        return db - da;
+      });
+
+      setSessions(nextSessions);
+      setSelectedSession((current) =>
+        current
+          ? nextSessions.find((s) => String(s.id) === String(current.id)) ||
+            null
+          : null,
+      );
+    } catch (err) {
+      console.error("Error loading sessions:", err);
+      setError(
+        getErrorMessage(
+          err,
+          "We could not load your classes. Please check your connection.",
+        ),
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    loadSessions();
+  }, [loadSessions]);
+
+  /* ---------- Leave room helper ---------- */
   const leaveRoom = useCallback(() => {
     if (heartbeatRef.current) {
       clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
     }
+
     if (jitsiApiRef.current) {
       try {
-        jitsiApiRef.current.executeCommand("hangup");
-      } catch (_) {
-        /* ignore */
+        jitsiApiRef.current.dispose();
+      } catch (e) {
+        console.warn("Jitsi dispose error", e);
       }
+      jitsiApiRef.current = null;
     }
-    disposeJitsi();
-    setView("list");
-    setMeetingUrl(null);
-    setMeetingToken(null);
-    setMeetingRoomName(null);
-    setMeetingDomain("8x8.vc");
-    setMeetingLoading(false);
-    setShareOn(false);
-    setLiveSessionId(null);
-    setIsPreview(false);
-    setPreviewSecondsLeft(null);
-    onLeaveRoom?.();
-  }, [disposeJitsi, onLeaveRoom]);
 
-  useEffect(() => {
-    const interval = setInterval(() => setCurrentTime(Date.now()), 30000);
-    return () => clearInterval(interval);
+    currentLiveSessionIdRef.current = null;
+    setView("list");
+    setSelectedSession(null);
+    setJoining(false);
   }, []);
 
+  /* ---------- B2: beforeunload / pagehide guard ---------- */
   useEffect(() => {
-    let cancelled = false;
+    if (view !== "room") return undefined;
 
-    if (!meetingUrl) {
-      disposeJitsi();
-      return undefined;
-    }
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
 
-    const initJitsi = async () => {
-      try {
-        const parsed = parseJitsiRoom(meetingUrl);
-        const domain = meetingDomain || parsed.domain || "8x8.vc";
-        const roomName = meetingRoomName || parsed.roomName;
+    const onPageHide = () => {
+      if (heartbeatRef.current) {
+        clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
+      // Best-effort leave (no navigation block)
+      if (jitsiApiRef.current) {
+        try {
+          jitsiApiRef.current.dispose();
+        } catch (_) {}
+      }
+    };
 
-        if (!roomName) {
-          console.error("Could not determine tenant-scoped room name:", meetingUrl);
-          setMeetingLoading(false);
-          setError("Invalid meeting link for this class.");
-          return;
-        }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("pagehide", onPageHide);
 
-        if (!meetingToken) {
-          console.error("No JaaS JWT token available for external API initialization.");
-          setMeetingLoading(false);
-          setError(
-            "Classroom requires a valid conferencing token to join. Please contact support.",
-          );
-          return;
-        }
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("pagehide", onPageHide);
+    };
+  }, [view]);
 
-        await loadJitsiScript(domain);
-        if (cancelled || !jitsiContainerRef.current) return;
+  /* ---------- Join class ---------- */
+  const handleJoin = async (session) => {
+    if (!session) return;
 
-        disposeJitsi();
+    setJoining(true);
+    setError("");
+    setSuccess("");
+    setSelectedSession(session);
 
-        const user = authStorage.getUserInfo?.() || {};
-        const displayName =
-          user.first_name || user.full_name || user.email || "Student";
+    try {
+      let payload;
 
-        const api = new window.JitsiMeetExternalAPI(domain, {
+      if (conferencingService.enabled && session.id) {
+        payload = await conferencingService.join(session.id);
+      } else {
+        // Fallback if control plane is temporarily disabled
+        payload = {
+          room_url:
+            session.student_meeting_link ||
+            session.meeting_link ||
+            session.room_url,
+          token: session.token || session.jwt,
+          domain: session.domain || session.jitsi_domain,
+          whiteboard_link: session.whiteboard_link || session.whiteboard_url,
+          live_session_id: session.id,
+        };
+      }
+
+      const roomUrl = payload.room_url;
+      if (!isUsableMeetingUrl(roomUrl)) {
+        throw new Error(
+          "Meeting link is not ready yet. Please wait a moment and try again.",
+        );
+      }
+
+      const { domain, roomName } = parseJitsiRoom(roomUrl, payload.domain);
+
+      if (!roomName) {
+        throw new Error("Could not determine the meeting room name.");
+      }
+
+      // Load Jitsi script if needed
+      if (!window.JitsiMeetExternalAPI) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = `https://${domain}/external_api.js`;
+          script.async = true;
+          script.onload = resolve;
+          script.onerror = () =>
+            reject(new Error(`Failed to load Jitsi script from ${domain}`));
+          document.body.appendChild(script);
+        });
+      }
+
+      setView("room");
+      currentLiveSessionIdRef.current = payload.live_session_id || session.id;
+
+      // Small delay so the container is mounted
+      setTimeout(() => {
+        if (!jitsiContainerRef.current) return;
+
+        const options = {
           roomName,
-          jwt: meetingToken,
           parentNode: jitsiContainerRef.current,
           width: "100%",
           height: "100%",
-          userInfo: { displayName },
+          userInfo: {
+            displayName:
+              authStorage.getUserInfo()?.full_name ||
+              authStorage.getUserInfo()?.first_name ||
+              "Student",
+          },
           configOverwrite: {
-            startWithAudioMuted: !micOn,
-            startWithVideoMuted: !cameraOn,
+            startWithAudioMuted: false,
+            startWithVideoMuted: false,
             prejoinPageEnabled: false,
+            disableDeepLinking: true,
           },
           interfaceConfigOverwrite: {
             TOOLBAR_BUTTONS: [
               "microphone",
               "camera",
               "desktop",
+              "fullscreen",
               "hangup",
               "chat",
+              "raisehand",
               "tileview",
             ],
+            SHOW_JITSI_WATERMARK: false,
+            SHOW_WATERMARK_FOR_GUESTS: false,
           },
-        });
+        };
 
+        if (payload.token) {
+          options.jwt = payload.token;
+        }
+
+        const api = new window.JitsiMeetExternalAPI(domain, options);
         jitsiApiRef.current = api;
-        setJitsiReady(true);
-        setMeetingLoading(false);
 
-        api.addEventListener("audioMuteStatusChanged", ({ muted }) => {
-          setMicOn(!muted);
+        api.addListener("readyToClose", () => {
+          leaveRoom();
         });
-        api.addEventListener("videoMuteStatusChanged", ({ muted }) => {
-          setCameraOn(!muted);
+
+        api.addListener("videoConferenceLeft", () => {
+          leaveRoom();
         });
-        api.addEventListener("readyToClose", () => {
-          if (!cancelled) leaveRoom();
-        });
-      } catch (err) {
-        if (!cancelled) {
-          console.error("Jitsi init failed:", err);
-          setMeetingLoading(false);
-          setError(
-            err.message
-              ? `Could not start the in-app meeting: ${err.message}`
-              : "Could not start the in-app meeting. Try Open in new tab.",
-          );
-          disposeJitsi();
+
+        // Heartbeat every 30s
+        if (currentLiveSessionIdRef.current && conferencingService.enabled) {
+          heartbeatRef.current = setInterval(() => {
+            conferencingService
+              .heartbeat(currentLiveSessionIdRef.current, {
+                audio: true,
+                video: true,
+              })
+              .catch((err) => console.warn("Heartbeat failed", err));
+          }, 30000);
         }
-      }
-    };
-
-    initJitsi();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meetingUrl, meetingToken, meetingRoomName, meetingDomain]);
-
-  useEffect(() => {
-    if (!jitsiReady || !liveSessionId || !conferencingService.enabled) {
-      return undefined;
-    }
-
-    const tick = () => {
-      conferencingService
-        .heartbeat(liveSessionId, {
-          media_state: {
-            audio_enabled: micOn,
-            video_enabled: cameraOn,
-          },
-        })
-        .catch((e) => console.warn("heartbeat:", confErr(e)));
-    };
-
-    tick();
-    heartbeatRef.current = setInterval(tick, 30000);
-    return () => {
-      if (heartbeatRef.current) {
-        clearInterval(heartbeatRef.current);
-        heartbeatRef.current = null;
-      }
-    };
-  }, [jitsiReady, liveSessionId, micOn, cameraOn]);
-
-  useEffect(() => {
-    if (!isPreview || !jitsiReady) {
-      setPreviewSecondsLeft(null);
-      return undefined;
-    }
-
-    setPreviewSecondsLeft(30);
-    const id = setInterval(() => {
-      setPreviewSecondsLeft((s) => {
-        if (s == null) return s;
-        if (s <= 1) {
-          clearInterval(id);
-          disposeJitsi();
-          setMeetingUrl(null);
-          setError(
-            "Preview ended. Top up your wallet to continue the full class when payments are enabled.",
-          );
-          return 0;
-        }
-        return s - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(id);
-  }, [isPreview, jitsiReady, disposeJitsi]);
-
-  const loadSessions = async () => {
-    setLoading(true);
-    setError("");
-
-    let token = authStorage.getAccessToken();
-    if (!token && authStorage.getRefreshToken()) {
-      try {
-        token = await authService.refreshToken();
-      } catch (refreshError) {
-        console.error("Unable to refresh token:", refreshError);
-      }
-    }
-    if (!token) {
-      setError(
-        "Your session has expired. Please sign in again to view classes.",
-      );
-      setLoading(false);
-      return;
-    }
-
-    try {
-      const response = await axios.get(`${FHOST}/api/live-sessions/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const sessionsList = response.data?.results || response.data || [];
-      const nextSessions = Array.isArray(sessionsList) ? sessionsList : [];
-      setSessions(nextSessions);
-      setSelectedSession((current) =>
-        current
-          ? nextSessions.find((session) => session.id === current.id) || null
-          : null,
-      );
-    } catch (requestError) {
-      console.error("Error fetching sessions:", requestError);
-      setError(
-        requestError.response?.data?.detail ||
-          "We could not load your classes. Check your connection and try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadSessions();
-  }, []);
-
-  const groupedSessions = useMemo(() => {
-    return sessions.reduce(
-      (groups, session) => {
-        groups[getSessionStatus(session)].push(session);
-        return groups;
-      },
-      { live: [], upcoming: [], ended: [] },
-    );
-  }, [sessions, currentTime]);
-
-  const resolveLiveSessionId = async (session) => {
-    if (!session) return null;
-
-    // 1. Explicit live session id on payload
-    if (session.live_session_id) {
-      return session.live_session_id;
-    }
-    if (
-      session.live_session &&
-      typeof session.live_session === "object" &&
-      session.live_session.id
-    ) {
-      return session.live_session.id;
-    }
-    if (
-      typeof session.live_session === "string" &&
-      session.live_session.trim()
-    ) {
-      return session.live_session.trim();
-    }
-
-    // 2. Explicit session_id if distinct from booking id
-    if (
-      session.session_id &&
-      session.session_id !== session.id &&
-      session.session_id !== session.session_booking_id &&
-      session.session_id !== session.booking_id
-    ) {
-      return session.session_id;
-    }
-
-    // 3. If session represents a booking, resolve the actual LiveSession model ID from the backend
-    const bookingId =
-      session.session_booking_id ||
-      session.booking_id ||
-      (session.scheduled_start ||
-      session.teacher_id ||
-      session.cost ||
-      session.is_allowed !== undefined ||
-      session.attended !== undefined ||
-      session.course !== undefined
-        ? session.id
-        : null);
-
-    if (bookingId) {
-      const token = authStorage.getAccessToken();
-      if (token) {
-        try {
-          const res = await axios.post(
-            `${FHOST}/api/student/live-session/${bookingId}/join/`,
-            {},
-            { headers: { Authorization: `Bearer ${token}` } },
-          );
-          const resolvedId =
-            res.data?.session?.id || res.data?.session?.live_session_id;
-          if (resolvedId) {
-            return resolvedId;
-          }
-        } catch {
-          // Teacher has not created/initialized the live session for this booking
-          return null;
-        }
-      }
-      return null;
-    }
-
-    // 4. Session payload explicitly proves equivalence to a LiveSession model
-    // (e.g. from GET /api/live-sessions/ with LiveSessionSerializer fields).
-    // Must NOT be an unverified booking route ID or booking object.
-    const isProvenLiveSession =
-      session.id &&
-      !session.scheduled_start &&
-      !session.teacher_id &&
-      !session.course &&
-      session.is_allowed === undefined &&
-      (session.student_meeting_link !== undefined ||
-        session.teacher_meeting_link !== undefined ||
-        session.started_at !== undefined);
-
-    if (isProvenLiveSession) {
-      return session.id;
-    }
-
-    return null;
-  };
-
-  const resolveMeetingForSession = async (session) => {
-    const id = await resolveLiveSessionId(session);
-    if (!id) {
-      const err = new Error(
-        "This class session has not been initialized by the teacher yet.",
-      );
-      err.isUninitialized = true;
-      throw err;
-    }
-
-    if (!conferencingService.enabled) {
-      throw new Error(
-        "Classroom is currently unavailable. Conferencing service is disabled.",
-      );
-    }
-
-    const joined = await conferencingService.join(id);
-    if (!joined) {
-      throw new Error(
-        "Classroom is currently unavailable. Failed to join session.",
-      );
-    }
-
-    if (!joined.room_url || !isUsableMeetingUrl(joined.room_url)) {
-      throw new Error(
-        "Classroom is currently unavailable. No valid meeting link returned.",
-      );
-    }
-
-    if (!joined.token) {
-      throw new Error(
-        "Classroom is currently unavailable: missing conferencing access token. Please verify configuration.",
-      );
-    }
-
-    setLiveSessionId(joined.live_session_id || id);
-    setIsPreview(Boolean(joined.is_preview));
-    if (joined.whiteboard_link) {
-      setSelectedSession((s) =>
-        s
-          ? {
-              ...s,
-              whiteboard_link: s.whiteboard_link || joined.whiteboard_link,
-            }
-          : s,
-      );
-    }
-
-    return joined;
-  };
-
-  const openRoom = async (session, shouldJoinCall = true) => {
-    setError("");
-    setSelectedSession(session);
-    setView("room");
-    setMeetingUrl(null);
-    setMeetingToken(null);
-    setMeetingRoomName(null);
-    setMeetingDomain("8x8.vc");
-    setLiveSessionId(null);
-    setIsPreview(false);
-    setPreviewSecondsLeft(null);
-    disposeJitsi();
-    onEnterRoom?.();
-
-    setChatMessages([
-      {
-        id: "sys-1",
-        author: "StudyBuddy",
-        text: "Use the footer for mic, camera and share when connected.",
-        at: new Date().toISOString(),
-      },
-    ]);
-
-    if (!shouldJoinCall) return;
-
-    try {
-      setMeetingLoading(true);
-      const joinedData = await resolveMeetingForSession(session);
-      let targetUrl = joinedData.room_url;
-      if (joinedData.token && !targetUrl.includes("#jwt=")) {
-        targetUrl = `${targetUrl}#jwt=${joinedData.token}`;
-      }
-      setMeetingUrl(targetUrl);
-      setMeetingToken(joinedData.token);
-      setMeetingRoomName(joinedData.jaas_room_name || joinedData.room_name);
-      setMeetingDomain(joinedData.domain || "8x8.vc");
+      }, 150);
     } catch (err) {
-      console.error("Meeting join failed:", err);
-      setMeetingUrl(null);
-      setMeetingToken(null);
-      setMeetingRoomName(null);
-      setMeetingDomain("8x8.vc");
-      setLiveSessionId(null);
-      disposeJitsi();
-
-      const status = err.response?.status;
-      if (
-        err.isUninitialized ||
-        err.message ===
-          "This class session has not been initialized by the teacher yet." ||
-        err.response?.data?.detail === "Live session not created yet."
-      ) {
-        setError(
-          "This class session has not been initialized by the teacher yet.",
-        );
-      } else if (
-        err.message &&
-        err.message.includes("missing conferencing access token")
-      ) {
-        setError(err.message);
-      } else if (status === 503) {
-        setError(
-          confErr(
-            err,
-            "Conferencing service is currently misconfigured or unavailable. Please contact support.",
-          ),
-        );
-      } else if (status === 404) {
-        setError(
-          "Classroom is currently unavailable. Session not found.",
-        );
-      } else if (status === 401) {
-        setError("Classroom is currently unavailable. Please sign in again.");
-      } else if (status === 403) {
-        setError(
-          "Classroom is currently unavailable. You are not authorized to join this session.",
-        );
-      } else if (status && status >= 500) {
-        setError(
-          confErr(
-            err,
-            "Classroom is currently unavailable. Please try again later.",
-          ),
-        );
-      } else if (err.code === "ERR_NETWORK" || !err.response) {
-        setError(
-          err.message?.includes("Classroom is currently unavailable")
-            ? err.message
-            : "Classroom is currently unavailable. Check your connection and try again.",
-        );
-      } else {
-        setError(
-          confErr(
-            err,
-            "Classroom is currently unavailable. Please try again later.",
-          ),
-        );
-      }
+      console.error("Join failed:", err);
+      setError(getErrorMessage(err, "Could not join the class."));
+      setView("list");
     } finally {
-      setMeetingLoading(false);
+      setJoining(false);
     }
   };
 
-  const toggleMic = () => {
-    if (jitsiApiRef.current) {
-      jitsiApiRef.current.executeCommand("toggleAudio");
-    } else {
-      setMicOn((v) => !v);
-    }
-  };
+  /* ---------- Status badge ---------- */
+  const getStatusBadge = (session) => {
+    const now = new Date();
+    const start = new Date(session.started_at || session.scheduled_start);
+    const isLive =
+      session.status === "live" ||
+      session.status === "in_progress" ||
+      (start && now >= start && session.status !== "completed");
 
-  const toggleCamera = () => {
-    if (jitsiApiRef.current) {
-      jitsiApiRef.current.executeCommand("toggleVideo");
-    } else {
-      setCameraOn((v) => !v);
-    }
-  };
-
-  const toggleShare = () => {
-    if (jitsiApiRef.current) {
-      jitsiApiRef.current.executeCommand("toggleShareScreen");
-      setShareOn((v) => !v);
-    } else {
-      setShareOn((v) => !v);
-    }
-  };
-
-  const handleMarkAttended = async (session) => {
-    const token = authStorage.getAccessToken();
-    if (!token) {
-      setError("Your session has expired. Please sign in again.");
-      return;
-    }
-
-    try {
-      const bookingId =
-        session.session_booking_id ||
-        session.booking_id ||
-        session.session?.id ||
-        session.id;
-
-      await axios.patch(
-        `${FHOST}/api/student/session-bookings/${bookingId}/`,
-        { attended: true },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      setSessions((previous) =>
-        previous.map((item) =>
-          item.id === session.id ? { ...item, attended: true } : item,
-        ),
-      );
-      setSelectedSession((previous) =>
-        previous && previous.id === session.id
-          ? { ...previous, attended: true }
-          : previous,
-      );
-    } catch (requestError) {
-      setError(
-        requestError.response?.data?.detail ||
-          "We could not update attendance. Please try again.",
+    if (session.attended) {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+          Attended
+        </span>
       );
     }
-  };
-
-  const sendChat = (e) => {
-    e.preventDefault();
-    const text = chatInput.trim();
-    if (!text) return;
-
-    if (jitsiApiRef.current && jitsiReady) {
-      try {
-        jitsiApiRef.current.executeCommand("sendChatMessage", text);
-      } catch (err) {
-        console.error("Jitsi sendChatMessage failed:", err);
-      }
+    if (isLive) {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700 animate-pulse">
+          Live Now
+        </span>
+      );
     }
-
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}`,
-        author: "You",
-        text,
-        at: new Date().toISOString(),
-      },
-    ]);
-    setChatInput("");
-  };
-
-  const renderSessionCard = (session) => {
-    const status = getSessionStatus(session);
-    const canOpen = status !== "ended";
-    const duration = getDurationLabel(session);
-    const teacher = getTeacherLabel(session);
-    const joinCount = getJoinCount(session);
-    const subject = getSubjectLabel(session);
-    const metaParts = [
-      formatSessionDate(session.started_at),
-      duration,
-      teacher,
-    ].filter(Boolean);
-
+    if (session.status === "completed" || session.status === "ended") {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+          Ended
+        </span>
+      );
+    }
     return (
-      <div
-        key={session.id}
-        className="w-full rounded-2xl border border-gray-200 bg-white p-5 text-left transition hover:shadow-md"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#01B0F1]">
-              {subject}
-            </p>
-            <h3 className="mt-1 text-lg font-semibold text-gray-900">
-              {session.title || "Live class"}
-            </h3>
-            <p className="mt-1 text-sm text-gray-500">
-              {metaParts.join(" · ")}
-            </p>
-            {joinCount != null && (
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
-                <FaUsers className="text-gray-400" />
-                {joinCount} joining
-              </p>
-            )}
-          </div>
-          <div className="flex flex-col items-end gap-3">
-            {statusBadge(status)}
-            {status === "ended" ? (
-              <button
-                type="button"
-                onClick={() => openRoom(session, false)}
-                className="text-sm font-semibold text-[#015575] hover:underline"
-              >
-                View recap →
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openRoom(session, true)}
-                disabled={!canOpen}
-                className={`text-sm font-semibold ${
-                  canOpen ? "text-[#015575] hover:underline" : "text-gray-400"
-                }`}
-              >
-                Open class →
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+        Upcoming
+      </span>
     );
   };
 
+  /* ---------- Render ---------- */
   if (view === "room" && selectedSession) {
-    const status = getSessionStatus(selectedSession);
-    const teacher = getTeacherLabel(selectedSession);
-    const subject = getSubjectLabel(selectedSession);
-    const joinCount = getJoinCount(selectedSession);
-
     return (
-      <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[#f7f8fa]">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <button
-              type="button"
-              onClick={leaveRoom}
-              className="mt-1 rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-              aria-label="Back"
-            >
-              <FaArrowLeft />
-            </button>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#01B0F1]">
-                  {subject}
-                </span>
-                {statusBadge(status)}
-              </div>
-              <h1 className="truncate text-lg font-bold text-gray-900 sm:text-xl">
-                {selectedSession.title || "Live class"}
-              </h1>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-gray-500">
-                <span className="inline-flex items-center gap-1">
-                  <FaRegClock />
-                  {formatSessionDate(selectedSession.started_at)}
-                </span>
-                {getDurationLabel(selectedSession) && (
-                  <span>· {getDurationLabel(selectedSession)}</span>
-                )}
-                {joinCount != null && (
-                  <span className="inline-flex items-center gap-1">
-                    · <FaUsers className="text-gray-400" /> {joinCount} joining
-                  </span>
-                )}
-                {teacher && <span>· {teacher}</span>}
-              </p>
-            </div>
+      <div className="fixed inset-0 z-50 bg-gray-900 flex flex-col">
+        {/* Top bar */}
+        <div className="flex items-center justify-between px-4 py-3 bg-[#015575] text-white shadow-md">
+          <div className="flex items-center gap-3">
+            <h2 className="tracking-wide text-lg font-semibold text-[#015575]">
+              {selectedSession.title || "Live Class"}
+            </h2>
+            <span className="text-sm opacity-80 font-josefin">
+              {formatEAT(
+                selectedSession.started_at || selectedSession.scheduled_start,
+              )}
+            </span>
           </div>
           <button
-            type="button"
             onClick={leaveRoom}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-600"
+            className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-sm font-medium transition"
           >
-            <FaPhoneSlash /> Leave class
+            Leave Class
           </button>
-        </header>
-
-        {previewSecondsLeft != null && previewSecondsLeft > 0 && (
-          <div className="shrink-0 bg-amber-50 px-4 py-2 text-center text-sm font-medium text-amber-900">
-            Preview mode: {previewSecondsLeft}s left
-          </div>
-        )}
-
-        {error && (
-          <div className="shrink-0 border-b border-red-100 bg-red-50 px-4 py-2 text-center text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-          <section className="flex min-h-0 flex-col overflow-hidden p-2 sm:p-3">
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e8f7fc] text-[#01B0F1]">
-                    <FaDesktop />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-800">
-                      Shared whiteboard
-                    </p>
-                    <p className="text-xs text-gray-500">
-                      Live with everyone in class
-                    </p>
-                  </div>
-                </div>
-                {selectedSession.whiteboard_link && (
-                  <a
-                    href={selectedSession.whiteboard_link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-semibold text-gray-600 hover:bg-gray-50"
-                  >
-                    Open full
-                  </a>
-                )}
-              </div>
-
-              <div className="relative min-h-0 flex-1 overflow-hidden bg-white">
-                {selectedSession.whiteboard_link ? (
-                  <iframe
-                    title={`${selectedSession.title || "Class"} whiteboard`}
-                    src={selectedSession.whiteboard_link}
-                    className="absolute inset-0 h-full w-full border-0"
-                  />
-                ) : (
-                  <div className="flex h-full min-h-[280px] flex-col items-center justify-center text-center text-gray-500">
-                    <FaDesktop className="text-3xl text-gray-300" />
-                    <p className="mt-3 font-medium text-gray-700">
-                      No whiteboard link yet
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <aside className="flex min-h-0 flex-col overflow-hidden border-t border-gray-200 bg-white lg:border-l lg:border-t-0">
-            <div className="relative shrink-0 bg-[#0f2744] px-3 pb-3 pt-3 text-white">
-              <div className="relative aspect-video min-h-[220px] w-full overflow-hidden rounded-xl bg-black/40 sm:min-h-[260px]">
-                {meetingLoading && !jitsiReady && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/50 text-sm text-blue-100">
-                    Starting meeting…
-                  </div>
-                )}
-                {meetingUrl ? (
-                  <div
-                    ref={jitsiContainerRef}
-                    className="absolute inset-0 h-full w-full"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center gap-1 px-3 text-center text-sm text-blue-100">
-                    <p>{error || "No meeting link yet"}</p>
-                    <p className="text-xs text-blue-200/80">
-                      {error
-                        ? "Please wait for your teacher or try again later"
-                        : "Whiteboard still works on the left"}
-                    </p>
-                  </div>
-                )}
-              </div>
-              <div className="mt-2 flex items-center justify-between gap-2 px-1">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold">
-                    {teacher || "Teacher"}
-                  </p>
-                  <p className="text-[11px] text-blue-200">
-                    {meetingLoading && !jitsiReady
-                      ? "Connecting…"
-                      : jitsiReady
-                        ? "Connected · use footer controls"
-                        : meetingUrl
-                          ? "Meeting link ready"
-                          : "Waiting for meeting"}
-                  </p>
-                </div>
-                {meetingUrl && (
-                  <a
-                    href={meetingUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-white/25"
-                  >
-                    <FaExternalLinkAlt className="text-[10px]" />
-                    Open in new tab
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-              {chatMessages.map((msg) => (
-                <div key={msg.id}>
-                  <p className="mb-1 text-xs font-semibold text-gray-700">
-                    {msg.author}
-                  </p>
-                  <div
-                    className={`inline-block max-w-[95%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                      msg.author === "You"
-                        ? "bg-[#e8f7fc] text-gray-800"
-                        : "bg-[#eef2ff] text-gray-700"
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <form
-              onSubmit={sendChat}
-              className="flex shrink-0 gap-2 border-t border-gray-100 p-3"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                placeholder="Message the class..."
-                className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-[#01B0F1] focus:bg-white focus:ring-1 focus:ring-[#01B0F1]"
-              />
-              <button
-                type="submit"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#015575] text-white hover:bg-[#01415e]"
-              >
-                <FaPaperPlane className="text-sm" />
-              </button>
-            </form>
-          </aside>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
-          <p className="hidden items-center gap-2 text-sm text-emerald-600 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            {jitsiReady
-              ? "Controls linked to call"
-              : meetingUrl
-                ? "Meeting ready"
-                : "In classroom"}
-          </p>
+        {/* Main room area */}
+        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+          {/* Whiteboard (if available) */}
+          {selectedSession.whiteboard_link || selectedSession.whiteboard_url ? (
+            <div className="w-full md:w-3/5 h-1/2 md:h-full border-r border-gray-700">
+              <iframe
+                src={
+                  selectedSession.whiteboard_link ||
+                  selectedSession.whiteboard_url
+                }
+                title={`${selectedSession.title || "Class"} whiteboard`}
+                className="w-full h-full border-0"
+                allow="clipboard-read; clipboard-write"
+              />
+            </div>
+          ) : null}
 
-          <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <button
-              type="button"
-              onClick={toggleMic}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                micOn
-                  ? "border-gray-200 bg-gray-50 text-gray-700"
-                  : "border-red-500 bg-red-500 text-white"
-              }`}
-              aria-label="Microphone"
-            >
-              <FaMicrophone />
-            </button>
-            <button
-              type="button"
-              onClick={toggleCamera}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                cameraOn
-                  ? "border-gray-200 bg-gray-50 text-gray-700"
-                  : "border-red-500 bg-red-500 text-white"
-              }`}
-              aria-label="Camera"
-            >
-              {cameraOn ? <FaCamera /> : <FaVideoSlash />}
-            </button>
-            <button
-              type="button"
-              onClick={toggleShare}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                shareOn
-                  ? "border-[#01B0F1] bg-[#01B0F1] text-white"
-                  : "border-gray-200 bg-gray-50 text-gray-700"
-              }`}
-              aria-label="Share screen"
-            >
-              <FaShareAlt />
-            </button>
-            <button
-              type="button"
-              onClick={leaveRoom}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
-              aria-label="Leave"
-            >
-              <FaPhoneSlash />
-            </button>
+          {/* Jitsi container */}
+          <div
+            className={`w-full ${
+              selectedSession.whiteboard_link || selectedSession.whiteboard_url
+                ? "md:w-2/5"
+                : "md:w-full"
+            } h-1/2 md:h-full bg-black`}
+          >
+            <div ref={jitsiContainerRef} className="w-full h-full" />
           </div>
-
-          <div className="flex items-center gap-2">
-            {!selectedSession.attended && status !== "upcoming" && (
-              <button
-                type="button"
-                onClick={() => handleMarkAttended(selectedSession)}
-                className="rounded-full bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700"
-              >
-                Mark attended
-              </button>
-            )}
-          </div>
-        </footer>
+        </div>
       </div>
     );
   }
 
+  // List view
   return (
-    <div className="min-h-0 bg-transparent">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#01B0F1]">
-            StudyBuddy · Learning room
-          </p>
-          <h1 className="text-2xl font-bold text-gray-900 sm:text-3xl">
-            My classes
-          </h1>
-          <p className="mt-1 text-gray-500">
-            Tap a class to open the live call, chat and whiteboard.
-          </p>
+    <DashboardPageShell
+      title="My Live Classes"
+      subtitle="Join your booked and ongoing sessions"
+    >
+      {error && (
+        <div className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 font-josefin text-sm">
+          {error}
         </div>
-        <button
-          type="button"
-          onClick={loadSessions}
-          className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-        >
-          <FaRedo /> Refresh
-        </button>
-      </div>
-
-      {error && view === "list" && (
-        <div className="mb-5 flex flex-col justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:flex-row sm:items-center">
-          <span>{error}</span>
-          <button
-            type="button"
-            onClick={loadSessions}
-            className="font-semibold underline"
-          >
-            Try again
-          </button>
+      )}
+      {success && (
+        <div className="mb-4 p-4 rounded-xl bg-green-50 border border-green-200 text-green-700 font-josefin text-sm">
+          {success}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#01B0F1]" />
-          <p className="mt-4 text-gray-600">Loading your classes...</p>
+        <div className="flex justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#015575]" />
         </div>
       ) : sessions.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
-          <FaBookOpen className="mx-auto text-4xl text-gray-300" />
-          <h2 className="mt-4 text-lg font-semibold text-gray-800">
-            No classes yet
-          </h2>
-          <p className="mx-auto mt-2 max-w-md text-gray-500">
-            Once a teacher schedules a class for you, it will appear here.
-          </p>
-        </div>
+        <DashboardCard>
+          <div className="text-center py-16">
+            <p className="font-josefin text-gray-500 text-lg">
+              You have no live classes yet.
+            </p>
+            <p className="font-josefin text-gray-400 mt-2 text-sm">
+              Book a session with a teacher to see it here.
+            </p>
+          </div>
+        </DashboardCard>
       ) : (
-        <section className="mx-auto max-w-3xl space-y-8">
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              <FaCalendarAlt className="text-gray-400" />
-              Happening now
-            </h2>
-            <div className="space-y-3">
-              {groupedSessions.live.length ? (
-                groupedSessions.live.map(renderSessionCard)
-              ) : (
-                <p className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-6 text-sm text-gray-500">
-                  No live classes right now.
-                </p>
-              )}
-            </div>
-          </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {sessions.map((session) => (
+            <DashboardCard key={session.id} className="flex flex-col">
+              <div className="flex items-start justify-between mb-3">
+                <h3 className="leading-tight text-lg font-semibold text-[#015575]">
+                  {session.title || "Untitled Class"}
+                </h3>
+                {getStatusBadge(session)}
+              </div>
 
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              <FaCalendarAlt className="text-gray-400" />
-              Upcoming
-            </h2>
-            <div className="space-y-3">
-              {groupedSessions.upcoming.length ? (
-                groupedSessions.upcoming.map(renderSessionCard)
-              ) : (
-                <p className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-6 text-sm text-gray-500">
-                  No upcoming classes.
+              <div className="space-y-1.5 text-sm font-josefin text-gray-600 mb-4 flex-1">
+                <p>
+                  <span className="font-medium text-gray-800">Teacher:</span>{" "}
+                  {session.teacher_name || session.teacher?.full_name || "—"}
                 </p>
-              )}
-            </div>
-          </div>
+                <p>
+                  <span className="font-medium text-gray-800">When:</span>{" "}
+                  {formatEAT(session.started_at || session.scheduled_start)}
+                </p>
+                {session.cost != null && (
+                  <p>
+                    <span className="font-medium text-gray-800">Cost:</span> KES{" "}
+                    {Number(session.cost).toLocaleString()}
+                  </p>
+                )}
+              </div>
 
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
-              <FaCalendarAlt className="text-gray-400" />
-              Past sessions
-            </h2>
-            <div className="space-y-3">
-              {groupedSessions.ended.length ? (
-                groupedSessions.ended.map(renderSessionCard)
-              ) : (
-                <p className="rounded-2xl border border-dashed border-gray-200 bg-white px-4 py-6 text-sm text-gray-500">
-                  No past sessions yet.
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
+              <button
+                onClick={() => handleJoin(session)}
+                disabled={joining}
+                className="w-full mt-auto py-2.5 rounded-xl bg-[#015575] hover:bg-[#01445c] text-white font-josefin font-medium transition disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {joining && selectedSession?.id === session.id
+                  ? "Joining…"
+                  : "Join Class"}
+              </button>
+            </DashboardCard>
+          ))}
+        </div>
       )}
-    </div>
+
+      <div className="mt-6 text-center">
+        <button
+          onClick={loadSessions}
+          className="text-sm font-josefin text-[#015575] hover:underline"
+        >
+          Refresh list
+        </button>
+      </div>
+    </DashboardPageShell>
   );
 };
 

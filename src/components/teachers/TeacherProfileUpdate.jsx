@@ -422,7 +422,7 @@ const response = await axios.patch(
   return (
     <div className="min-h-screen bg-gray-50 font-josefin">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-3xl font-lilita text-[#015575] text-center mb-8">
+        <h1 className="text-center mb-8 text-3xl font-semibold text-[#015575]">
           Complete Teacher Profile
         </h1>
 
@@ -466,7 +466,7 @@ const response = await axios.patch(
           </div>
 
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Basic Information</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Basic Information</h3>
             <div className="grid gap-6 md:grid-cols-2">
               
               {/* SMART PHONE INPUT */}
@@ -541,12 +541,12 @@ const response = await axios.patch(
           </div>
 
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Subject <span className="text-red-500">*</span></h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Subject <span className="text-red-500">*</span></h3>
             <input type="text" value={subjectInput} onChange={handleSubjectChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575]" placeholder="e.g. Mathematics" disabled={loading} required />
           </div>
 
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Grade <span className="text-red-500">*</span></h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Grade <span className="text-red-500">*</span></h3>
             <select value={gradeInput} onChange={handleGradeChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] bg-white mb-4" disabled={loading}>
               <option value="">Select a grade</option>
               {availableGrades.map((grade) => (
@@ -557,13 +557,13 @@ const response = await axios.patch(
           </div>
 
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">Bio</h3>
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">Bio</h3>
             <textarea name="bio" value={formData.bio} onChange={handleInputChange} className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] h-32" placeholder="Tell us about yourself..." disabled={loading} />
           </div>
 
           {/* CONSOLIDATED UPLOAD 1: ID / Passport */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-2">Identity Verification</h3>
+            <h3 className="mb-2 text-xl font-semibold text-[#015575]">Identity Verification</h3>
             <label className="block text-sm font-medium text-gray-700 mb-4">National ID Card / Passport</label>
             <input
               type="file"
@@ -576,7 +576,7 @@ const response = await axios.patch(
 
           {/* CONSOLIDATED UPLOAD 2: Professional Documents */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-2">Professional Documents</h3>
+            <h3 className="mb-2 text-xl font-semibold text-[#015575]">Professional Documents</h3>
             <label className="block text-sm font-medium text-gray-700 mb-1">Academic Cert / Teacher License / CV</label>
             <p className="text-xs text-gray-500 mb-4">Please combine these into a single PDF if possible, or upload your primary document.</p>
             <input

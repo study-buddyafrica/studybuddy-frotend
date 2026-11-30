@@ -343,7 +343,7 @@ try {
         <div className="max-w-7xl mx-auto p-6">
           {/* Header */}
           <div className="mb-6">
-            <h1 className="mb-2 font-lilita text-2xl text-[#015575] sm:text-3xl">
+            <h1 className="mb-2 text-2xl sm:text-3xl font-semibold text-[#015575]">
               Teachers for {studentGrade}
             </h1>
             <p className="text-sm text-slate-600 sm:text-base">
@@ -433,7 +433,7 @@ try {
                   />
                 </div>
                 <div className="p-6">
-                  <h3 className="text-xl font-bold mb-1">{teacher.name}</h3>
+                  <h3 className="mb-1 text-xl font-bold text-[#015575]">{teacher.name}</h3>
                   <p className="text-sm text-gray-600">
                     {teacher.current_school || 'School not set'}
                   </p>
@@ -509,7 +509,7 @@ try {
                 </div>
                 
                 <div className="md:w-2/3">
-                  <h2 className="text-3xl font-bold mb-2">{selectedTeacher.name}</h2>
+                  <h2 className="mb-2 text-3xl font-bold text-[#015575]">{selectedTeacher.name}</h2>
                   <p className="text-lg text-gray-600">
                     {selectedTeacher.current_school || 'School not set'}
                   </p>
@@ -517,19 +517,19 @@ try {
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                     <div className="p-4 rounded-lg bg-gray-50">
-                      <h4 className="font-semibold mb-2">Subjects</h4>
+                      <h4 className="mb-2 font-semibold text-[#015575]">Subjects</h4>
                       <p>{formatSubjects(selectedTeacher.subjects)}</p>
                     </div>
                     <div className="p-4 rounded-lg bg-gray-50">
-                      <h4 className="font-semibold mb-2">Experience</h4>
+                      <h4 className="mb-2 font-semibold text-[#015575]">Experience</h4>
                       <p>{selectedTeacher.experience}</p>
                     </div>
                     <div className="p-4 rounded-lg bg-gray-50">
-                      <h4 className="font-semibold mb-2">School</h4>
+                      <h4 className="mb-2 font-semibold text-[#015575]">School</h4>
                       <p>{selectedTeacher.current_school || 'Not set'}</p>
                     </div>
                     <div className="p-4 rounded-lg bg-gray-50">
-                      <h4 className="font-semibold mb-2">Hourly Rate</h4>
+                      <h4 className="mb-2 font-semibold text-[#015575]">Hourly Rate</h4>
                       <p>{selectedTeacher.cost?.toLocaleString() || 0}</p>
                     </div>
                   </div>
@@ -538,14 +538,14 @@ try {
               </div>
             </div>
             <div className="px-6 pb-6">
-              <h3 className="text-xl font-semibold mb-3">Courses</h3>
+              <h3 className="mb-3 text-xl font-semibold text-[#015575]">Courses</h3>
               {courses.length === 0 ? (
                 <p className="text-sm text-gray-500">No courses available from this teacher yet.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {courses.map((course) => (
                     <div key={course.id} className="rounded-lg border bg-gray-50 p-3">
-                      <h4 className="font-semibold mb-1">{course.title}</h4>
+                      <h4 className="mb-1 font-semibold text-[#015575]">{course.title}</h4>
                       <p className="text-sm text-gray-600 mb-2">{course.description}</p>
                       <p className="text-sm text-gray-500">Grade: {course.grade?.level || 'N/A'}</p>
                       <p className="text-sm text-gray-500">Subject: {course.subject?.name || 'N/A'}</p>
@@ -564,7 +564,7 @@ try {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="p-6 rounded-xl shadow-2xl w-96 max-w-[90vw] bg-white">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-bold">Schedule Lesson</h2>
+              <h2 className="text-xl font-bold text-[#015575]">Schedule Lesson</h2>
               <button 
                 onClick={() => setIsScheduling(false)} 
                 className="text-red-500 hover:text-red-700 transition-colors"

@@ -258,7 +258,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
             </div>
 
             <div className="p-6">
-              <h3 className="text-xl font-bold text-gray-800 mb-2">
+              <h3 className="mb-2 text-xl font-bold text-[#015575]">
                 {expandedVideo.title}
               </h3>
               <p className="text-gray-600 mb-4">{expandedVideo.description}</p>
@@ -281,7 +281,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
               </div>
 
               <div className="mt-6">
-                <h4 className="font-semibold text-gray-800 mb-2">Rate this video:</h4>
+                <h4 className="mb-2 font-semibold text-[#015575]">Rate this video:</h4>
                 <div className="flex">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <FaStar
@@ -302,7 +302,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
                     >
                       <AiOutlineClose size={20} />
                     </button>
-                    <h2 className="text-lg font-semibold mb-4">Report content</h2>
+                    <h2 className="mb-4 text-lg font-semibold text-[#015575]">Report content</h2>
 
                     {errorMessage && (
                       <p className="text-red-500 text-sm mb-2">{errorMessage}</p>
@@ -338,7 +338,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
               )}
               <div className="mt-6">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-semibold text-gray-800 mb-2">Comments</h4>
+                  <h4 className="mb-2 font-semibold text-[#015575]">Comments</h4>
                   <button
                     onClick={() => setCommentsVisible(!commentsVisible)}
                     className="text-blue-600 bg-white hover:bg-gray-50 flex items-center"
@@ -364,7 +364,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
           </div>
 
           <div className="space-y-6">
-            <h3 className="text-xl font-bold text-gray-800">Related Videos</h3>
+            <h3 className="text-xl font-bold text-[#015575]">Related Videos</h3>
             {videos
               .filter((video) => video.id !== expandedVideo.id)
               .map((video) => (
@@ -373,7 +373,7 @@ const VideoLesson = ({ videoId ,handleGoBack}) => {
                   className="bg-white rounded-lg shadow-lg p-4 cursor-pointer hover:bg-gray-100"
                   onClick={() => handleExpandVideo(video)}
                 >
-                  <h4 className="text-lg font-semibold text-gray-800">
+                  <h4 className="text-lg font-semibold text-[#015575]">
                     {video.title}
                   </h4>
                   <p className="text-gray-600">{video.teacher}</p>

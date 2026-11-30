@@ -125,7 +125,7 @@ const handleDeleteMaterial = async (materialId) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Revision Materials</h1>
+          <h1 className="text-2xl font-bold text-[#015575]">Revision Materials</h1>
           <p className="text-gray-600">Upload and manage revision materials for your courses</p>
         </div>
         <button
@@ -191,7 +191,7 @@ const handleDeleteMaterial = async (materialId) => {
             <div key={material.id} className="bg-white p-6 rounded-xl shadow border border-gray-100">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-gray-800 mb-2">{material.title}</h3>
+                  <h3 className="mb-2 text-lg font-semibold text-[#015575]">{material.title}</h3>
                   <p className="text-gray-600 mb-2">{material.description}</p>
                   <p className="text-sm text-gray-500">
                     Course: {courses.find(c => c.id === material.course)?.title || material.course}
@@ -252,7 +252,7 @@ const handleDeleteMaterial = async (materialId) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold text-[#015575] mb-4">Upload Revision Material</h2>
+              <h2 className="mb-4 text-2xl font-semibold text-[#015575]">Upload Revision Material</h2>
               <form onSubmit={handleCreateMaterial} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Title</label>

@@ -21,7 +21,7 @@ const UpcomingLessons = ({ userInfo }) => {
 
   return (
     <div className="container mx-auto p-6">
-      <h1 className="text-xl font-semibold text-center mb-6 text-gray-800">Upcoming Classes</h1>
+      <h1 className="text-center mb-6 text-xl font-semibold text-[#015575]">Upcoming Classes</h1>
       {error && <p className="text-red-500 text-center">{error}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {bookings.length === 0 ? (
@@ -35,7 +35,7 @@ const UpcomingLessons = ({ userInfo }) => {
               className="bg-white rounded-lg shadow-lg hover:shadow-2xl transform hover:scale-105 transition-all duration-300"
             >
               <div className="p-6">
-                <h2 className="text-xl font-semibold text-indigo-600">{booking.teacher_name}</h2>
+                <h2 className="text-xl font-semibold text-[#015575]">{booking.teacher_name}</h2>
                 <p className="text-gray-500 mt-2">{booking.session_datetime}</p>
                 <div className="flex justify-between items-center mt-4">
                   <p className="text-sm text-gray-700">Status: {booking.status}</p>

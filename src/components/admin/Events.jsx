@@ -59,7 +59,7 @@ const Events = () => {
     <div className="space-y-6">
       {/* Event Form */}
       <div className="bg-white shadow rounded-lg p-6">
-        <h2 className="text-lg font-medium text-gray-900">{editingEvent ? 'Edit Event' : 'Create Event'}</h2>
+        <h2 className="text-lg font-semibold text-[#015575]">{editingEvent ? 'Edit Event' : 'Create Event'}</h2>
         <div className="mt-4 space-y-4">
           <input type="text" name="title" placeholder="Title" value={newEvent.title} onChange={handleChange} className="w-full p-2 border rounded-lg" />
           <input type="date" name="date" value={newEvent.date} onChange={handleChange} className="w-full p-2 border rounded-lg" />
@@ -78,7 +78,7 @@ const Events = () => {
           <div key={event.id} className="bg-white rounded-lg shadow overflow-hidden">
             <div className="p-6">
               <div className="flex justify-between items-start">
-                <h3 className="text-lg font-medium text-gray-900">{event.title}</h3>
+                <h3 className="text-lg font-semibold text-[#015575]">{event.title}</h3>
                 <span className={`px-2 py-1 text-xs font-semibold rounded-full ${event.status === 'upcoming' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>{event.status}</span>
               </div>
               <div className="mt-4 space-y-3">

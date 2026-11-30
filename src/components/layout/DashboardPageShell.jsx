@@ -17,7 +17,7 @@ export default function DashboardPageShell({
       <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="font-lilita text-2xl tracking-tight text-[#015575] sm:text-3xl">
+            <h1 className="tracking-tight text-2xl sm:text-3xl font-semibold text-[#015575]">
               {title}
             </h1>
             {subtitle ? (

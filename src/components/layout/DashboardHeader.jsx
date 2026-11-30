@@ -59,7 +59,7 @@ const DashboardHeader = ({
               </svg>
             </button>
           )}
-          <h1 className="text-xl md:text-2xl font-lilita text-[#015575] truncate">
+          <h1 className="truncate text-xl md:text-2xl font-semibold text-[#015575]">
             {title}
           </h1>
         </div>

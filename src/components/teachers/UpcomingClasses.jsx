@@ -1,45 +1,92 @@
-import React from 'react';
+import React from "react";
+import { Link } from "react-router-dom";
+import DashboardPageShell, {
+  DashboardCard,
+} from "../layout/DashboardPageShell";
 
+/* ---------- Helpers ---------- */
+const formatKES = (amount) => {
+  if (amount == null || isNaN(amount)) return "KES 0";
+  return `KES ${Number(amount).toLocaleString("en-KE")}`;
+};
+
+const formatEAT = (value) => {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleString("en-KE", {
+      timeZone: "Africa/Nairobi",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
+  }
+};
+
+/* ---------- Component ---------- */
 const UpcomingClasses = ({ liveSessions = [] }) => {
   return (
-    <div className="min-h-screen bg-gray-50 font-josefin p-6">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upcoming Sessions */}
-        <div className="bg-white rounded-2xl shadow-sm p-6">
-          <h2 className="text-2xl font-lilita text-[#015575] mb-6 pb-4 border-b border-gray-200">
+    <DashboardPageShell
+      title="Upcoming Classes"
+      subtitle="View and manage your scheduled sessions"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* ===== Upcoming Sessions List ===== */}
+        <DashboardCard>
+          <h2 className="mb-5 pb-3 border-b border-gray-100 text-xl font-semibold text-[#015575]">
             Upcoming Sessions
           </h2>
+
           {liveSessions.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">No upcoming classes scheduled</p>
+            <div className="text-center py-12">
+              <p className="font-josefin text-gray-500">
+                No upcoming classes scheduled
+              </p>
+              <Link
+                to="/teacher/live-classes"
+                className="inline-block mt-4 text-sm font-josefin text-[#015575] hover:underline"
+              >
+                Go to Live Classes →
+              </Link>
+            </div>
           ) : (
-            <ul className="space-y-4">
+            <ul className="space-y-3">
               {liveSessions.map((session) => (
                 <li
                   key={session.id}
                   className="bg-gray-50 rounded-xl p-4 transition hover:bg-[#f0f8ff]"
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-[#015575] text-lg">
-                        {session.subject?.name || 'Unnamed Session'}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-semibold text-[#015575]">
+                        {session.title ||
+                          session.subject?.name ||
+                          "Unnamed Session"}
                       </h3>
-                      <p className="text-sm text-gray-600 mt-1">
-                        {new Date(session.scheduled_date).toLocaleDateString('en-GB', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
+                      <p className="text-sm font-josefin text-gray-600 mt-1">
+                        {formatEAT(
+                          session.scheduled_date ||
+                            session.started_at ||
+                            session.scheduled_start,
+                        )}
                       </p>
+                      {session.student_name && (
+                        <p className="text-xs font-josefin text-gray-500 mt-0.5">
+                          Student: {session.student_name}
+                        </p>
+                      )}
                     </div>
-                    <button
-                      onClick={() => window.open(session.zoom_link, '_blank')}
-                      className="bg-[#015575] text-white px-4 py-2 rounded-lg hover:bg-[#01415e] transition flex items-center gap-2"
+
+                    <Link
+                      to="/teacher/live-classes"
+                      className="shrink-0 bg-[#015575] text-white px-4 py-2 rounded-xl hover:bg-[#01445c] transition flex items-center gap-2 text-sm font-josefin"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        className="h-5 w-5"
+                        className="h-4 w-4"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -50,67 +97,79 @@ const UpcomingClasses = ({ liveSessions = [] }) => {
                         />
                       </svg>
                       Start
-                    </button>
+                    </Link>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-        </div>
+        </DashboardCard>
 
-        {/* Class Details */}
-        <div className="bg-white rounded-2xl shadow-sm p-6">
-          <h2 className="text-2xl font-lilita text-[#015575] mb-6 pb-4 border-b border-gray-200">
+        {/* ===== Session Details ===== */}
+        <DashboardCard>
+          <h2 className="mb-5 pb-3 border-b border-gray-100 text-xl font-semibold text-[#015575]">
             Session Details
           </h2>
+
           {liveSessions.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">Select a class to view details</p>
+            <p className="font-josefin text-gray-500 text-center py-12">
+              Select a class to view details
+            </p>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {liveSessions.map((session) => (
                 <div key={session.id} className="space-y-4">
                   <div className="bg-gray-50 rounded-xl p-4">
-                    <h3 className="text-xl font-semibold text-[#015575]">
-                      {session.title || 'Untitled Session'}
+                    <h3 className="text-lg font-semibold text-[#015575]">
+                      {session.title || "Untitled Session"}
                     </h3>
-                    <p className="text-gray-600 mt-2">
-                      {session.description || 'No description available'}
+                    <p className="font-josefin text-gray-600 mt-2 text-sm">
+                      {session.description || "No description available"}
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div className="grid grid-cols-2 gap-4 text-sm font-josefin">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          className="h-5 w-5 text-[#015575]"
+                          className="h-4 w-4 text-[#015575] shrink-0"
                           viewBox="0 0 20 20"
                           fill="currentColor"
                         >
                           <path d="M9 6a3 3 0 11-6 0 3 3 0 016 0zM17 6a3 3 0 11-6 0 3 3 0 016 0zM12.93 17c.046-.327.07-.66.07-1a6.97 6.97 0 00-1.5-4.33A5 5 0 0119 16v1h-6.07zM6 11a5 5 0 015 5v1H1v-1a5 5 0 015-5z" />
                         </svg>
-                        <span className="font-medium">Teacher:</span>
-                        <span>{session.teacher?.name || 'TBA'}</span>
+                        <span className="text-gray-500">Teacher:</span>
+                        <span className="font-medium text-gray-800">
+                          {session.teacher?.name ||
+                            session.teacher_name ||
+                            "You"}
+                        </span>
                       </div>
+
                       <div className="flex items-center gap-2">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          className="h-5 w-5 text-[#015575]"
+                          className="h-4 w-4 text-[#015575] shrink-0"
                           viewBox="0 0 20 20"
                           fill="currentColor"
                         >
                           <path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z" />
                         </svg>
-                        <span className="font-medium">Subject:</span>
-                        <span>{session.subject?.name || 'General'}</span>
+                        <span className="text-gray-500">Subject:</span>
+                        <span className="font-medium text-gray-800">
+                          {session.subject?.name ||
+                            session.subject_name ||
+                            "General"}
+                        </span>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          className="h-5 w-5 text-[#015575]"
+                          className="h-4 w-4 text-[#015575] shrink-0"
                           viewBox="0 0 20 20"
                           fill="currentColor"
                         >
@@ -120,13 +179,20 @@ const UpcomingClasses = ({ liveSessions = [] }) => {
                             clipRule="evenodd"
                           />
                         </svg>
-                        <span className="font-medium">Duration:</span>
-                        <span>60 mins</span>
+                        <span className="text-gray-500">When:</span>
+                        <span className="font-medium text-gray-800">
+                          {formatEAT(
+                            session.scheduled_date ||
+                              session.started_at ||
+                              session.scheduled_start,
+                          )}
+                        </span>
                       </div>
+
                       <div className="flex items-center gap-2">
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
-                          className="h-5 w-5 text-[#015575]"
+                          className="h-4 w-4 text-[#015575] shrink-0"
                           viewBox="0 0 20 20"
                           fill="currentColor"
                         >
@@ -136,8 +202,10 @@ const UpcomingClasses = ({ liveSessions = [] }) => {
                             clipRule="evenodd"
                           />
                         </svg>
-                        <span className="font-medium">Price:</span>
-                        <span>KES {session.price || '0'}</span>
+                        <span className="text-gray-500">Price:</span>
+                        <span className="font-medium text-gray-800">
+                          {formatKES(session.price || session.cost || 0)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -145,9 +213,9 @@ const UpcomingClasses = ({ liveSessions = [] }) => {
               ))}
             </div>
           )}
-        </div>
+        </DashboardCard>
       </div>
-    </div>
+    </DashboardPageShell>
   );
 };
 

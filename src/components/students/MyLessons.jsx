@@ -1,1042 +1,438 @@
-import React, { useState, useEffect } from "react";
-import VideoLesson from "./VideoLessons";
-import StudentLiveClass from "./StudentLiveClass";
-import Forum from "./Forum";
-import UpcomingLessons from "./UpcomingLessons";
-import { FaCalendarAlt, FaCreditCard, FaClock, FaVideo, FaBookOpen, FaDollarSign, FaUsers, FaPlus } from "react-icons/fa";
-import { FHOST } from "../constants/Functions";
+import React, { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { authStorage } from "../../services/authStorage";
+import { authService } from "../../services/authService";
+import { getApiErrorMessage as getErrorMessage } from "../../utils/errorMessages";
+import DashboardPageShell, {
+  DashboardCard,
+} from "../layout/DashboardPageShell";
 
+const FHOST =
+  process.env.REACT_APP_API_URL ||
+  "https://studybuddy-backend-6vya.onrender.com";
 
-const isUsableMeetingUrl = (url) => {
-  if (!url || typeof url !== "string") return false;
-  const u = url.toLowerCase();
-  if (u.includes("mock.daily") || u.includes("daily.co")) return false;
-  return true;
+/* ---------- Helpers ---------- */
+const formatKES = (amount) => {
+  if (amount == null || isNaN(amount)) return "KES 0";
+  return `KES ${Number(amount).toLocaleString("en-KE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
 };
 
-const openJitsiMeeting = async () => {
-  const token = authStorage.getAccessToken();
-  const res = await axios.get(`${FHOST}/api/jitsi/`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-  });
-  if (res.data?.link) {
-    window.open(res.data.link, "_blank", "noopener,noreferrer");
-  } else {
-    alert("No meeting link returned.");
+const formatEAT = (value) => {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleString("en-KE", {
+      timeZone: "Africa/Nairobi",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "—";
   }
 };
 
-const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
-  const [activeTab, setActiveComponent] = useState("liveClasses");
-  const [scheduledLessons, setScheduledLessons] = useState([]);
-  const [enrolledCourses, setEnrolledCourses] = useState([]);
-  const [availableCourses, setAvailableCourses] = useState([]);
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [enrolling, setEnrolling] = useState(false);
-  const [courseSubTab, setCourseSubTab] = useState("enrolled");
-  const [peerToPeerSessions, setPeerToPeerSessions] = useState([]);
-  const [selectedEnrolledCourse, setSelectedEnrolledCourse] = useState(null);
-  const [showCourseDetailsTab, setShowCourseDetailsTab] = useState(false);
-  const [showCreatePeerToPeerModal, setShowCreatePeerToPeerModal] =
-    useState(false);
-  const [roomFocus, setRoomFocus] = useState(false);
-  const [newPeerToPeer, setNewPeerToPeer] = useState({
-    title: "",
-    description: "",
-    course: "",
-    started_at: "",
-    duration_hours: "",
-  });
+/* ---------- Branded Modal ---------- */
+const BrandedModal = ({ open, title, message, onClose, type = "success" }) => {
+  if (!open) return null;
 
-  useEffect(() => {
-    fetchScheduledLessons();
-    fetchEnrolledCourses();
-    fetchAvailableCourses();
-    fetchCourses();
-    fetchPeerToPeerSessions();
-  }, []);
-
-  const fetchScheduledLessons = async () => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        console.error("No access token available");
-        return;
-      }
-
-      let response;
-      try {
-        response = await axios.get(`${FHOST}/api/student/session-bookings/`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch (newError) {
-        response = await axios.get(
-          `${FHOST}/api/student/session-bookings/${userInfo?.id}`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          },
-        );
-      }
-
-      const bookingsList = response.data?.results || response.data || [];
-      if (Array.isArray(bookingsList)) {
-        // Map bookings into the expected UI shape
-        const mapped = bookingsList.map((b) => ({
-          id: b.id,
-          teacher_id: b.teacher_id,
-          teacher_name: b.teacher_name || b.teacher_id,
-          subject: b.subject || "Lesson",
-          date: b.scheduled_start || b.session_datetime,
-          time: b.scheduled_start
-            ? new Date(b.scheduled_start).toLocaleTimeString()
-            : b.session_datetime || "",
-          scheduled_start: b.scheduled_start,
-          scheduled_end: b.scheduled_end,
-          status: b.status,
-          cost: Math.abs(parseFloat(b.cost || 0)),
-          payment_status:
-            b.status === "accepted" || b.status === "confirmed"
-              ? "pending"
-              : "n/a",
-          is_allowed: b.is_allowed,
-          attended: b.attended,
-          duration_hours: b.duration_hours,
-          course: b.course,
-        }));
-        setScheduledLessons(mapped);
-      }
-    } catch (error) {
-      console.error("Error fetching lessons:", error);
-      setScheduledLessons([]);
-    }
-  };
-
-  const fetchEnrolledCourses = async () => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
-      const response = await axios.get(
-        `${FHOST}/api/student/enrolled/courses/`,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        },
-      );
-
-      const coursesList = response.data?.results || response.data || [];
-      if (Array.isArray(coursesList)) {
-        setEnrolledCourses(coursesList);
-      }
-    } catch (error) {
-      console.error("Error fetching enrolled courses:", error);
-      setEnrolledCourses([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAvailableCourses = async () => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) return;
-
-      const response = await axios.get(`${FHOST}/api/courses/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const coursesList = response.data?.results || response.data || [];
-      if (Array.isArray(coursesList)) {
-        setAvailableCourses(coursesList);
-      }
-    } catch (error) {
-      console.error("Error fetching available courses:", error);
-      setAvailableCourses([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchCourses = async () => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) return;
-
-      const response = await axios.get(`${FHOST}/api/courses/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const coursesList = response.data?.results || response.data || [];
-      if (Array.isArray(coursesList)) {
-        setCourses(coursesList);
-      }
-    } catch (error) {
-      console.error("Error fetching courses:", error);
-      setCourses([]);
-    }
-  };
-
-  const fetchPeerToPeerSessions = async () => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) return;
-
-      const response = await axios.get(`${FHOST}/api/peer-to-peer-sessions/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      const sessionsList = response.data?.results || response.data || [];
-      if (Array.isArray(sessionsList)) {
-        setPeerToPeerSessions(sessionsList);
-      }
-    } catch (error) {
-      console.error("Error fetching peer-to-peer sessions:", error);
-      setPeerToPeerSessions([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePayment = async (lessonId, amount) => {
-    try {
-      const response = await axios.post(`${FHOST}/payments/pay_teacher`, {
-        payer_id: userInfo?.id,
-        teacher_id: scheduledLessons.find((l) => l.id === lessonId)?.teacher_id,
-        amount: amount,
-      });
-
-      if (response.status === 200) {
-        // Refresh data after successful payment
-        fetchScheduledLessons();
-        alert("Payment processed successfully!");
-      }
-    } catch (error) {
-      alert("Payment failed. Please try again.");
-    }
-  };
-
-  const handleRescheduleBooking = async (bookingId, booking) => {
-    const newDate = prompt(
-      "Enter new date and time (YYYY-MM-DDTHH:MM format):",
-    );
-    if (!newDate) return;
-
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-
-      const scheduledStart = new Date(newDate).toISOString();
-      const durationHours = booking.duration_hours || 1;
-
-      const payload = {
-        teacher_id: booking.teacher_id,
-        scheduled_start: scheduledStart,
-        duration_hours: durationHours,
-        course: booking.course,
-      };
-
-      const response = await axios.patch(
-        `${FHOST}/api/student/session-bookings/${bookingId}/`,
-        payload,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      if (response.status === 200 || response.status === 201) {
-        alert("Booking rescheduled successfully!");
-        fetchScheduledLessons();
-      }
-    } catch (error) {
-      console.error("Error rescheduling booking:", error);
-      const errorMsg =
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.response?.data?.detail ||
-        "Failed to reschedule booking. Please try again.";
-      alert(errorMsg);
-    }
-  };
-
-  const handleMarkAttended = async (bookingId, booking) => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-
-      const scheduledStart = booking.scheduled_start
-        ? new Date(booking.scheduled_start).toISOString()
-        : new Date().toISOString();
-      const durationHours = booking.duration_hours || 1;
-
-      const payload = {
-        teacher_id: booking.teacher_id,
-        scheduled_start: scheduledStart,
-        duration_hours: durationHours,
-        course: booking.course,
-      };
-
-      const response = await axios.patch(
-        `${FHOST}/api/student/session-bookings/${bookingId}/`,
-        payload,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      if (response.status === 200 || response.status === 201) {
-        alert(
-          "Booking marked as attended! Teacher payment has been processed.",
-        );
-        fetchScheduledLessons();
-      }
-    } catch (error) {
-      console.error("Error marking booking as attended:", error);
-      const errorMsg =
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.response?.data?.detail ||
-        "Failed to mark as attended. Please try again.";
-      alert(errorMsg);
-    }
-  };
-
-  const handleJoinLiveSession = async (bookingId) => {
-    try {
-      const token = authStorage.getAccessToken();
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-      if (!bookingId) {
-        alert("Missing session booking id.");
-        return;
-      }
-
-      // Open in-app Live Classes (Jitsi + whiteboard live in StudentLiveClass)
-      setActiveComponent("liveClasses");
-    } catch (error) {
-      console.error("Error opening live classes:", error);
-      alert("Could not open live classes. Please try again.");
-    }
-  };
-
-  const handleEnroll = async (courseId) => {
-    setEnrolling(true);
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-
-      const response = await axios.post(
-        `${FHOST}/api/courses/enrollments/`,
-        { course_id: courseId },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      if (response.status === 201 || response.status === 200) {
-        alert("Enrolled successfully!");
-        fetchEnrolledCourses();
-        fetchAvailableCourses(); // Refresh available courses if needed
-      }
-    } catch (error) {
-      console.error("Error enrolling in course:", error);
-      const errorData = error.response?.data;
-      let errorMsg = "Failed to enroll in course. Please try again.";
-      if (
-        errorData?.errors &&
-        Array.isArray(errorData.errors) &&
-        errorData.errors.length > 0
-      ) {
-        errorMsg = errorData.errors[0].detail;
-      } else if (errorData?.message) {
-        errorMsg = errorData.message;
-      } else if (errorData?.error) {
-        errorMsg = errorData.error;
-      } else if (errorData?.detail) {
-        errorMsg = errorData.detail;
-      }
-      alert(errorMsg);
-    } finally {
-      setEnrolling(false);
-    }
-  };
-
-  const handleAccessCourse = async (enrollmentId) => {
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-
-      const response = await axios.get(
-        `${FHOST}/api/student/enrolled/course/${enrollmentId}/`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      setSelectedEnrolledCourse(response.data);
-      setShowCourseDetailsTab(true);
-      setActiveComponent("courseDetails");
-    } catch (error) {
-      console.error("Error fetching enrolled course:", error);
-      alert("Failed to access course. Please try again.");
-    }
-  };
-
-  const handleCreatePeerToPeer = async (event) => {
-    event.preventDefault();
-    try {
-      const token = authStorage.getAccessToken(); // ← changed
-      if (!token) {
-        alert("Authentication required. Please login again.");
-        return;
-      }
-
-      let startedAt = newPeerToPeer.started_at;
-      if (startedAt && startedAt.length === 16) {
-        startedAt += ":00";
-      }
-
-      const payload = {
-        title: newPeerToPeer.title.trim(),
-        description: newPeerToPeer.description.trim(),
-        course: newPeerToPeer.course,
-        started_at: startedAt,
-        duration_hours: parseInt(newPeerToPeer.duration_hours),
-      };
-
-      const response = await axios.post(
-        `${FHOST}/api/peer-to-peer-sessions/`,
-        payload,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      if (response.status === 201 || response.status === 200) {
-        alert("Peer-to-peer session created successfully!");
-        setShowCreatePeerToPeerModal(false);
-        setNewPeerToPeer({
-          title: "",
-          description: "",
-          course: "",
-          started_at: "",
-          duration_hours: "",
-        });
-        fetchPeerToPeerSessions();
-      }
-    } catch (error) {
-      console.error("Error creating peer-to-peer session:", error);
-      alert("Failed to create session. Please try again.");
-    }
-  };
+  const bg =
+    type === "success"
+      ? "bg-green-50 border-green-200"
+      : "bg-red-50 border-red-200";
+  const text = type === "success" ? "text-green-800" : "text-red-800";
+  const button =
+    type === "success"
+      ? "bg-green-600 hover:bg-green-700"
+      : "bg-red-600 hover:bg-red-700";
 
   return (
-    <div
-      className={
-        roomFocus
-          ? "h-full min-h-0 overflow-hidden bg-white text-gray-800"
-          : "min-h-screen bg-[#F8FAFC] font-josefin text-slate-700"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40">
+      <div className={`w-full max-w-md rounded-2xl border p-6 shadow-xl ${bg}`}>
+        <h3 className="mb-2 text-xl font-semibold text-[#015575]">{title}</h3>
+        <p className={`font-josefin text-sm mb-6 ${text}`}>{message}</p>
+        <button
+          onClick={onClose}
+          className={`w-full py-2.5 rounded-xl text-white font-josefin font-medium transition ${button}`}
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+};
+
+/* ---------- Component ---------- */
+const MyLessons = () => {
+  const [lessons, setLessons] = useState([]);
+  const [availableCourses, setAvailableCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [enrollingId, setEnrollingId] = useState(null);
+  const [error, setError] = useState("");
+  const [modal, setModal] = useState({
+    open: false,
+    title: "",
+    message: "",
+    type: "success",
+  });
+
+  /* ---------- Load data ---------- */
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError("");
+
+    let token = authStorage.getAccessToken();
+    if (!token && authStorage.getRefreshToken()) {
+      try {
+        token = await authService.refreshToken();
+      } catch (e) {
+        console.error("Token refresh failed", e);
       }
+    }
+
+    if (!token) {
+      setError("Your session has expired. Please sign in again.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const [lessonsRes, coursesRes] = await Promise.all([
+        axios
+          .get(`${FHOST}/api/student/my-lessons/`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          .catch(() =>
+            axios.get(`${FHOST}/api/student/session-bookings/`, {
+              headers: { Authorization: `Bearer ${token}` },
+            }),
+          ),
+        axios
+          .get(`${FHOST}/api/courses/`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          .catch(() => ({ data: [] })),
+      ]);
+
+      const lessonList = lessonsRes.data?.results || lessonsRes.data || [];
+      setLessons(Array.isArray(lessonList) ? lessonList : []);
+
+      const courseList = coursesRes.data?.results || coursesRes.data || [];
+      setAvailableCourses(Array.isArray(courseList) ? courseList : []);
+    } catch (err) {
+      console.error("MyLessons load error:", err);
+      setError(getErrorMessage(err, "Could not load your lessons."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  /* ---------- Optimistic Enroll (B5) ---------- */
+  const handleEnroll = async (course) => {
+    if (!course?.id) return;
+
+    setEnrollingId(course.id);
+    setError("");
+
+    // Optimistic update
+    const optimisticLesson = {
+      id: `temp-${Date.now()}`,
+      title: course.title || course.name,
+      course_title: course.title || course.name,
+      status: "pending",
+      cost: course.price || course.cost || 0,
+      teacher_name: course.teacher_name || course.teacher?.full_name,
+      scheduled_start: null,
+      _optimistic: true,
+    };
+
+    setLessons((prev) => [optimisticLesson, ...prev]);
+
+    let token = authStorage.getAccessToken();
+    if (!token && authStorage.getRefreshToken()) {
+      try {
+        token = await authService.refreshToken();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    if (!token) {
+      setLessons((prev) => prev.filter((l) => l.id !== optimisticLesson.id));
+      setModal({
+        open: true,
+        title: "Session expired",
+        message: "Please sign in again to enroll.",
+        type: "error",
+      });
+      setEnrollingId(null);
+      return;
+    }
+
+    try {
+      const res = await axios.post(
+        `${FHOST}/api/student/enroll/`,
+        { course_id: course.id },
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+
+      // Replace optimistic item with real data
+      const realLesson = res.data?.lesson ||
+        res.data || {
+          ...optimisticLesson,
+          id: res.data?.id || optimisticLesson.id,
+          status: "enrolled",
+          _optimistic: false,
+        };
+
+      setLessons((prev) =>
+        prev.map((l) => (l.id === optimisticLesson.id ? realLesson : l)),
+      );
+
+      setModal({
+        open: true,
+        title: "Enrollment successful!",
+        message:
+          res.data?.message ||
+          `You have successfully enrolled in “${course.title || course.name}”.`,
+        type: "success",
+      });
+    } catch (err) {
+      // Rollback optimistic update
+      setLessons((prev) => prev.filter((l) => l.id !== optimisticLesson.id));
+
+      setModal({
+        open: true,
+        title: "Enrollment failed",
+        message: getErrorMessage(
+          err,
+          "Could not enroll in this course. Please try again.",
+        ),
+        type: "error",
+      });
+    } finally {
+      setEnrollingId(null);
+    }
+  };
+
+  /* ---------- Status badge ---------- */
+  const getStatusBadge = (lesson) => {
+    const status = (lesson.status || "").toLowerCase();
+
+    if (lesson._optimistic || status === "pending") {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+          Pending
+        </span>
+      );
+    }
+    if (
+      status === "enrolled" ||
+      status === "active" ||
+      status === "confirmed"
+    ) {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+          Enrolled
+        </span>
+      );
+    }
+    if (status === "completed") {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+          Completed
+        </span>
+      );
+    }
+    if (status === "cancelled") {
+      return (
+        <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
+          Cancelled
+        </span>
+      );
+    }
+    return (
+      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+        {status || "Active"}
+      </span>
+    );
+  };
+
+  /* ---------- Render ---------- */
+  return (
+    <DashboardPageShell
+      title="My Lessons"
+      subtitle="View your enrolled courses and discover new ones"
     >
-      {!roomFocus && (
-        <header className="mb-6">
-          <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">My lessons</h1>
-          <p className="mt-1 text-sm text-slate-600 sm:text-base">
-            Manage your live classes, courses, and peer sessions.
-          </p>
-        </header>
-      )}
-      {/* Navigation Buttons */}
-      {!roomFocus && (
-        <nav className="mb-6 rounded-2xl border border-slate-100 bg-white px-4 py-4 text-slate-700 shadow-sm">
-          <div className="flex flex-wrap justify-center gap-4">
-            <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "liveClasses"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
-              onClick={() => setActiveComponent("liveClasses")}
-            >
-              <FaVideo className="mr-2 inline" />
-              Live Classes
-            </button>
-            <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "enrolledCourses"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
-              onClick={() => setActiveComponent("enrolledCourses")}
-            >
-              <FaBookOpen className="mr-2 inline" />
-              My Courses
-            </button>
-            <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "peerToPeer"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
-              onClick={() => setActiveComponent("peerToPeer")}
-            >
-              <FaUsers className="mr-2 inline" />
-              Peer-to-Peer
-            </button>
-            {showCourseDetailsTab && (
-              <button
-                className={`rounded-lg px-6 py-2 text-white transition-all ${
-                  activeTab === "courseDetails"
-                    ? "bg-blue-800 shadow-lg"
-                    : "bg-blue-500 hover:bg-blue-700"
-                }`}
-                onClick={() => setActiveComponent("courseDetails")}
-              >
-                <FaBookOpen className="mr-2 inline" />
-                Course Details
-              </button>
-            )}
-          </div>
-        </nav>
+      {/* Branded Modal (replaces alert) */}
+      <BrandedModal
+        open={modal.open}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={() => setModal((m) => ({ ...m, open: false }))}
+      />
+
+      {error && (
+        <div className="mb-4 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 font-josefin text-sm">
+          {error}
+        </div>
       )}
 
-      {/* Content */}
-      <div
-        className={
-          roomFocus
-            ? "h-full min-h-0 overflow-hidden p-0"
-            : "rounded-2xl border border-slate-100 bg-white p-6 shadow-sm"
-        }
-      >
-        {activeTab === "liveClasses" && (
-          <div className={roomFocus ? "h-full min-h-0 overflow-hidden" : ""}>
-            <StudentLiveClass
-              userInfo={userInfo}
-              darkMode={darkMode}
-              onEnterRoom={() => {
-                setRoomFocus(true);
-                onEnterRoom?.();
-              }}
-              onLeaveRoom={() => {
-                setRoomFocus(false);
-                onLeaveRoom?.();
-              }}
-            />
-          </div>
-        )}
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#015575]" />
+        </div>
+      ) : (
+        <>
+          {/* ===== My Enrolled Lessons ===== */}
+          <div className="mb-10">
+            <h3 className="mb-4 text-xl font-semibold text-[#015575]">
+              My Enrolled Lessons
+            </h3>
 
-        {activeTab === "enrolledCourses" && (
-          <div>
-            <h2 className="mb-4 text-2xl font-bold">My Courses</h2>
-            <p className="mb-6 text-lg text-gray-600">
-              Browse and enroll in courses, or access your enrolled courses.
-            </p>
-
-            <div className="mb-6 flex gap-4">
-              <button
-                className={`rounded-lg px-4 py-2 transition-all ${
-                  courseSubTab === "browse"
-                    ? "bg-blue-800 text-white shadow-lg"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
-                onClick={() => setCourseSubTab("browse")}
-              >
-                Browse Courses
-              </button>
-              <button
-                className={`rounded-lg px-4 py-2 transition-all ${
-                  courseSubTab === "enrolled"
-                    ? "bg-blue-800 text-white shadow-lg"
-                    : "bg-gray-200 text-gray-700 hover:bg-gray-300"
-                }`}
-                onClick={() => setCourseSubTab("enrolled")}
-              >
-                Enrolled Courses
-              </button>
-            </div>
-
-            {courseSubTab === "browse" && (
-              <div>
-                {loading ? (
-                  <div className="flex justify-center py-8">
-                    <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-blue-500" />
-                  </div>
-                ) : availableCourses.length === 0 ? (
-                  <div className="py-12 text-center text-gray-500">
-                    <p className="mb-2 text-xl">No courses available</p>
-                    <p>Check back later for new courses!</p>
-                  </div>
-                ) : (
-                  <div className="grid gap-4">
-                    {availableCourses.map((course) => (
-                      <div
-                        key={course.id}
-                        className="rounded-lg border-l-4 border-blue-500 bg-gray-50 p-4"
-                      >
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h3 className="text-lg font-semibold">
-                              {course.title}
-                            </h3>
-                            <p className="text-gray-600">
-                              {course.description}
-                            </p>
-                            <p className="text-gray-600">
-                              Teacher:{" "}
-                              {course.teacher
-                                ? `${course.teacher.first_name} ${course.teacher.last_name}`
-                                : "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Subject: {course.subject?.name || "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Grade: {course.grade?.level || "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Country: {course.country || "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Universal: {course.is_universal ? "Yes" : "No"}
-                            </p>
-                            <p className="text-gray-600">
-                              Price: KES {course.price || "N/A"}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <button
-                              onClick={() => handleEnroll(course.id)}
-                              disabled={enrolling}
-                              className="mt-2 rounded-lg bg-green-500 px-4 py-2 text-white transition-colors hover:bg-green-600 disabled:opacity-50"
-                            >
-                              {enrolling ? "Enrolling..." : "Enroll"}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {courseSubTab === "enrolled" && (
-              <div>
-                {loading ? (
-                  <div className="flex justify-center py-8">
-                    <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-blue-500" />
-                  </div>
-                ) : enrolledCourses.length === 0 ? (
-                  <div className="py-12 text-center text-gray-500">
-                    <p className="mb-2 text-xl">No enrolled courses yet</p>
-                    <p>Enroll in courses to start learning!</p>
-                  </div>
-                ) : (
-                  <div className="grid gap-4">
-                    {enrolledCourses.map((enrollment) => (
-                      <div
-                        key={enrollment.id}
-                        className="rounded-lg border-l-4 border-green-500 bg-gray-50 p-4"
-                      >
-                        <div className="flex items-start justify-between">
-                          <div>
-                            <h3 className="text-lg font-semibold">
-                              {enrollment.course_title}
-                            </h3>
-                            <p className="text-gray-600">
-                              Teacher:{" "}
-                              {enrollment.course?.teacher
-                                ? `${enrollment.course.teacher.first_name} ${enrollment.course.teacher.last_name}`
-                                : "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Subject:{" "}
-                              {enrollment.course?.subject?.name || "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Grade: {enrollment.course?.grade?.level || "N/A"}
-                            </p>
-                            <p className="text-gray-600">
-                              Purchased:{" "}
-                              {new Date(
-                                enrollment.purchased_at,
-                              ).toLocaleDateString()}
-                            </p>
-                            <p className="text-gray-600">
-                              Price: KES {enrollment.course?.price || "N/A"}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <div className="text-lg font-bold text-green-600">
-                              {enrollment.is_active ? "Active" : "Inactive"}
-                            </div>
-                            <button
-                              onClick={() => handleAccessCourse(enrollment.id)}
-                              className="mt-2 rounded-lg bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-600"
-                            >
-                              Access Course
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === "courseDetails" && selectedEnrolledCourse && (
-          <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold">
-                  {selectedEnrolledCourse.course_title}
-                </h2>
-                <p className="text-lg text-gray-600">
-                  Course details and topics.
+            {lessons.length === 0 ? (
+              <DashboardCard>
+                <p className="text-center py-12 font-josefin text-gray-500">
+                  You haven’t enrolled in any lessons yet.
                 </p>
-              </div>
-              <button
-                onClick={() => setActiveComponent("enrolledCourses")}
-                className="flex items-center gap-2 rounded-lg bg-gray-500 px-4 py-2 text-white transition-colors hover:bg-gray-700"
-              >
-                Back to Courses
-              </button>
-            </div>
-            <div className="rounded-lg bg-white p-6 shadow-lg">
-              <p className="mb-4 text-gray-600">
-                {selectedEnrolledCourse.description}
-              </p>
-              <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                <p>
-                  <strong>Teacher:</strong>{" "}
-                  {selectedEnrolledCourse.course?.teacher
-                    ? `${selectedEnrolledCourse.course.teacher.first_name} ${selectedEnrolledCourse.course.teacher.last_name}`
-                    : "N/A"}
-                </p>
-                <p>
-                  <strong>Subject:</strong>{" "}
-                  {selectedEnrolledCourse.course?.subject?.name || "N/A"}
-                </p>
-                <p>
-                  <strong>Grade:</strong>{" "}
-                  {selectedEnrolledCourse.course?.grade?.level || "N/A"}
-                </p>
-                <p>
-                  <strong>Price:</strong> KES{" "}
-                  {selectedEnrolledCourse.course?.price || "N/A"}
-                </p>
-                <p>
-                  <strong>Purchased:</strong>{" "}
-                  {new Date(
-                    selectedEnrolledCourse.purchased_at,
-                  ).toLocaleDateString()}
-                </p>
-                <p>
-                  <strong>Status:</strong>{" "}
-                  {selectedEnrolledCourse.is_active ? "Active" : "Inactive"}
-                </p>
-              </div>
-              <div className="mb-4">
-                <h4 className="mb-2 text-lg font-semibold">Topics</h4>
-                {selectedEnrolledCourse.course?.topics &&
-                selectedEnrolledCourse.course.topics.length > 0 ? (
-                  <ul className="list-inside list-disc">
-                    {selectedEnrolledCourse.course.topics.map(
-                      (topic, index) => (
-                        <li key={topic.id || index} className="mb-2">
-                          <strong>{topic.title}</strong>: {topic.description}
-                          {topic.subtopics && topic.subtopics.length > 0 && (
-                            <ul className="ml-4 mt-1 list-inside list-disc">
-                              {topic.subtopics.map((subtopic, subIndex) => (
-                                <li key={subtopic.id || subIndex}>
-                                  <strong>{subtopic.title}</strong>:{" "}
-                                  {subtopic.content}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                ) : (
-                  <p className="text-gray-600">No topics available</p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === "peerToPeer" && (
-          <div>
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-2xl font-bold">Peer-to-Peer Sessions</h2>
-                <p className="text-lg text-gray-600">
-                  View and manage your peer-to-peer learning sessions.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowCreatePeerToPeerModal(true)}
-                className="flex items-center gap-2 rounded-lg bg-blue-500 px-4 py-2 text-white transition-colors hover:bg-blue-700"
-              >
-                <FaPlus />
-                Create Session
-              </button>
-            </div>
-
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-blue-500" />
-              </div>
-            ) : peerToPeerSessions.length === 0 ? (
-              <div className="py-12 text-center text-gray-500">
-                <p className="mb-2 text-xl">No peer-to-peer sessions</p>
-                <p>Schedule sessions to learn with peers!</p>
-              </div>
+              </DashboardCard>
             ) : (
-              <div className="grid gap-4">
-                {peerToPeerSessions.map((session) => (
-                  <div
-                    key={session.id}
-                    className="rounded-lg border-l-4 border-purple-500 bg-gray-50 p-4"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="text-lg font-semibold">
-                          {session.title}
-                        </h3>
-                        <p className="text-gray-600">{session.description}</p>
-                        <p className="text-gray-600">
-                          Teacher: {session.teacher || "N/A"}
-                        </p>
-                        <p className="text-gray-600">
-                          Started:{" "}
-                          {session.started_at
-                            ? new Date(session.started_at).toLocaleString()
-                            : "Not started"}
-                        </p>
-                        <p className="text-gray-600">
-                          Ended:{" "}
-                          {session.ended_at
-                            ? new Date(session.ended_at).toLocaleString()
-                            : "Not ended"}
-                        </p>
-                      </div>
-                      <div className="space-y-2 text-right">
-                        {isUsableMeetingUrl(session.student_meeting_link) ||
-                        isUsableMeetingUrl(session.teacher_meeting_link) ? (
-                          <a
-                            href={
-                              isUsableMeetingUrl(session.student_meeting_link)
-                                ? session.student_meeting_link
-                                : session.teacher_meeting_link
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block rounded-lg bg-blue-500 px-4 py-2 text-center text-white hover:bg-blue-600"
-                          >
-                            Join Session
-                          </a>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await openJitsiMeeting();
-                              } catch (_) {
-                                alert("Could not generate a meeting link.");
-                              }
-                            }}
-                            className="block w-full rounded-lg bg-blue-500 px-4 py-2 text-center text-white hover:bg-blue-600"
-                          >
-                            Generate & join
-                          </button>
-                        )}
-                        {session.whiteboard_link && (
-                          <a
-                            href={session.whiteboard_link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block rounded-lg bg-purple-500 px-4 py-2 text-center text-white hover:bg-purple-600"
-                          >
-                            Open Whiteboard
-                          </a>
-                        )}
-                      </div>
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {lessons.map((lesson) => (
+                  <DashboardCard key={lesson.id} className="flex flex-col">
+                    <div className="flex items-start justify-between mb-3">
+                      <h4 className="leading-tight text-lg font-semibold text-[#015575]">
+                        {lesson.title ||
+                          lesson.course_title ||
+                          "Untitled Lesson"}
+                      </h4>
+                      {getStatusBadge(lesson)}
                     </div>
-                  </div>
+
+                    <div className="space-y-1.5 text-sm font-josefin text-gray-600 mb-4 flex-1">
+                      {lesson.teacher_name && (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            Teacher:
+                          </span>{" "}
+                          {lesson.teacher_name}
+                        </p>
+                      )}
+                      {(lesson.scheduled_start || lesson.started_at) && (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            When:
+                          </span>{" "}
+                          {formatEAT(
+                            lesson.scheduled_start || lesson.started_at,
+                          )}
+                        </p>
+                      )}
+                      {lesson.cost != null && (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            Cost:
+                          </span>{" "}
+                          {formatKES(lesson.cost)}
+                        </p>
+                      )}
+                    </div>
+
+                    <Link
+                      to="/student/live-classes"
+                      className="w-full text-center py-2.5 rounded-xl bg-[#015575] hover:bg-[#01445c] text-white font-josefin font-medium transition"
+                    >
+                      Go to Live Classes
+                    </Link>
+                  </DashboardCard>
                 ))}
               </div>
             )}
           </div>
-        )}
 
-        {showCreatePeerToPeerModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-            <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-2xl bg-white shadow-2xl">
-              <div className="flex items-center justify-between border-b p-6">
-                <h2 className="text-xl font-semibold text-gray-800">
-                  Create Peer-to-Peer Session
-                </h2>
-                <button
-                  onClick={() => setShowCreatePeerToPeerModal(false)}
-                  className="text-2xl leading-none text-gray-400 hover:text-gray-600"
-                >
-                  &times;
-                </button>
+          {/* ===== Available Courses to Enroll ===== */}
+          <div>
+            <h3 className="mb-4 text-xl font-semibold text-[#015575]">
+              Available Courses
+            </h3>
+
+            {availableCourses.length === 0 ? (
+              <DashboardCard>
+                <p className="text-center py-12 font-josefin text-gray-500">
+                  No courses available for enrollment right now.
+                </p>
+              </DashboardCard>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {availableCourses.map((course) => (
+                  <DashboardCard key={course.id} className="flex flex-col">
+                    <h4 className="mb-2 leading-tight text-lg font-semibold text-[#015575]">
+                      {course.title || course.name || "Untitled Course"}
+                    </h4>
+
+                    <div className="space-y-1.5 text-sm font-josefin text-gray-600 mb-4 flex-1">
+                      {course.teacher_name || course.teacher?.full_name ? (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            Teacher:
+                          </span>{" "}
+                          {course.teacher_name || course.teacher?.full_name}
+                        </p>
+                      ) : null}
+                      {course.subjects && (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            Subjects:
+                          </span>{" "}
+                          {Array.isArray(course.subjects)
+                            ? course.subjects.join(", ")
+                            : course.subjects}
+                        </p>
+                      )}
+                      {(course.price != null || course.cost != null) && (
+                        <p>
+                          <span className="font-medium text-gray-800">
+                            Price:
+                          </span>{" "}
+                          {formatKES(course.price || course.cost)}
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      onClick={() => handleEnroll(course)}
+                      disabled={enrollingId === course.id}
+                      className="w-full py-2.5 rounded-xl bg-[#01B0F1] hover:bg-[#0199d4] text-white font-josefin font-medium transition disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {enrollingId === course.id ? "Enrolling…" : "Enroll Now"}
+                    </button>
+                  </DashboardCard>
+                ))}
               </div>
-              <form onSubmit={handleCreatePeerToPeer} className="space-y-4 p-6">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={newPeerToPeer.title}
-                    onChange={(e) =>
-                      setNewPeerToPeer({
-                        ...newPeerToPeer,
-                        title: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    placeholder="Session title"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Description
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={newPeerToPeer.description}
-                    onChange={(e) =>
-                      setNewPeerToPeer({
-                        ...newPeerToPeer,
-                        description: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    placeholder="Describe the session..."
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Course *
-                  </label>
-                  <select
-                    required
-                    value={newPeerToPeer.course}
-                    onChange={(e) =>
-                      setNewPeerToPeer({
-                        ...newPeerToPeer,
-                        course: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select a course</option>
-                    {courses.map((course) => (
-                      <option key={course.id} value={course.id}>
-                        {course.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Start Time *
-                  </label>
-                  <input
-                    type="datetime-local"
-                    required
-                    value={newPeerToPeer.started_at}
-                    onChange={(e) =>
-                      setNewPeerToPeer({
-                        ...newPeerToPeer,
-                        started_at: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-gray-700">
-                    Duration Hours *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={newPeerToPeer.duration_hours}
-                    onChange={(e) =>
-                      setNewPeerToPeer({
-                        ...newPeerToPeer,
-                        duration_hours: e.target.value,
-                      })
-                    }
-                    className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-                    placeholder="e.g. 1"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowCreatePeerToPeerModal(false)}
-                    className="rounded-lg border border-gray-300 px-4 py-2 text-gray-700 hover:bg-gray-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="rounded-lg bg-blue-500 px-4 py-2 text-white hover:bg-blue-600"
-                  >
-                    Create Session
-                  </button>
-                </div>
-              </form>
-            </div>
+            )}
           </div>
-        )}
-      </div>
-    </div>
+
+          <div className="mt-8 text-center">
+            <button
+              onClick={loadData}
+              className="text-sm font-josefin text-[#015575] hover:underline"
+            >
+              Refresh lessons
+            </button>
+          </div>
+        </>
+      )}
+    </DashboardPageShell>
   );
 };
 

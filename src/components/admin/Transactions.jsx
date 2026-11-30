@@ -122,7 +122,7 @@ const handleDeleteTransaction = async (id) => {
               <DollarSign className="h-6 w-6 text-green-600" />
             </div>
             <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-500">Total Revenue</h3>
+              <h3 className="text-sm font-semibold text-[#015575]">Total Revenue</h3>
               <p className="text-2xl font-semibold text-gray-900">{totalRevenue.toFixed(2)}</p>
             </div>
           </div>
@@ -133,7 +133,7 @@ const handleDeleteTransaction = async (id) => {
               <DollarSign className="h-6 w-6 text-red-600" />
             </div>
             <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-500">Total Payouts</h3>
+              <h3 className="text-sm font-semibold text-[#015575]">Total Payouts</h3>
               <p className="text-2xl font-semibold text-gray-900">{totalPayouts.toFixed(2)}</p>
             </div>
           </div>
@@ -144,7 +144,7 @@ const handleDeleteTransaction = async (id) => {
               <DollarSign className="h-6 w-6 text-purple-600" />
             </div>
             <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-500">Total Profit</h3>
+              <h3 className="text-sm font-semibold text-[#015575]">Total Profit</h3>
               <p className="text-2xl font-semibold text-gray-900">{totalProfit.toFixed(2)}</p>
             </div>
           </div>
@@ -155,7 +155,7 @@ const handleDeleteTransaction = async (id) => {
               <DollarSign className="h-6 w-6 text-blue-600" />
             </div>
             <div className="ml-4">
-              <h3 className="text-sm font-medium text-gray-500">Total Wallet Balance</h3>
+              <h3 className="text-sm font-semibold text-[#015575]">Total Wallet Balance</h3>
               <p className="text-2xl font-semibold text-gray-900">{totalWalletBalance.toFixed(2)}</p>
             </div>
           </div>
@@ -165,7 +165,7 @@ const handleDeleteTransaction = async (id) => {
       {/* Transactions Table */}
       <div className="bg-white shadow rounded-lg overflow-hidden">
         <div className="px-4 py-5 sm:px-6 border-b border-gray-200">
-          <h3 className="text-lg leading-6 font-medium text-gray-900">Recent Transactions</h3>
+          <h3 className="leading-6 text-lg font-semibold text-[#015575]">Recent Transactions</h3>
         </div>
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -261,7 +261,7 @@ const handleDeleteTransaction = async (id) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
           <div className="bg-white rounded-lg p-6 w-full max-w-2xl">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-semibold">Transaction Details</h3>
+              <h3 className="text-xl font-semibold text-[#015575]">Transaction Details</h3>
               <button
                 onClick={() => setShowTransactionModal(false)}
                 className="text-gray-500 hover:text-gray-700"

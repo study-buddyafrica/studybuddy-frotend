@@ -97,7 +97,7 @@ const Blogs = () => {
             </svg>
           </div>
           <div className="ml-3">
-            <h3 className="text-sm font-medium text-yellow-800">
+            <h3 className="text-sm font-semibold text-[#015575]">
               Blog Management Not Available
             </h3>
             <div className="mt-2 text-sm text-yellow-700">
@@ -121,7 +121,7 @@ const Blogs = () => {
                 className="flex flex-col sm:flex-row sm:items-center justify-between p-4 border rounded-lg"
               >
                 <div className="flex-1">
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 className="text-lg font-semibold text-[#015575]">
                     {blog.title}
                   </h3>
                   <p className="mt-1 text-sm text-gray-500">{blog.excerpt}</p>

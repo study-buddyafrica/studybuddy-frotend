@@ -528,7 +528,7 @@ try {
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <h2 className="text-lg font-medium text-gray-900">Teachers</h2>
+        <h2 className="text-lg font-semibold text-[#015575]">Teachers</h2>
         <div className="flex items-center gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
@@ -632,7 +632,7 @@ try {
       {/* Pending Withdrawals */}
       <div className="bg-white shadow rounded-lg overflow-hidden">
         <div className="px-4 py-5 sm:px-6 border-b border-gray-200 flex items-center justify-between">
-          <h3 className="text-lg leading-6 font-medium text-gray-900 flex items-center"><BadgeDollarSign className="h-5 w-5 mr-2"/>Pending Withdrawals</h3>
+          <h3 className="leading-6 flex items-center text-lg font-semibold text-[#015575]"><BadgeDollarSign className="h-5 w-5 mr-2"/>Pending Withdrawals</h3>
         </div>
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -670,7 +670,7 @@ try {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between">
-              <h3 className="text-xl font-semibold text-gray-900">Teacher Details</h3>
+              <h3 className="text-xl font-semibold text-[#015575]">Teacher Details</h3>
               <button
                 onClick={() => {
                   setSelectedTeacher(null);
@@ -757,7 +757,7 @@ try {
                       </div>
                       <div className="md:col-span-2">
                         <div className="bg-gray-50 p-4 rounded-lg">
-                          <h4 className="font-medium text-gray-900 mb-2">Profile Status</h4>
+                          <h4 className="mb-2 font-semibold text-[#015575]">Profile Status</h4>
                           <p className="text-sm text-gray-600">
                             This teacher has registered as a teacher but has not yet completed their teaching profile.
                             They need to fill out their professional information, upload required certificates, and provide details about their teaching experience before they can be approved.

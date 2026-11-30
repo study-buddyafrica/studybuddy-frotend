@@ -219,7 +219,7 @@ const ParentDashboard = () => {
         <p className="font-josefin text-sm font-semibold uppercase tracking-wide text-[#01B0F1]">
           Parent portal
         </p>
-        <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">
+        <h1 className="text-2xl sm:text-3xl font-semibold text-[#015575]">
           Welcome, {firstName}
         </h1>
         <p className="mt-2 max-w-2xl font-josefin text-sm text-slate-600">
@@ -241,7 +241,7 @@ const ParentDashboard = () => {
               <p className="font-josefin text-xs text-gray-500">
                 Family shared wallet
               </p>
-              <h3 className="mt-1 font-lilita text-2xl text-[#015575]">
+              <h3 className="mt-1 text-2xl font-semibold text-[#015575]">
                 {walletLabel}
               </h3>
             </div>
@@ -271,7 +271,7 @@ const ParentDashboard = () => {
               <p className="font-josefin text-xs text-gray-500">
                 Linked learners
               </p>
-              <h3 className="font-lilita text-2xl text-[#015575]">
+              <h3 className="text-2xl font-semibold text-[#015575]">
                 {learners.length}
               </h3>
             </div>
@@ -287,7 +287,7 @@ const ParentDashboard = () => {
               <p className="font-josefin text-xs text-gray-500">
                 Attendance this week
               </p>
-              <h3 className="font-lilita text-2xl text-[#015575]">
+              <h3 className="text-2xl font-semibold text-[#015575]">
                 {learners.some((l) => l.attended_this_week != null)
                   ? learners.reduce(
                       (sum, l) => sum + (Number(l.attended_this_week) || 0),
@@ -303,7 +303,7 @@ const ParentDashboard = () => {
       {/* Learners grid — student linkage */}
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-lilita text-xl text-[#015575]">Your learners</h2>
+          <h2 className="text-xl font-semibold text-[#015575]">Your learners</h2>
           <button
             type="button"
             onClick={() => setShowAddLearnerHint(true)}
@@ -345,7 +345,7 @@ const ParentDashboard = () => {
                     {(learner.name || "?").charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-lilita text-lg text-[#015575]">
+                    <p className="truncate text-lg font-semibold text-[#015575]">
                       {learner.name}
                     </p>
                     <p className="font-josefin text-xs text-slate-500">
@@ -378,7 +378,7 @@ const ParentDashboard = () => {
 
       {/* This-week snapshot */}
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-        <h2 className="mb-3 font-lilita text-xl text-[#015575]">
+        <h2 className="mb-3 text-xl font-semibold text-[#015575]">
           This week at a glance
         </h2>
         <p className="font-josefin text-sm text-slate-600">
@@ -390,7 +390,7 @@ const ParentDashboard = () => {
 
       {/* Account summary (read-only) */}
       <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-        <h2 className="mb-4 font-lilita text-xl text-[#015575]">
+        <h2 className="mb-4 text-xl font-semibold text-[#015575]">
           Your account
         </h2>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -443,7 +443,7 @@ const ParentDashboard = () => {
                 className="h-8 w-auto object-contain"
               />
             </div>
-            <h2 className="font-lilita text-xl text-white">
+            <h2 className="text-xl font-semibold text-[#015575]">
               Parent <span className="text-[#81CFFF]">Dashboard</span>
             </h2>
             <p className="mt-1 font-josefin text-[11px] uppercase tracking-wider text-white/50">
@@ -530,7 +530,7 @@ const ParentDashboard = () => {
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <div className="mb-3 flex items-center gap-2 text-amber-600">
               <FaExclamationTriangle />
-              <h3 className="font-lilita text-lg text-[#015575]">
+              <h3 className="text-lg font-semibold text-[#015575]">
                 M-Pesa deposits — Week 5
               </h3>
             </div>
@@ -553,7 +553,7 @@ const ParentDashboard = () => {
       {showAddLearnerHint && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="font-lilita text-lg text-[#015575]">
+            <h3 className="text-lg font-semibold text-[#015575]">
               Link a student
             </h3>
             <p className="mt-2 font-josefin text-sm text-slate-600">

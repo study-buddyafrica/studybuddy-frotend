@@ -152,7 +152,7 @@ const handleDeleteLead = async (leadId) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Student Leads</h1>
+          <h1 className="text-2xl font-bold text-[#015575]">Student Leads</h1>
           <p className="text-gray-600">Manage student leads for your courses</p>
         </div>
         <button
@@ -288,7 +288,7 @@ const handleDeleteLead = async (leadId) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold text-[#015575] mb-4">Create Student Lead</h2>
+              <h2 className="mb-4 text-2xl font-semibold text-[#015575]">Create Student Lead</h2>
               <form onSubmit={handleCreateLead} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Course</label>
@@ -358,7 +358,7 @@ const handleDeleteLead = async (leadId) => {
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-2xl p-6 w-full max-w-md">
             <div className="flex flex-col">
-              <h2 className="text-2xl font-semibold text-[#015575] mb-4">Edit Lead</h2>
+              <h2 className="mb-4 text-2xl font-semibold text-[#015575]">Edit Lead</h2>
               <form onSubmit={(e) => {
                 e.preventDefault();
                 const formData = new FormData(e.target);

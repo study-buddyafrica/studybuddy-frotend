@@ -314,7 +314,7 @@ const ParentProfileUpdate = ({ userInfo }) => {
   return (
     <div className="min-h-screen bg-gray-50 font-josefin">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h1 className="text-3xl font-lilita text-[#015575] text-center mb-8">
+        <h1 className="text-center mb-8 text-3xl font-semibold text-[#015575]">
           Update Profile
         </h1>
 
@@ -375,7 +375,7 @@ const ParentProfileUpdate = ({ userInfo }) => {
 
           {/* Personal Information */}
           <div className="bg-gray-50 rounded-xl p-6 mb-6">
-            <h3 className="text-xl font-semibold text-[#015575] mb-6">
+            <h3 className="mb-6 text-xl font-semibold text-[#015575]">
               Personal Information
             </h3>
             <div className="grid gap-6 md:grid-cols-2">
