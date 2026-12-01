@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FaEnvelope, FaArrowLeft } from "react-icons/fa";
-import { FHOST } from "@/components/constants/Functions";
+import { FHOST } from "@/lib/authHelpers";
 import {
   AuthLayout,
   AuthInput,

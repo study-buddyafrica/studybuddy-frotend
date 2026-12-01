@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import ParentsAdmin from "@/components/admin/ParentsAdmin";
+import ParentsAdmin from "@/features/admin/components/ParentsAdmin";
 
 export default function AdminParentsPage() {
   return <ParentsAdmin />;

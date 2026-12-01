@@ -16,18 +16,18 @@ import {
   FaMobileAlt,
   FaSpinner,
 } from "react-icons/fa";
-import { authStorage } from "../../services/authStorage";
-import { onboardingService, getErrorMessage } from "../../services/onboardingService";
+import { authStorage } from "@/lib/authStorage";
+import { onboardingService, getErrorMessage } from "@/services/onboardingService";
 
 /**
  * Step 4 - PARENT Family Wallet & Portal Launch
  */
 const Step4ParentDashboardLaunch = ({
-  registrationData = null,
-  onBack = null,
-}) => {
+  registrationData ,
+  onBack ,
+}: any) => {
   const router = useRouter();
-  const navigate = (to) => router.push(to);
+  const navigate = (to: string) => router.push(to);
 
   // ---------------------------------------------------------------------------
   // Retrieve saved onboarding data from session storage with robust fallbacks
@@ -58,7 +58,7 @@ const Step4ParentDashboardLaunch = ({
             avatarInitials: parsedWard.primaryWard.fullName
               ? parsedWard.primaryWard.fullName
                   .split(" ")
-                  .map((n) => n[0])
+                  .map((n: any) => n[0])
                   .join("")
                   .slice(0, 2)
                   .toUpperCase()
@@ -67,7 +67,7 @@ const Step4ParentDashboardLaunch = ({
         }
       }
       return null;
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Learner hydration fallback warning:", err);
       return null;
     }
@@ -103,7 +103,7 @@ const Step4ParentDashboardLaunch = ({
   // Pre-funding package selection: "starter" | "family_focus" | "monthly" | "custom"
   const [selectedPackage, setSelectedPackage] = useState("family_focus");
   const [customAmountInput, setCustomAmountInput] = useState("");
-  const [appliedCustomAmount, setAppliedCustomAmount] = useState(null);
+  const [appliedCustomAmount, setAppliedCustomAmount] = useState<any>(null);
 
   // Payment method: "mpesa" | "card"
   const [paymentMethod, setPaymentMethod] = useState("mpesa");
@@ -115,8 +115,8 @@ const Step4ParentDashboardLaunch = ({
     sms: true,
   });
 
-  const toggleAlert = (key) => {
-    setAlerts((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleAlert = (key: any) => {
+    setAlerts((prev) => ({ ...prev, [key]: !(prev as Record<string, any>)[key] }));
   };
 
   // Pre-funding packages definition
@@ -152,7 +152,7 @@ const Step4ParentDashboardLaunch = ({
   }, [selectedPackage, appliedCustomAmount, packages]); // React Hook useMemo has a missing dependency: 'packages'. Either include it or remove the dependency array.
 
   // Handle custom amount application
-  const handleApplyCustom = (e) => {
+  const handleApplyCustom = (e: any) => {
     if (e) e.preventDefault();
     const val = parseInt(customAmountInput.replace(/[^0-9]/g, ""), 10);
     if (!isNaN(val) && val >= 500) {
@@ -182,13 +182,13 @@ const Step4ParentDashboardLaunch = ({
         if (resData.tokens?.access) {
           authStorage.setTokens(resData.tokens.access, resData.tokens.refresh);
         }
-        if (resData.data?.user) {
-          authStorage.setUserInfo(resData.data.user);
+        if ((resData as any).data?.user) {
+          authStorage.setUserInfo((resData as any).data.user);
         }
-        if (resData.data?.dashboard_url) {
-          targetUrl = resData.data.dashboard_url;
+        if (((resData as any).data as any)?.dashboard_url) {
+          targetUrl = (resData as any).data.dashboard_url;
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Parent complete onboarding API warning:", err);
         const msg = getErrorMessage(err, "Failed to complete onboarding on server.");
         if (err.response?.status !== 400) {
@@ -216,7 +216,7 @@ const Step4ParentDashboardLaunch = ({
         })
       );
       sessionStorage.removeItem("pendingRegistration");
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Could not write onboarding completion:", err);
     }
     setIsProcessing(false);
@@ -251,7 +251,7 @@ const Step4ParentDashboardLaunch = ({
     }, 2000);
   };
 
-  const saveAndRedirect = async (amount) => {
+  const saveAndRedirect = async (amount: any) => {
     setIsProcessing(true);
     const targetUrl = await completeBackendOnboarding();
     try {
@@ -268,7 +268,7 @@ const Step4ParentDashboardLaunch = ({
         })
       );
       sessionStorage.removeItem("pendingRegistration");
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Could not save parent completion:", err);
     }
     setIsProcessing(false);
@@ -553,7 +553,7 @@ const Step4ParentDashboardLaunch = ({
                   Guardian Alerts &amp; Progress Insights
                 </h3>
                 <p className="font-josefin text-xs text-slate-500 mt-0.5">
-                  Stay engaged with real-time updates regarding your learner's academic trajectory.
+                  Stay engaged with real-time updates regarding your learner&apos;s academic trajectory.
                 </p>
               </div>
               <div className="w-8 h-8 rounded-full bg-[#EAF5FF] text-[#00658C] flex items-center justify-center text-sm shrink-0">
@@ -668,7 +668,7 @@ const Step4ParentDashboardLaunch = ({
       <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200/60">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => onBack?.()}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-josefin font-semibold transition-all cursor-pointer"
         >
           <FaArrowLeft className="text-xs" />

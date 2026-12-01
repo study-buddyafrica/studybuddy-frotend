@@ -6,9 +6,9 @@ import { FaEnvelope, FaLock } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { jwtDecode } from "jwt-decode";
-import { checkUser, FHOST } from "@/components/constants/Functions";
+import { checkUser, FHOST } from "@/lib/authHelpers";
 import { firebaseAuth } from "@/firebaseConfig";
-import { authStorage } from "@/services/authStorage";
+import { authStorage } from "@/lib/authStorage";
 import { getPostAuthRedirect, StoredUser } from "@/utils/onboardingRoutes";
 import {
   AuthLayout,

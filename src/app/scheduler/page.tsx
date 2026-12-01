@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import MainLayout from "@/components/layouts/MainLayout";
-import { authStorage } from "@/services/authStorage";
+import MainLayout from "@/components/layout/MainLayout";
+import { authStorage } from "@/lib/authStorage";
 
-const Scheduler = dynamic(() => import("@/components/teachers/Scheduler"), {
+const Scheduler = dynamic(() => import("@/features/teachers/components/Scheduler"), {
   ssr: false,
 });
 

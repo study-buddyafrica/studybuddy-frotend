@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import ParentDashboard from "@/components/ParentDashboard";
+import ParentDashboard from "@/features/parents/components/ParentDashboard";
 
 export default function ParentDashboardHome() {
   return (

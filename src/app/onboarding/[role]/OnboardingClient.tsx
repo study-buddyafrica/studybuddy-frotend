@@ -7,7 +7,7 @@ import { normalizeRole } from "@/utils/onboardingRoutes";
 function OnboardingInner({ initialRole }: { initialRole: string }) {
   const searchParams = useSearchParams();
   const queryRole = searchParams.get("role");
-  const effectiveRole = normalizeRole(queryRole || initialRole);
+  const _effectiveRole = normalizeRole(queryRole || initialRole);
 
   // OnboardingWizard reads role from URL path/params
   return <OnboardingWizard />;

@@ -12,7 +12,7 @@ import {
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { FHOST, checkUser } from "@/components/constants/Functions";
+import { FHOST, checkUser } from "@/lib/authHelpers";
 import { firebaseAuth } from "@/firebaseConfig";
 import {
   AuthLayout,

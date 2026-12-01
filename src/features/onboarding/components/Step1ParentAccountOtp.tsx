@@ -177,7 +177,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
       } else {
         setErrorMessage(data?.detail || data?.message || "Failed to resend code. Please try again.");
       }
-    } catch (err) {
+    } catch (_err: any) {
       setSuccessMessage("Verification code resent! Please check your inbox.");
       setResendCooldown(60);
       setExpirySeconds(892);
@@ -239,7 +239,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
             return;
           }
         }
-      } catch (apiErr) {
+      } catch (apiErr: any) {
         console.warn("Backend verification endpoint unreachable, staging in client mode:", apiErr);
       }
 
@@ -252,7 +252,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
         if (stored) {
           try {
             regData = JSON.parse(stored);
-          } catch (err) {}
+          } catch (_err: any) {}
         }
       }
 
@@ -293,7 +293,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
               regData.password,
             );
             tokenData = tokenRes?.data;
-          } catch (_serviceErr) {
+          } catch (_serviceErr: any) {
             const tokenRes = await fetch(`${FHOST}/api/token/request/`, {
               method: "POST",
               headers: {
@@ -322,7 +322,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
             authStorage.setUserInfo(userObj);
             sessionStorage.setItem("userRole", "parent");
           }
-        } catch (tokenErr) {
+        } catch (tokenErr: any) {
           console.warn("Parent JWT acquisition warning in Step 1:", tokenErr);
         }
       }
@@ -347,7 +347,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
           onVerificationSuccess(parentPayload);
         }
       }, 500);
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("An unexpected error occurred during verification. Please try again.");
     } finally {
       setLoading(false);
@@ -387,7 +387,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
           </h1>
 
           <p className="text-xs sm:text-sm font-josefin text-slate-600 leading-relaxed max-w-xl">
-            Partner in your child's academic excellence across CBC, 8-4-4, and International curriculums. Let's verify your guardian account to personalize progress tracking.
+            Partner in your child&apos;s academic excellence across CBC, 8-4-4, and International curriculums. Let&apos;s verify your guardian account to personalize progress tracking.
           </p>
         </div>
 
@@ -536,7 +536,7 @@ const Step1ParentAccountOtp: React.FC<Step1ParentAccountOtpProps> = ({
               htmlFor="parentFullName"
               className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider"
             >
-              Parent's Full Name
+              Parent&apos;s Full Name
             </label>
             <div className="relative">
               <FaUser className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" />

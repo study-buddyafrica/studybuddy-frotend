@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Users from "@/components/admin/Users";
+import Users from "@/features/admin/components/Users";
 
 export default function AdminUsersPage() {
   return <Users />;

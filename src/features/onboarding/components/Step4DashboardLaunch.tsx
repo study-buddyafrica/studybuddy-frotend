@@ -8,17 +8,17 @@ import {
   FaChartLine,
   FaCheckCircle,
 } from "react-icons/fa";
-import { AuthAlert } from "../auth";
-import { authStorage } from "../../services/authStorage";
-import { onboardingService, getErrorMessage } from "../../services/onboardingService";
+import { AuthAlert } from "@/components/auth";
+import { authStorage } from "@/lib/authStorage";
+import { onboardingService, getErrorMessage } from "@/services/onboardingService";
 
 /**
  * Step4DashboardLaunch: Final step of student onboarding.
  * Displays synthesized profile, regional cohort community banner, and launches student dashboard.
  */
-const Step4DashboardLaunch = ({ onBack = null }) => {
+const Step4DashboardLaunch = ({ onBack  }: any) => {
   const router = useRouter();
-  const navigate = (to) => router.push(to);
+  const navigate = (to: string) => router.push(to);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -26,7 +26,7 @@ const Step4DashboardLaunch = ({ onBack = null }) => {
     try {
       const stored = sessionStorage.getItem("studentOnboardingStep2");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   })();
@@ -35,7 +35,7 @@ const Step4DashboardLaunch = ({ onBack = null }) => {
     try {
       const stored = sessionStorage.getItem("studentOnboardingStep3");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   })();
@@ -83,13 +83,13 @@ const Step4DashboardLaunch = ({ onBack = null }) => {
         if (resData.tokens?.access) {
           authStorage.setTokens(resData.tokens.access, resData.tokens.refresh);
         }
-        if (resData.data?.user) {
-          authStorage.setUserInfo(resData.data.user);
+        if ((resData as any).data?.user) {
+          authStorage.setUserInfo((resData as any).data.user);
         }
-        if (resData.data?.dashboard_url) {
-          targetUrl = resData.data.dashboard_url;
+        if (((resData as any).data as any)?.dashboard_url) {
+          targetUrl = (resData as any).data.dashboard_url;
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Student complete onboarding API warning:", err);
         const msg = getErrorMessage(err, "Failed to complete onboarding on server.");
         if (err.response?.status !== 400) {
@@ -115,7 +115,7 @@ const Step4DashboardLaunch = ({ onBack = null }) => {
       );
       // Clean up temporary staged registration
       sessionStorage.removeItem("pendingRegistration");
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Could not save onboarding completion:", err);
     }
 
@@ -351,7 +351,7 @@ const Step4DashboardLaunch = ({ onBack = null }) => {
       <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 font-josefin">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => onBack?.()}
           disabled={isLaunching}
           className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-2 sm:order-1 disabled:opacity-50"
         >

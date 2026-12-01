@@ -111,7 +111,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
   // ---------------------------------------------------------------------------
   // Sibling State (First-class multi-child management)
   // ---------------------------------------------------------------------------
-  const [siblings, setSiblings] = useState([]);
+  const [siblings, setSiblings] = useState<any[]>([]);
 
   // UI Status
   const [loading, setLoading] = useState(false);
@@ -128,7 +128,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
     { name: "Consolata School", category: "Private • Westlands" },
   ];
 
-  const handleSelectSchool = (school) => {
+  const handleSelectSchool = (school: any) => {
     setSchoolName(school.name);
     setSchoolCategory(school.category);
     setSuccessMessage(`Selected ${school.name}`);
@@ -168,11 +168,11 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
     setSuccessMessage("Sibling registration form added below.");
   };
 
-  const handleRemoveSibling = (id) => {
+  const handleRemoveSibling = (id: any) => {
     setSiblings(siblings.filter((s) => s.id !== id));
   };
 
-  const handleUpdateSibling = (id, field, value) => {
+  const handleUpdateSibling = (id: any, field: any, value: any) => {
     setSiblings(
       siblings.map((s) => (s.id === id ? { ...s, [field]: value } : s)),
     );
@@ -181,7 +181,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
   // ---------------------------------------------------------------------------
   // Submit & Proceed to Step 3
   // ---------------------------------------------------------------------------
-  const handleProceed = async (e) => {
+  const handleProceed = async (e: any) => {
     if (e) e.preventDefault();
     if (loading || !isFormValid) return;
     setErrorMessage("");
@@ -235,7 +235,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
         avatarInitials:
           childName
             .split(" ")
-            .map((n) => n[0])
+            .map((n: any) => n[0])
             .join("")
             .slice(0, 2)
             .toUpperCase() || "ST",
@@ -264,7 +264,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
           child_name: childName.trim(),
         });
         await onboardingService.step2(payload);
-      } catch (apiErr) {
+      } catch (apiErr: any) {
         console.warn("Parent step2 API error:", apiErr);
         const msg = getErrorMessage(
           apiErr,
@@ -312,7 +312,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
       {/* ========================================================================= */}
       <div className="space-y-2">
         <h1 className="text-2xl sm:text-3xl font-lilita text-slate-900 tracking-tight leading-snug">
-          Add Your Learner's Details
+          Add Your Learner&apos;s Details
         </h1>
 
         <p className="text-xs sm:text-sm font-josefin text-slate-600 leading-relaxed max-w-2xl">
@@ -355,7 +355,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
                 htmlFor="childNameInput"
                 className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider flex items-center"
               >
-                Child's Full Official Name
+                Child&apos;s Full Official Name
                 <span className="text-rose-500 font-bold ml-1">*</span>
               </label>
               <div className="relative">
@@ -377,7 +377,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
             {/* Child's Gender (5 cols) */}
             <div className="md:col-span-5 space-y-1.5">
               <label className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider flex items-center">
-                Child's Gender
+                Child&apos;s Gender
                 <span className="text-rose-500 font-bold ml-1">*</span>
               </label>
               <div className="grid grid-cols-2 gap-2.5">
@@ -570,7 +570,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
                 <p>
                   The Unique Personal Identifier (UPI) is issued by the Ministry
                   of Education. It appears on Grade 6 KPSEA / KCPE slips,
-                  assessment booklets, or your child's official school report
+                  assessment booklets, or your child&apos;s official school report
                   card.
                 </p>
               </div>
@@ -707,7 +707,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                 <div className="md:col-span-7 space-y-1.5">
                   <label className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider flex items-center">
-                    Child's Full Official Name
+                    Child&apos;s Full Official Name
                     <span className="text-rose-500 font-bold ml-1">*</span>
                   </label>
                   <div className="relative">
@@ -726,7 +726,7 @@ const Step2ParentLearnerDetails: React.FC<Step2ParentLearnerDetailsProps> = ({
 
                 <div className="md:col-span-5 space-y-1.5">
                   <label className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider flex items-center">
-                    Child's Gender
+                    Child&apos;s Gender
                     <span className="text-rose-500 font-bold ml-1">*</span>
                   </label>
                   <div className="grid grid-cols-2 gap-2.5">

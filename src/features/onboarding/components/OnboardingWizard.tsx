@@ -1,19 +1,19 @@
 import React, { useState, useEffect } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useNextLocation } from "@/utils/navigationCompat";
-import OnboardingLayout from "./OnboardingLayout";
-import Step1AccountOtp from "./Step1AccountOtp";
-import Step2AcademicProfile from "./Step2AcademicProfile";
-import Step3SubjectsGoals from "./Step3SubjectsGoals";
-import Step4DashboardLaunch from "./Step4DashboardLaunch";
-import Step1TeacherAccountOtp from "./Step1TeacherAccountOtp";
-import Step2TeacherProfile from "./Step2TeacherProfile";
-import Step3TeacherQualifications from "./Step3TeacherQualifications";
-import Step4TeacherDashboardLaunch from "./Step4TeacherDashboardLaunch";
-import Step1ParentAccountOtp from "./Step1ParentAccountOtp";
-import Step2ParentLearnerDetails from "./Step2ParentLearnerDetails";
-import Step3ParentCurriculumGoals from "./Step3ParentCurriculumGoals";
-import Step4ParentDashboardLaunch from "./Step4ParentDashboardLaunch";
+import OnboardingLayout from "@/features/onboarding/components/OnboardingLayout";
+import Step1AccountOtp from "@/features/onboarding/components/Step1AccountOtp";
+import Step2AcademicProfile from "@/features/onboarding/components/Step2AcademicProfile";
+import Step3SubjectsGoals from "@/features/onboarding/components/Step3SubjectsGoals";
+import Step4DashboardLaunch from "@/features/onboarding/components/Step4DashboardLaunch";
+import Step1TeacherAccountOtp from "@/features/onboarding/components/Step1TeacherAccountOtp";
+import Step2TeacherProfile from "@/features/onboarding/components/Step2TeacherProfile";
+import Step3TeacherQualifications from "@/features/onboarding/components/Step3TeacherQualifications";
+import Step4TeacherDashboardLaunch from "@/features/onboarding/components/Step4TeacherDashboardLaunch";
+import Step1ParentAccountOtp from "@/features/onboarding/components/Step1ParentAccountOtp";
+import Step2ParentLearnerDetails from "@/features/onboarding/components/Step2ParentLearnerDetails";
+import Step3ParentCurriculumGoals from "@/features/onboarding/components/Step3ParentCurriculumGoals";
+import Step4ParentDashboardLaunch from "@/features/onboarding/components/Step4ParentDashboardLaunch";
 import { FaGraduationCap } from "react-icons/fa";
 import { authStorage } from "@/lib/authStorage";
 import { onboardingService } from "@/services/onboardingService";
@@ -59,7 +59,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
     if (stored) {
       try {
         return JSON.parse(stored);
-      } catch (e) {
+      } catch (_e: any) {
         return null;
       }
     }
@@ -303,7 +303,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 );
               }
             }
-          } catch (e) {
+          } catch (e: any) {
             console.warn("Failed to persist draft data to sessionStorage:", e);
           }
         }
@@ -318,7 +318,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
         } else if (data.resume_route && !stepParam) {
           navigate(data.resume_route, { replace: true });
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Onboarding status check skipped or failed:", err);
       }
     };

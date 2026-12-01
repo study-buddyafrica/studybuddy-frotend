@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Dashboard from "@/components/admin/Dashboard";
+import Dashboard from "@/features/admin/components/Dashboard";
 
 export default function AdminDashboardPage() {
   return <Dashboard />;

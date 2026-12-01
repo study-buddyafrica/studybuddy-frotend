@@ -49,7 +49,7 @@ export default function DashboardHeader({
   rightContent,
 }: DashboardHeaderProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const _pathname = usePathname();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [currentUser, setCurrentUser] = useState<Partial<UserInfo> | Record<string, any> | null>(propUser || propUserInfo || null);
   const dropdownRef = useRef<HTMLDivElement>(null);

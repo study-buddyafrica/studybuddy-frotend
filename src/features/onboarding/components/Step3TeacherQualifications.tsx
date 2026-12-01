@@ -36,19 +36,19 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   const [institution, setInstitution] = useState(
     registrationData?.school || "",
   );
-  const [degreeDoc, setDegreeDoc] = useState(null);
-  const degreeInputRef = useRef(null);
+  const [degreeDoc, setDegreeDoc] = useState<any>(null);
+  const degreeInputRef = useRef<any>(null);
 
   // Field error states and section refs for auto-focus/scroll
-  const [fieldErrors, setFieldErrors] = useState({});
-  const institutionRef = useRef(null);
-  const curriculumsRef = useRef(null);
-  const subjectsRef = useRef(null);
-  const hourlyRateRef = useRef(null);
-  const bioRef = useRef(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, any>>({});
+  const institutionRef = useRef<any>(null);
+  const curriculumsRef = useRef<any>(null);
+  const subjectsRef = useRef<any>(null);
+  const hourlyRateRef = useRef<any>(null);
+  const bioRef = useRef<any>(null);
 
   // 2. Curriculums Taught (clean scratch state - empty by default)
-  const [selectedCurriculums, setSelectedCurriculums] = useState([]);
+  const [selectedCurriculums, setSelectedCurriculums] = useState<any[]>([]);
 
   // Available Curriculum Definitions
   const CURRICULUMS = [
@@ -79,7 +79,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   ];
 
   // Toggle curriculum selection
-  const toggleCurriculum = (id) => {
+  const toggleCurriculum = (id: any) => {
     setSelectedCurriculums((prev) => {
       const updated = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
       if (updated.length > 0) {
@@ -90,7 +90,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   };
 
   // 3. Subject Specializations State (clean scratch state)
-  const [subjects, setSubjects] = useState([]);
+  const [subjects, setSubjects] = useState<any[]>([]);
   const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
   const [newSubjectInput, setNewSubjectInput] = useState("");
 
@@ -109,7 +109,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     "Agriculture",
   ];
 
-  const handleAddSubject = (subjectName) => {
+  const handleAddSubject = (subjectName: any) => {
     const trimmed = subjectName.trim();
     if (!trimmed) return;
     if (subjects.length >= 3) {
@@ -124,7 +124,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     setShowAddSubjectModal(false);
   };
 
-  const handleRemoveSubject = (subjectToRemove) => {
+  const handleRemoveSubject = (subjectToRemove: any) => {
     setSubjects((prev) => prev.filter((s) => s !== subjectToRemove));
   };
 
@@ -151,7 +151,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   const [successMessage, setSuccessMessage] = useState("");
 
   // Handle certificate file change
-  const handleDegreeFileChange = (e) => {
+  const handleDegreeFileChange = (e: any) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 10 * 1024 * 1024) {
@@ -169,11 +169,11 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   };
 
   // Submit / Proceed Action
-  const handleProceed = async (e) => {
+  const handleProceed = async (e: any) => {
     if (e) e.preventDefault();
     if (loading) return;
 
-    const errors = {};
+    const errors: Record<string, string> = {};
     if (!institution.trim()) {
       errors.institution = "Please enter the educational institution attended.";
     }
@@ -247,7 +247,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
 
         try {
           await onboardingService.step3(formData, { multipart: true });
-        } catch (apiErr) {
+        } catch (apiErr: any) {
           console.warn("Teacher step3 API error:", apiErr);
           const msg = getErrorMessage(apiErr, "Failed to submit qualifications and tutoring rates.");
           setErrorMessage(msg);
@@ -259,7 +259,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
       if (typeof onNext === "function") {
         onNext();
       }
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("An unexpected error occurred while saving qualifications.");
     } finally {
       setLoading(false);
@@ -298,16 +298,16 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
         {/* Global Alerts */}
         {errorMessage && (
           <AuthAlert
-            type="error"
+            variant="error"
             message={errorMessage}
-            onClose={() => setErrorMessage("")}
+            onDismiss={() => setErrorMessage("")}
           />
         )}
         {successMessage && (
           <AuthAlert
-            type="success"
+            variant="success"
             message={successMessage}
-            onClose={() => setSuccessMessage("")}
+            onDismiss={() => setSuccessMessage("")}
           />
         )}
 
@@ -357,7 +357,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   ref={institutionRef}
                   type="text"
                   value={institution}
-                  onChange={(e) => {
+                  onChange={(e: any) => {
                     setInstitution(e.target.value);
                     if (fieldErrors.institution) setFieldErrors(prev => ({ ...prev, institution: null }));
                   }}
@@ -416,7 +416,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={(e) => {
+                      onClick={(e: any) => {
                         e.stopPropagation();
                         degreeInputRef.current?.click();
                       }}
@@ -522,7 +522,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             <div className="flex flex-wrap gap-2.5 min-h-[46px] items-center p-3 bg-slate-50 rounded-xl border border-slate-200 font-josefin">
               {subjects.length === 0 ? (
                 <p className="text-xs text-slate-400 italic">
-                  No subjects selected yet. Choose popular subjects below or click "+ Add Subject".
+                  No subjects selected yet. Choose popular subjects below or click &quot;+ Add Subject&quot;.
                 </p>
               ) : (
                 subjects.map((subj) => (
@@ -610,7 +610,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     type="text"
                     value={newSubjectInput}
                     onChange={(e) => setNewSubjectInput(e.target.value)}
-                    onKeyDown={(e) => {
+                    onKeyDown={(e: any) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         handleAddSubject(newSubjectInput);
@@ -667,7 +667,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     max="800"
                     step="25"
                     value={hourlyRate}
-                    onChange={(e) => {
+                    onChange={(e: any) => {
                       setHourlyRate(Number(e.target.value));
                       if (fieldErrors.hourlyRate) setFieldErrors((prev) => ({ ...prev, hourlyRate: null }));
                     }}
@@ -762,7 +762,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 ref={bioRef}
                 rows={5}
                 value={bio}
-                onChange={(e) => {
+                onChange={(e: any) => {
                   setBio(e.target.value);
                   if (fieldErrors.bio) setFieldErrors((prev) => ({ ...prev, bio: null }));
                 }}

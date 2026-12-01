@@ -42,7 +42,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     try {
       const stored = sessionStorage.getItem("studentOnboardingStep2");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   })();
@@ -52,7 +52,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     try {
       const stored = sessionStorage.getItem("studentOnboardingStep3");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   })();
@@ -288,12 +288,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     return defaultSubjects.slice(0, 4).map((s) => s.id);
   });
 
-  const toggleSubject = (subjectId, isCore) => {
+  const toggleSubject = (subjectId: any, isCore: any) => {
     // Core subjects remain selected by default as per CBC/school standards
     if (isCore) return;
 
     if (selectedSubjectIds.includes(subjectId)) {
-      setSelectedSubjectIds(selectedSubjectIds.filter((id) => id !== subjectId));
+      setSelectedSubjectIds(selectedSubjectIds.filter((id: any) => id !== subjectId));
     } else {
       setSelectedSubjectIds([...selectedSubjectIds, subjectId]);
     }
@@ -355,14 +355,14 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     });
   }, [AVAILABLE_SYLLABUS_TOPICS, topicSearch, selectedSubjectFilter]);
 
-  const addTopic = (topic) => {
+  const addTopic = (topic: any) => {
     if (selectedTopics.length >= 8) return;
     if (!selectedTopicIds.includes(topic.id)) {
       setSelectedTopics([...selectedTopics, topic]);
     }
   };
 
-  const removeTopic = (topicId) => {
+  const removeTopic = (topicId: any) => {
     setSelectedTopics(selectedTopics.filter((t) => t.id !== topicId));
   };
 
@@ -377,7 +377,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
   );
 
   // Form submission / Proceed to Step 4
-  const handleProceed = async (e) => {
+  const handleProceed = async (e: any) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -393,7 +393,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
 
     try {
       sessionStorage.setItem("studentOnboardingStep3", JSON.stringify(step3Payload));
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Could not save step 3 to sessionStorage:", err);
     }
 
@@ -408,7 +408,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
           parent_phone_number: "",
         });
         await onboardingService.step3(apiPayload);
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Student step3 API sync warning:", err);
         const msg = getErrorMessage(err, "Failed to save subjects & goals to server.");
         setErrorMessage(msg);
@@ -664,7 +664,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
           <div className="flex flex-wrap gap-2">
             {filteredTopics
               .filter((t) => !selectedTopicIds.includes(t.id))
-              .map((topic) => (
+              .map((topic: any) => (
                 <button
                   key={topic.id}
                   type="button"

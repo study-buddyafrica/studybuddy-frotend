@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authStorage } from "../../services/authStorage";
+import { authStorage } from "@/lib/authStorage";
 import { authService } from "../../services/authService";
 
 export default function AdminProtectedRoute({

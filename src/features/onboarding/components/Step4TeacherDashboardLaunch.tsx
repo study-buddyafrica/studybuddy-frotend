@@ -12,19 +12,19 @@ import {
   FaMobileAlt,
   FaUserGraduate,
 } from "react-icons/fa";
-import { AuthAlert } from "../auth";
-import { authStorage } from "../../services/authStorage";
-import { onboardingService, getErrorMessage } from "../../services/onboardingService";
+import { AuthAlert } from "@/components/auth";
+import { authStorage } from "@/lib/authStorage";
+import { onboardingService, getErrorMessage } from "@/services/onboardingService";
 
 /**
  * Step 4 - TEACHER Dashboard Launch & Onboarding Complete
  */
 const Step4TeacherDashboardLaunch = ({
-  registrationData = null,
-  onBack = null,
-}) => {
+  registrationData ,
+  onBack ,
+}: any) => {
   const router = useRouter();
-  const navigate = (to) => router.push(to);
+  const navigate = (to: string) => router.push(to);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -33,7 +33,7 @@ const Step4TeacherDashboardLaunch = ({
     try {
       const stored = sessionStorage.getItem("teacherKycData");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   }, []);
@@ -43,7 +43,7 @@ const Step4TeacherDashboardLaunch = ({
     try {
       const stored = sessionStorage.getItem("teacherQualificationsData");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   }, []);
@@ -74,13 +74,13 @@ const Step4TeacherDashboardLaunch = ({
         if (resData.tokens?.access) {
           authStorage.setTokens(resData.tokens.access, resData.tokens.refresh);
         }
-        if (resData.data?.user) {
-          authStorage.setUserInfo(resData.data.user);
+        if ((resData as any).data?.user) {
+          authStorage.setUserInfo((resData as any).data.user);
         }
-        if (resData.data?.dashboard_url) {
-          targetUrl = resData.data.dashboard_url;
+        if (((resData as any).data as any)?.dashboard_url) {
+          targetUrl = (resData as any).data.dashboard_url;
         }
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Teacher complete onboarding API warning:", err);
         const msg = getErrorMessage(err, "Failed to complete onboarding on server.");
         if (err.response?.status !== 400) {
@@ -102,7 +102,7 @@ const Step4TeacherDashboardLaunch = ({
         }),
       );
       sessionStorage.removeItem("pendingRegistration");
-    } catch (err) {
+    } catch (err: any) {
       console.warn("Could not save teacher onboarding completion:", err);
     }
 
@@ -282,7 +282,7 @@ const Step4TeacherDashboardLaunch = ({
       <div className="sticky bottom-0 bg-[#F8FAFC]/95 backdrop-blur-md pt-4 pb-2 border-t border-slate-200/90 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
         <button
           type="button"
-          onClick={onBack}
+          onClick={() => onBack?.()}
           className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-3 sm:order-1"
         >
           <FaArrowLeft className="w-3 h-3" />

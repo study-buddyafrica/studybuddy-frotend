@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FaBars, FaTimes, FaChevronDown } from "react-icons/fa";
 import { AnimatePresence, motion } from "framer-motion";
-import { authStorage } from "../services/authStorage";
+import { authStorage } from "@/lib/authStorage";
 
 function subscribeAuth(callback: () => void) {
   if (typeof globalThis !== "undefined" && 'addEventListener' in globalThis) {

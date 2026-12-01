@@ -131,10 +131,10 @@ export const CURRICULUM_DATA_MAP = {
  * Step 3 - PARENT Academic Curriculum & Learning Goals
  */
 const Step3ParentCurriculumGoals = ({
-  registrationData = null,
-  onNext = null,
-  onBack = null,
-}) => {
+  registrationData ,
+  onNext ,
+  onBack ,
+}: any) => {
   // Retrieve primary learner info staged from Step 2
   const stagedWard = (() => {
     try {
@@ -165,16 +165,16 @@ const Step3ParentCurriculumGoals = ({
     ...CURRICULUM_DATA_MAP.cbc.coreSubjects,
   ]);
 
-  const handleSelectCurriculum = (selectedKey) => {
+  const handleSelectCurriculum = (selectedKey: any) => {
     setCurriculum(selectedKey);
-    const currData = CURRICULUM_DATA_MAP[selectedKey] || CURRICULUM_DATA_MAP.cbc;
+    const currData = (CURRICULUM_DATA_MAP as Record<string, any>)[selectedKey] || CURRICULUM_DATA_MAP.cbc;
     setGradeLevel(currData.defaultGrade);
     setSelectedSubjects([...currData.coreSubjects]);
     setSuccessMessage(`Switched curriculum to ${currData.name}`);
   };
 
   const currentCurriculumData =
-    CURRICULUM_DATA_MAP[curriculum] || CURRICULUM_DATA_MAP.cbc;
+    (CURRICULUM_DATA_MAP as Record<string, any>)[curriculum] || CURRICULUM_DATA_MAP.cbc;
   const gradeOptions = currentCurriculumData.grades;
   const availableSubjects = currentCurriculumData.availablePool;
 
@@ -182,7 +182,7 @@ const Step3ParentCurriculumGoals = ({
   const [showCustomModal, setShowCustomModal] = useState(false);
   const [customSubjectText, setCustomSubjectText] = useState("");
 
-  const toggleSubject = (subject) => {
+  const toggleSubject = (subject: any) => {
     if (selectedSubjects.includes(subject)) {
       setSelectedSubjects(selectedSubjects.filter((s) => s !== subject));
     } else {
@@ -190,7 +190,7 @@ const Step3ParentCurriculumGoals = ({
     }
   };
 
-  const handleAddCustomSubject = (e) => {
+  const handleAddCustomSubject = (e: any) => {
     if (e) e.preventDefault();
     const clean = customSubjectText.trim();
     if (clean && !selectedSubjects.includes(clean)) {
@@ -211,8 +211,8 @@ const Step3ParentCurriculumGoals = ({
     stemAcceleration: true,
   });
 
-  const toggleGoal = (key) => {
-    setGoals((prev) => ({ ...prev, [key]: !prev[key] }));
+  const toggleGoal = (key: any) => {
+    setGoals((prev: any) => ({ ...prev, [key]: !prev[key] }));
   };
 
   // ---------------------------------------------------------------------------
@@ -244,7 +244,7 @@ const Step3ParentCurriculumGoals = ({
   // ---------------------------------------------------------------------------
   // Submission & Continuation
   // ---------------------------------------------------------------------------
-  const handleProceed = async (e) => {
+  const handleProceed = async (e?: any) => {
     if (e) e.preventDefault();
     if (loading) return;
     setErrorMessage("");
@@ -288,7 +288,7 @@ const Step3ParentCurriculumGoals = ({
           },
         });
         await onboardingService.step3(apiPayload);
-      } catch (apiErr) {
+      } catch (apiErr: any) {
         console.warn("Parent step3 API error:", apiErr);
         const msg = getErrorMessage(apiErr, "Failed to save parent billing & curriculum preferences.");
         setErrorMessage(msg);
@@ -303,7 +303,7 @@ const Step3ParentCurriculumGoals = ({
 
     setTimeout(() => {
       if (typeof onNext === "function") {
-        onNext(curriculumPayload);
+        onNext?.(payload);
       }
     }, 400);
   };
@@ -332,11 +332,11 @@ const Step3ParentCurriculumGoals = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-lilita text-slate-900 tracking-tight leading-snug">
-            Tailor Your Child's Learning Experience
+            Tailor Your Child&apos;s Learning Experience
           </h1>
 
           <p className="text-xs sm:text-sm font-josefin text-slate-600 leading-relaxed max-w-xl">
-            Select your child's educational curriculum, grade level, and primary learning objectives to match them with verified tutors and personalized AI practice.
+            Select your child&apos;s educational curriculum, grade level, and primary learning objectives to match them with verified tutors and personalized AI practice.
           </p>
         </div>
       </div>
@@ -601,16 +601,16 @@ const Step3ParentCurriculumGoals = ({
               htmlFor="gradeSelect"
               className="block text-xs font-josefin font-bold text-slate-700 uppercase tracking-wider"
             >
-              Child's Academic Grade Level
+              Child&apos;s Academic Grade Level
             </label>
             <div className="relative">
               <select
                 id="gradeSelect"
                 value={gradeLevel}
-                onChange={(e) => setGradeLevel(e.target.value)}
+                onChange={(e: any) => setGradeLevel(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-josefin font-bold text-slate-800 bg-slate-50/60 focus:bg-white focus:outline-none focus:border-[#015575] cursor-pointer"
               >
-                {gradeOptions.map((opt) => (
+                {gradeOptions.map((opt: any) => (
                   <option key={opt} value={opt}>
                     {opt}
                   </option>
@@ -642,7 +642,7 @@ const Step3ParentCurriculumGoals = ({
             {/* Subject Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {/* Selected Subjects */}
-              {selectedSubjects.map((subject) => (
+              {selectedSubjects.map((subject: any) => (
                 <button
                   key={subject}
                   type="button"
@@ -656,8 +656,8 @@ const Step3ParentCurriculumGoals = ({
 
               {/* Available Unselected Subjects */}
               {availableSubjects
-                .filter((sub) => !selectedSubjects.includes(sub))
-                .map((subject) => (
+                .filter((sub: any) => !selectedSubjects.includes(sub))
+                .map((subject: any) => (
                   <button
                     key={subject}
                     type="button"
@@ -1018,7 +1018,7 @@ const Step3ParentCurriculumGoals = ({
                 type="text"
                 autoFocus
                 value={customSubjectText}
-                onChange={(e) => setCustomSubjectText(e.target.value)}
+                onChange={(e: any) => setCustomSubjectText(e.target.value)}
                 placeholder="e.g. Mandarin Chinese, Chess, Music"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-josefin text-slate-800 focus:outline-none focus:border-[#015575]"
               />

@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import axios from "axios";
-import { FHOST } from "../constants/Functions";
-import { authStorage } from "../../services/authStorage";
+import { FHOST } from "@/lib/authHelpers";
+import { authStorage } from "@/lib/authStorage";
 
 export interface PaystackDepositModalProps {
   isOpen: boolean;

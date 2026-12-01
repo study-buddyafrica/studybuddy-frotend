@@ -328,7 +328,7 @@ const OnboardingLayout = ({
 
               {/* Quote */}
               <p className="font-josefin text-xs text-[#C4E7FF] leading-relaxed">
-                "Empower the next generation of African learners with quality CBC and national curriculum tutoring."
+                &quot;Empower the next generation of African learners with quality CBC and national curriculum tutoring.&quot;
               </p>
 
               {/* Reviewer Details */}
@@ -360,7 +360,7 @@ const OnboardingLayout = ({
 
               {/* Quote */}
               <p className="font-josefin text-xs text-[#C4E7FF] leading-relaxed">
-                "StudyBuddy gives me peace of mind knowing my child's CBC curriculum progress is tracked daily and sessions are fully escrow-protected."
+                &quot;StudyBuddy gives me peace of mind knowing my child&apos;s CBC curriculum progress is tracked daily and sessions are fully escrow-protected.&quot;
               </p>
 
               {/* Reviewer Details */}
@@ -392,7 +392,7 @@ const OnboardingLayout = ({
 
               {/* Quote */}
               <p className="font-josefin text-xs text-[#C4E7FF] leading-relaxed">
-                "StudyBuddy helped me prepare for my KCSE revision with pinpoint precision. Highly recommended!"
+                &quot;StudyBuddy helped me prepare for my KCSE revision with pinpoint precision. Highly recommended!&quot;
               </p>
 
               {/* Reviewer Portraits + Count */}

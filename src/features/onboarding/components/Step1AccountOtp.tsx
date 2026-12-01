@@ -160,7 +160,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
       } else {
         setErrorMessage(data?.detail || data?.message || "Failed to resend code. Please try again.");
       }
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("Network error when resending code. Please check your connection.");
     } finally {
       setResendLoading(false);
@@ -199,7 +199,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
       let confirmData: any = {};
       try {
         confirmData = await confirmResponse.json();
-      } catch (parseErr) {
+      } catch (_parseErr: any) {
         confirmData = { error: "Failed to parse confirmation response" };
       }
 
@@ -221,7 +221,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
         if (stored) {
           try {
             regData = JSON.parse(stored);
-          } catch (err) {}
+          } catch (_err: any) {}
         }
       }
 
@@ -266,7 +266,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
               regData.password,
             );
             tokenData = tokenRes?.data;
-          } catch (_serviceErr) {
+          } catch (_serviceErr: any) {
             const tokenRes = await fetch(`${FHOST}/api/token/request/`, {
               method: "POST",
               headers: {
@@ -295,7 +295,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
             authStorage.setUserInfo(userObj);
             sessionStorage.setItem("userRole", "student");
           }
-        } catch (tokenErr) {
+        } catch (tokenErr: any) {
           console.warn("JWT acquisition warning in Step 1:", tokenErr);
         }
       }
@@ -320,7 +320,7 @@ const Step1AccountOtp: React.FC<Step1AccountOtpProps> = ({
           navigate("/onboarding?step=2");
         }
       }, 1000);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Verification error:", err);
       setErrorMessage("Verification failed. Please check your network connection and try again.");
       setLoading(false);

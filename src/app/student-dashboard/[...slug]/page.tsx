@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import StudentDashboard from "@/components/StudentDashboard";
+import StudentDashboard from "@/features/students/components/StudentDashboard";
 
 export default function StudentDashboardCatchAll() {
   return (

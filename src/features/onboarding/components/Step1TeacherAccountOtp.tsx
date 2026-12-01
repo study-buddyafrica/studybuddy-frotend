@@ -154,7 +154,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
       } else {
         setErrorMessage(data?.detail || data?.message || "Failed to resend code. Please try again.");
       }
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("Network error when resending code. Please check your connection.");
     } finally {
       setResendLoading(false);
@@ -204,7 +204,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
       let confirmData: any = {};
       try {
         confirmData = await confirmResponse.json();
-      } catch (parseErr) {
+      } catch (_parseErr: any) {
         confirmData = { error: "Failed to parse confirmation response" };
       }
 
@@ -231,7 +231,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
         if (stored) {
           try {
             regData = JSON.parse(stored);
-          } catch (err) {}
+          } catch (_err: any) {}
         }
       }
 
@@ -272,7 +272,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
               regData.password,
             );
             tokenData = tokenRes?.data;
-          } catch (_serviceErr) {
+          } catch (_serviceErr: any) {
             const tokenRes = await fetch(`${FHOST}/api/token/request/`, {
               method: "POST",
               headers: {
@@ -301,7 +301,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
             authStorage.setUserInfo(userObj);
             sessionStorage.setItem("userRole", "teacher");
           }
-        } catch (tokenErr) {
+        } catch (tokenErr: any) {
           console.warn("Teacher JWT acquisition warning in Step 1:", tokenErr);
         }
       }
@@ -312,7 +312,7 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
       if (typeof onVerificationSuccess === "function") {
         onVerificationSuccess();
       }
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("Network error during verification. Please check your connection.");
     } finally {
       setLoading(false);
@@ -347,16 +347,16 @@ const Step1TeacherAccountOtp: React.FC<Step1TeacherAccountOtpProps> = ({
         {/* Auth Alerts */}
         {errorMessage && (
           <AuthAlert
-            type="error"
+            variant="error"
             message={errorMessage}
-            onClose={() => setErrorMessage("")}
+            onDismiss={() => setErrorMessage("")}
           />
         )}
         {successMessage && (
           <AuthAlert
-            type="success"
+            variant="success"
             message={successMessage}
-            onClose={() => setSuccessMessage("")}
+            onDismiss={() => setSuccessMessage("")}
           />
         )}
 

@@ -3,8 +3,8 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FaRedoAlt } from "react-icons/fa";
-import { FHOST } from "@/components/constants/Functions";
-import { authStorage } from "@/services/authStorage";
+import { FHOST } from "@/lib/authHelpers";
+import { authStorage } from "@/lib/authStorage";
 import { normalizeRole, getOnboardingPath } from "@/utils/onboardingRoutes";
 import {
   AuthLayout,

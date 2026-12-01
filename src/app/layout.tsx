@@ -3,7 +3,7 @@ import { Josefin_Sans, Lilita_One } from "next/font/google";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import CookieConsent from "@/components/CookieConsent";
-import "./globals.css";
+import "@/app/globals.css";
 
 const josefinSans = Josefin_Sans({
   variable: "--font-josefin",

@@ -11,6 +11,7 @@ export interface UserInfo {
   country?: string;
   onboarding_completed?: boolean;
   onboarding_step?: string;
+  dashboard_url?: string;
   grade?: string;
   class?: string;
   profile?: Record<string, unknown>;

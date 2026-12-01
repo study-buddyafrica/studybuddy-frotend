@@ -2,8 +2,8 @@
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FaCheckCircle, FaExclamationCircle, FaSpinner } from "react-icons/fa";
-import { FHOST } from "@/components/constants/Functions";
+import { FaCheckCircle, FaSpinner } from "react-icons/fa";
+import { FHOST } from "@/lib/authHelpers";
 import {
   AuthLayout,
   AuthAlert,

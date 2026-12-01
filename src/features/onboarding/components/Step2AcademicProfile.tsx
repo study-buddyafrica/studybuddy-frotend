@@ -36,7 +36,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     try {
       const stored = sessionStorage.getItem("studentOnboardingStep2");
       return stored ? JSON.parse(stored) : null;
-    } catch (e) {
+    } catch (_e: any) {
       return null;
     }
   })();
@@ -125,7 +125,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     ];
   };
 
-  const handleCurriculumSelect = (selectedKey) => {
+  const handleCurriculumSelect = (selectedKey: any) => {
     setCurriculum(selectedKey);
     if (selectedKey === "cbc") {
       setGradeLevel("Junior Secondary - Grade 8 (JSS 2)");
@@ -136,7 +136,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     }
   };
 
-  const handleCbcTierSelect = (tierKey) => {
+  const handleCbcTierSelect = (tierKey: any) => {
     setCbcTier(tierKey);
     if (tierKey === "primary") {
       setGradeLevel("CBC Grade 6 (KPSEA Candidate)");
@@ -147,7 +147,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     }
   };
 
-  const handleProceed = async (e) => {
+  const handleProceed = async (e: any) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -174,7 +174,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
           gender: "",
         });
         await onboardingService.step2(apiPayload);
-      } catch (err) {
+      } catch (err: any) {
         console.warn("Backend step2 sync warning:", err);
         const msg = getErrorMessage(err, "Failed to save academic profile to server.");
         setErrorMessage(msg);

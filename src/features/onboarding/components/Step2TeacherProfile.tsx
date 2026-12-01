@@ -37,8 +37,8 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   onBack = null,
 }) => {
   // Headshot state (starts empty)
-  const [headshotPreview, setHeadshotPreview] = useState(null);
-  const headshotInputRef = useRef(null);
+  const [headshotPreview, setHeadshotPreview] = useState<any>(null);
+  const headshotInputRef = useRef<any>(null);
 
   // Legal Identity Form State (starts empty / from registrationData)
   const defaultFullName = registrationData?.first_name
@@ -51,10 +51,10 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   );
 
   // Government ID Uploads State (starts empty for both front and back)
-  const [frontIdDoc, setFrontIdDoc] = useState(null);
-  const [backIdDoc, setBackIdDoc] = useState(null);
-  const frontInputRef = useRef(null);
-  const backInputRef = useRef(null);
+  const [frontIdDoc, setFrontIdDoc] = useState<any>(null);
+  const [backIdDoc, setBackIdDoc] = useState<any>(null);
+  const frontInputRef = useRef<any>(null);
+  const backInputRef = useRef<any>(null);
 
   // Accreditation & Teaching Experience (starts empty / from registrationData)
   const [tscNumber, setTscNumber] = useState(
@@ -71,7 +71,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   const [successMessage, setSuccessMessage] = useState("");
 
   // Handle headshot file change
-  const handleHeadshotChange = (e) => {
+  const handleHeadshotChange = (e: any) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -80,7 +80,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
       }
       const reader = new FileReader();
       reader.onload = (uploadEvent) => {
-        setHeadshotPreview(uploadEvent.target.result);
+        setHeadshotPreview(uploadEvent.target?.result);
         setSuccessMessage("Educator headshot uploaded successfully.");
       };
       reader.readAsDataURL(file);
@@ -88,7 +88,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   };
 
   // Handle document file change
-  const handleDocChange = (side, e) => {
+  const handleDocChange = (side: any, e: any) => {
     const file = e.target.files?.[0];
     if (file) {
       if (side === "front") {
@@ -102,7 +102,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   };
 
   // Submit / Proceed Action
-  const handleProceed = async (e) => {
+  const handleProceed = async (e: any) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -161,7 +161,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
 
         try {
           await onboardingService.step2(formData, { multipart: true });
-        } catch (apiErr) {
+        } catch (apiErr: any) {
           console.warn("Teacher step2 API error:", apiErr);
           const msg = getErrorMessage(apiErr, "Failed to submit teacher KYC verification data.");
           setErrorMessage(msg);
@@ -173,7 +173,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
       if (typeof onNext === "function") {
         onNext();
       }
-    } catch (err) {
+    } catch (_err: any) {
       setErrorMessage("An unexpected error occurred while saving your KYC profile.");
     } finally {
       setLoading(false);
@@ -228,14 +228,14 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
           <AuthAlert
             variant="error"
             message={errorMessage}
-            onClose={() => setErrorMessage("")}
+            onDismiss={() => setErrorMessage("")}
           />
         )}
         {successMessage && (
           <AuthAlert
             variant="success"
             message={successMessage}
-            onClose={() => setSuccessMessage("")}
+            onDismiss={() => setSuccessMessage("")}
           />
         )}
 
