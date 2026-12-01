@@ -29,16 +29,27 @@ import {
   conferencingService,
   getErrorMessage as confErr,
 } from "../../services/conferencingService";
+import { formatEATDateTime } from "../../utils/dateUtils";
+import { getApiErrorMessage } from "../../utils/errorMessages";
+
+const getSessionStartValue = (session) =>
+  session?.started_at || session?.scheduled_start || session?.scheduled_time || null;
 
 const getSessionStatus = (session) => {
   const now = Date.now();
-  const start = session.started_at
-    ? new Date(session.started_at).getTime()
-    : null;
+  const startRaw = getSessionStartValue(session);
+  const start = startRaw ? new Date(startRaw).getTime() : null;
   const end = session.ended_at ? new Date(session.ended_at).getTime() : null;
 
-  if (session.status === "ended" || (end && end <= now)) return "ended";
   if (
+    session.status === "ended" ||
+    session.status === "completed" ||
+    (end && end <= now)
+  ) {
+    return "ended";
+  }
+  if (
+    session.is_active === true ||
     session.status === "live" ||
     (start && start <= now && (!end || end > now))
   ) {
@@ -47,15 +58,29 @@ const getSessionStatus = (session) => {
   return "upcoming";
 };
 
+const isWithinJoinWindow = (session, now = Date.now()) => {
+  const startRaw = getSessionStartValue(session);
+  if (!startRaw) return true;
+  const startMs = new Date(startRaw).getTime();
+  if (Number.isNaN(startMs)) return true;
+  return startMs - now <= 10 * 60 * 1000;
+};
+
+const getCountdownLabel = (session, now = Date.now()) => {
+  const startRaw = getSessionStartValue(session);
+  if (!startRaw) return null;
+  const diffMs = new Date(startRaw).getTime() - now;
+  if (Number.isNaN(diffMs) || diffMs <= 0) return null;
+  const mins = Math.ceil(diffMs / 60000);
+  if (mins < 60) return `Starts in ${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  return remMins > 0 ? `Starts in ${hrs}h ${remMins}m` : `Starts in ${hrs}h`;
+};
+
 const formatSessionDate = (value) => {
   if (!value) return "Time to be confirmed";
-  return new Date(value).toLocaleString([], {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return formatEATDateTime(value);
 };
 
 const getDurationLabel = (session) => {
@@ -248,6 +273,9 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }) => {
       clearInterval(heartbeatRef.current);
       heartbeatRef.current = null;
     }
+    if (liveSessionId && conferencingService.enabled) {
+      conferencingService.leave(liveSessionId).catch(() => {});
+    }
     if (jitsiApiRef.current) {
       try {
         jitsiApiRef.current.executeCommand("hangup");
@@ -267,7 +295,36 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }) => {
     setIsPreview(false);
     setPreviewSecondsLeft(null);
     onLeaveRoom?.();
-  }, [disposeJitsi, onLeaveRoom]);
+  }, [disposeJitsi, liveSessionId, onLeaveRoom]);
+
+  useEffect(() => {
+    if (view !== "room") return undefined;
+
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue =
+        "An active classroom is in progress. Leaving will pause your session attendance.";
+      return e.returnValue;
+    };
+
+    const handlePageHide = () => {
+      if (heartbeatRef.current) {
+        clearInterval(heartbeatRef.current);
+        heartbeatRef.current = null;
+      }
+      if (liveSessionId && conferencingService.enabled) {
+        conferencingService.leave(liveSessionId).catch(() => {});
+      }
+      disposeJitsi();
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [view, liveSessionId, disposeJitsi]);
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentTime(Date.now()), 30000);
@@ -444,22 +501,68 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }) => {
     }
 
     try {
-      const response = await axios.get(`${FHOST}/api/live-sessions/`, {
-        headers: { Authorization: `Bearer ${token}` },
+      const [sessionsRes, bookingsRes] = await Promise.all([
+        axios.get(`${FHOST}/api/live-sessions/`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        axios
+          .get(`${FHOST}/api/student/session-bookings/`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          .catch(() => ({ data: [] })),
+      ]);
+      const liveList = sessionsRes.data?.results || sessionsRes.data || [];
+      const bookingList = bookingsRes.data?.results || bookingsRes.data || [];
+      const byId = new Map();
+
+      (Array.isArray(liveList) ? liveList : []).forEach((s) => {
+        byId.set(String(s.id), { ...s, _source: "live" });
       });
-      const sessionsList = response.data?.results || response.data || [];
-      const nextSessions = Array.isArray(sessionsList) ? sessionsList : [];
+
+      (Array.isArray(bookingList) ? bookingList : []).forEach((b) => {
+        const key = String(b.live_session_id || b.session_id || b.id);
+        if (!byId.has(key)) {
+          byId.set(key, {
+            ...b,
+            id: key,
+            session_booking_id: b.id,
+            started_at: b.scheduled_start || b.scheduled_time || b.started_at,
+            title: b.topic || b.title || b.course_title || "Booked class",
+            teacher_name: b.teacher_name || b.teacher?.full_name,
+            _source: "booking",
+          });
+        } else {
+          const existing = byId.get(key);
+          byId.set(key, {
+            ...existing,
+            session_booking_id: b.id,
+            is_allowed: b.is_allowed ?? existing.is_allowed,
+            attended: b.attended ?? existing.attended,
+            cost: b.cost ?? existing.cost,
+            teacher_name:
+              existing.teacher_name || b.teacher_name || b.teacher?.full_name,
+          });
+        }
+      });
+
+      const nextSessions = Array.from(byId.values()).sort((a, b) => {
+        const da = new Date(getSessionStartValue(a) || 0).getTime();
+        const db = new Date(getSessionStartValue(b) || 0).getTime();
+        return db - da;
+      });
       setSessions(nextSessions);
       setSelectedSession((current) =>
         current
-          ? nextSessions.find((session) => session.id === current.id) || null
+          ? nextSessions.find((session) => String(session.id) === String(current.id)) || null
           : null,
       );
     } catch (requestError) {
       console.error("Error fetching sessions:", requestError);
       setError(
-        requestError.response?.data?.detail ||
+        getApiErrorMessage(
+          requestError,
           "We could not load your classes. Check your connection and try again.",
+        ),
       );
     } finally {
       setLoading(false);
@@ -809,13 +912,16 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }) => {
 
   const renderSessionCard = (session) => {
     const status = getSessionStatus(session);
-    const canOpen = status !== "ended";
+    const withinJoinWindow = isWithinJoinWindow(session, currentTime);
+    const canOpen = status === "live" || (status !== "ended" && withinJoinWindow);
+    const countdown = status === "upcoming" ? getCountdownLabel(session, currentTime) : null;
     const duration = getDurationLabel(session);
     const teacher = getTeacherLabel(session);
     const joinCount = getJoinCount(session);
     const subject = getSubjectLabel(session);
     const metaParts = [
-      formatSessionDate(session.started_at),
+      formatSessionDate(getSessionStartValue(session)),
+      countdown,
       duration,
       teacher,
     ].filter(Boolean);
