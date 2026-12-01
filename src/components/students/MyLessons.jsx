@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import VideoLesson from "./VideoLessons";
 import StudentLiveClass from "./StudentLiveClass";
 import Forum from "./Forum";
 import UpcomingLessons from "./UpcomingLessons";
+import EnrollmentSuccessModal from "./EnrollmentSuccessModal";
 import { FaCalendarAlt, FaCreditCard, FaClock, FaVideo, FaBookOpen, FaDollarSign, FaUsers, FaPlus } from "react-icons/fa";
 import { FHOST } from "../constants/Functions";
 import axios from "axios";
 import { authStorage } from "../../services/authStorage";
+import { formatEATDate, formatEATDateTime, formatEATTime } from "../../utils/dateUtils";
+import { getApiErrorMessage } from "../../utils/errorMessages";
 
 
 const isUsableMeetingUrl = (url) => {
@@ -29,7 +33,14 @@ const openJitsiMeeting = async () => {
 };
 
 const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
+  const navigate = useNavigate();
   const [activeTab, setActiveComponent] = useState("liveClasses");
+  const [enrollmentModal, setEnrollmentModal] = useState({
+    open: false,
+    course: null,
+    message: "",
+  });
+  const [enrollError, setEnrollError] = useState("");
   const [scheduledLessons, setScheduledLessons] = useState([]);
   const [enrolledCourses, setEnrolledCourses] = useState([]);
   const [availableCourses, setAvailableCourses] = useState([]);
@@ -91,7 +102,7 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
           subject: b.subject || "Lesson",
           date: b.scheduled_start || b.session_datetime,
           time: b.scheduled_start
-            ? new Date(b.scheduled_start).toLocaleTimeString()
+            ? formatEATTime(b.scheduled_start)
             : b.session_datetime || "",
           scheduled_start: b.scheduled_start,
           scheduled_end: b.scheduled_end,
@@ -339,10 +350,15 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
 
   const handleEnroll = async (courseId) => {
     setEnrolling(true);
+    setEnrollError("");
+    const targetCourse =
+      availableCourses.find((c) => c.id === courseId) ||
+      courses.find((c) => c.id === courseId) ||
+      null;
     try {
-      const token = authStorage.getAccessToken(); // ← changed
+      const token = authStorage.getAccessToken();
       if (!token) {
-        alert("Authentication required. Please login again.");
+        setEnrollError("Authentication required. Please login again.");
         return;
       }
 
@@ -358,28 +374,19 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
       );
 
       if (response.status === 201 || response.status === 200) {
-        alert("Enrolled successfully!");
+        setEnrollmentModal({
+          open: true,
+          course: targetCourse || response.data?.course || { title: response.data?.course_title || "Course" },
+          message: response.data?.message || "",
+        });
         fetchEnrolledCourses();
-        fetchAvailableCourses(); // Refresh available courses if needed
+        fetchAvailableCourses();
       }
     } catch (error) {
       console.error("Error enrolling in course:", error);
-      const errorData = error.response?.data;
-      let errorMsg = "Failed to enroll in course. Please try again.";
-      if (
-        errorData?.errors &&
-        Array.isArray(errorData.errors) &&
-        errorData.errors.length > 0
-      ) {
-        errorMsg = errorData.errors[0].detail;
-      } else if (errorData?.message) {
-        errorMsg = errorData.message;
-      } else if (errorData?.error) {
-        errorMsg = errorData.error;
-      } else if (errorData?.detail) {
-        errorMsg = errorData.detail;
-      }
-      alert(errorMsg);
+      setEnrollError(
+        getApiErrorMessage(error, "Failed to enroll in course. Please try again."),
+      );
     } finally {
       setEnrolling(false);
     }
@@ -690,9 +697,7 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
                             </p>
                             <p className="text-gray-600">
                               Purchased:{" "}
-                              {new Date(
-                                enrollment.purchased_at,
-                              ).toLocaleDateString()}
+                              {formatEATDate(enrollment.purchased_at)}
                             </p>
                             <p className="text-gray-600">
                               Price: KES {enrollment.course?.price || "N/A"}
@@ -762,9 +767,7 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
                 </p>
                 <p>
                   <strong>Purchased:</strong>{" "}
-                  {new Date(
-                    selectedEnrolledCourse.purchased_at,
-                  ).toLocaleDateString()}
+                  {formatEATDate(selectedEnrolledCourse.purchased_at)}
                 </p>
                 <p>
                   <strong>Status:</strong>{" "}
@@ -848,13 +851,13 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
                         <p className="text-gray-600">
                           Started:{" "}
                           {session.started_at
-                            ? new Date(session.started_at).toLocaleString()
+                            ? formatEATDateTime(session.started_at)
                             : "Not started"}
                         </p>
                         <p className="text-gray-600">
                           Ended:{" "}
                           {session.ended_at
-                            ? new Date(session.ended_at).toLocaleString()
+                            ? formatEATDateTime(session.ended_at)
                             : "Not ended"}
                         </p>
                       </div>
@@ -1036,6 +1039,37 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }) => {
           </div>
         )}
       </div>
+
+      {enrollError && (
+        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-lg">
+          <span>{enrollError}</span>
+          <button
+            type="button"
+            onClick={() => setEnrollError("")}
+            className="font-semibold text-red-800 hover:underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      <EnrollmentSuccessModal
+        open={enrollmentModal.open}
+        course={enrollmentModal.course}
+        message={enrollmentModal.message}
+        onClose={() =>
+          setEnrollmentModal((prev) => ({ ...prev, open: false }))
+        }
+        onViewMaterials={() => {
+          setEnrollmentModal((prev) => ({ ...prev, open: false }));
+          setActiveComponent("enrolledCourses");
+          setCourseSubTab("enrolled");
+        }}
+        onGoToDashboard={() => {
+          setEnrollmentModal((prev) => ({ ...prev, open: false }));
+          navigate("/student-dashboard");
+        }}
+      />
     </div>
   );
 };

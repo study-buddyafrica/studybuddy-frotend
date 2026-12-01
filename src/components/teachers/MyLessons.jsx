@@ -12,6 +12,8 @@ import {
 import { FHOST } from "../constants/Functions";
 import CourseDetails from "./CourseDetails";
 import { authStorage } from "../../services/authStorage";
+import { formatEATDateTime } from "../../utils/dateUtils";
+import { getApiErrorMessage } from "../../utils/errorMessages";
 
 const initialCourseState = {
   title: "",
@@ -36,11 +38,7 @@ const formatCurrency = (value) => {
 
 const formatDateTime = (value) => {
   if (!value) return "N/A";
-  try {
-    return new Date(value).toLocaleString();
-  } catch (error) {
-    return value;
-  }
+  return formatEATDateTime(value);
 };
 
 const MyLessons = ({ userInfo }) => {
@@ -283,6 +281,13 @@ const handleCreateCourse = async (event) => {
     });
 
     if (response.status === 200 || response.status === 201) {
+      const createdCourse = response.data;
+      if (createdCourse && typeof createdCourse === "object" && createdCourse.id) {
+        setCourses((prev) => [
+          createdCourse,
+          ...prev.filter((c) => c.id !== createdCourse.id),
+        ]);
+      }
       setSuccessMessage("Course created successfully!");
       setShowCreateCourseModal(false);
       setNewCourse({
@@ -293,11 +298,10 @@ const handleCreateCourse = async (event) => {
       setTimeout(() => setSuccessMessage(""), 4000);
     }
   } catch (error) {
-    const errorMsg =
-      error.response?.data?.message ||
-      error.response?.data?.error ||
-      error.response?.data?.detail ||
-      "Failed to create course. Please try again.";
+    const errorMsg = getApiErrorMessage(
+      error,
+      "Failed to create course. Please try again.",
+    );
     handleApiError(errorMsg, error);
   } finally {
     setSavingCourse(false);

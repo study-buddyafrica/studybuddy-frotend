@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { FHOST } from "../constants/Functions";
+import { formatEATDate } from "../../utils/dateUtils";
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { Line } from 'react-chartjs-2';
 import { 
@@ -420,7 +421,7 @@ const handleDeposit = async (e) => {
                       <p className="font-medium text-sm">{payment.lesson_title}</p>
                       <p className="text-xs text-gray-500">{payment.student_name}</p>
                       <p className="text-xs text-gray-500">
-                        {new Date(payment.date).toLocaleDateString()}
+                        {formatEATDate(payment.date)}
                       </p>
                     </div>
                     <div className="text-right">
@@ -461,7 +462,7 @@ const handleDeposit = async (e) => {
                   return (
                     <div key={index} className="p-4 bg-gray-50 rounded-xl space-y-1 border border-gray-100">
                       <div className="flex justify-between text-sm font-medium text-gray-800">
-                        <span>{new Date(transaction.timestamp || transaction.created_at || Date.now()).toLocaleDateString()}</span>
+                        <span>{formatEATDate(transaction.timestamp || transaction.created_at || Date.now())}</span>
                         <span className="text-red-600">
                           -{transaction.amount_currency || "Ksh"} {parseFloat(transaction.amount || 0).toLocaleString()}
                         </span>

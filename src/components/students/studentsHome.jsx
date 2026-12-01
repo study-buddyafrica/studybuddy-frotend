@@ -9,6 +9,7 @@ import {
 } from "react-icons/fa";
 import { FHOST } from "../constants/Functions";
 import { authStorage } from "../../services/authStorage";
+import { formatEATDateTime } from "../../utils/dateUtils";
 import { formatSubjects, normalizeSubjectList } from "../../utils/subjectUtils";
 
 const PAYMENTS_ENABLED = true;
@@ -338,8 +339,10 @@ const StudentsHome = ({ setActiveComponent, userInfo }) => {
               const price =
                 session.price != null ? formatKes(session.price) : null;
               const when = session.started_at
-                ? new Date(session.started_at).toLocaleString()
-                : session.scheduled_date || "Time TBD";
+                ? formatEATDateTime(session.started_at)
+                : session.scheduled_date
+                  ? formatEATDateTime(session.scheduled_date)
+                  : "Time TBD";
 
               return (
                 <article
