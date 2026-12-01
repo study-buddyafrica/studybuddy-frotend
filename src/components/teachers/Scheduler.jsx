@@ -14,6 +14,7 @@ import {
   FaTimes
 } from 'react-icons/fa';
 import { authStorage } from "../../services/authStorage";
+import { formatEATDate, formatEATDateTime } from "../../utils/dateUtils";
 
 const Scheduler = ({ userInfo }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -36,6 +37,7 @@ const Scheduler = ({ userInfo }) => {
   const [peerToPeerSessions, setPeerToPeerSessions] = useState([]);
   const [courses, setCourses] = useState([]);
   const [showCreatePeerModal, setShowCreatePeerModal] = useState(false);
+  const [hourlyRate, setHourlyRate] = useState('');
   const [newPeerSession, setNewPeerSession] = useState({
     course: '',
     teacher: '',
@@ -45,6 +47,11 @@ const Scheduler = ({ userInfo }) => {
     duration_hours: 1,
   });
   const [editingSession, setEditingSession] = useState(null);
+
+  const calculatedPeerTotal =
+    hourlyRate && Number(newPeerSession.duration_hours) > 0
+      ? Number(hourlyRate) * Number(newPeerSession.duration_hours)
+      : 0;
 
   // Form state for adding new lesson
   const [newLesson, setNewLesson] = useState({
@@ -345,6 +352,7 @@ const handleCreateLesson = async (e) => {
         is_universal: false,
       });
       fetchData();
+      fetchCourses();
       setTimeout(() => setSuccessMessage(""), 4000);
     }
   } catch (error) {
@@ -384,7 +392,9 @@ const handleCreatePeerSession = async (e) => {
       title: newPeerSession.title,
       description: newPeerSession.description,
       started_at: newPeerSession.started_at,
-      duration_hours: newPeerSession.duration_hours,
+      duration_hours: Number(newPeerSession.duration_hours) || 1,
+      ...(hourlyRate ? { hourly_rate: Number(hourlyRate) } : {}),
+      ...(calculatedPeerTotal > 0 ? { total_amount: calculatedPeerTotal } : {}),
     };
 
     const response = await axios.post(
@@ -414,6 +424,7 @@ const handleCreatePeerSession = async (e) => {
         started_at: "",
         duration_hours: 1,
       });
+      setHourlyRate('');
       fetchPeerToPeerSessions();
     } else {
       setErrorMessage("Unexpected response from server.");
@@ -729,8 +740,8 @@ const handleDeletePeerSession = async (sessionId) => {
                       <h3 className="text-lg font-semibold text-gray-800">{session.title}</h3>
                       <p className="text-gray-600 mb-2">{session.description}</p>
                       <div className="text-sm text-gray-500 space-y-1">
-                        <p>Started: {session.started_at ? new Date(session.started_at).toLocaleString() : 'Not started'}</p>
-                        <p>Ended: {session.ended_at ? new Date(session.ended_at).toLocaleString() : 'Not ended'}</p>
+                        <p>Started: {session.started_at ? formatEATDateTime(session.started_at) : 'Not started'}</p>
+                        <p>Ended: {session.ended_at ? formatEATDateTime(session.ended_at) : 'Not ended'}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -810,7 +821,7 @@ const handleDeletePeerSession = async (sessionId) => {
                         </span>
                         <span className="flex items-center gap-1">
                           <FaCalendarAlt />
-                          {new Date(lesson.date).toLocaleDateString()}
+                          {formatEATDate(lesson.date)}
                         </span>
                         <span className="flex items-center gap-1">
                           <FaClock />
@@ -1190,16 +1201,55 @@ Topic 3`}
                     required
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Duration (hours)</label>
-                  <input
-                    type="number"
-                    value={newPeerSession.duration_hours}
-                    onChange={(e) => setNewPeerSession({ ...newPeerSession, duration_hours: parseInt(e.target.value) })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] focus:border-transparent"
-                    min="1"
-                    required
-                  />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Duration (hours)</label>
+                    <input
+                      type="number"
+                      step="0.5"
+                      min="0.5"
+                      max="4"
+                      value={newPeerSession.duration_hours}
+                      onChange={(e) => setNewPeerSession({ ...newPeerSession, duration_hours: parseFloat(e.target.value) || 0 })}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] focus:border-transparent"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Hourly Rate (KES)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="50"
+                      placeholder="e.g. 1000"
+                      value={hourlyRate}
+                      onChange={(e) => setHourlyRate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#015575] focus:border-transparent"
+                    />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-sm">
+                  <div className="flex justify-between text-gray-600">
+                    <span>Base Hourly Rate</span>
+                    <span className="font-medium text-gray-800">
+                      KES {(Number(hourlyRate) || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / hr
+                    </span>
+                  </div>
+                  <div className="mt-1 flex justify-between text-gray-600">
+                    <span>Selected Duration</span>
+                    <span className="font-medium text-gray-800">
+                      {Number(newPeerSession.duration_hours) || 0} hour(s)
+                    </span>
+                  </div>
+                  <div className="mt-2 flex justify-between border-t border-sky-200 pt-2 font-semibold text-[#015575]">
+                    <span>Calculated Escrow Total</span>
+                    <span>
+                      KES {calculatedPeerTotal.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-gray-500">
+                    Included in Escrow (30% platform / 70% tutor upon completion)
+                  </p>
                 </div>
                 <div className="flex gap-2 justify-end">
                   <button
@@ -1211,7 +1261,7 @@ Topic 3`}
                   </button>
                   <button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || Number(newPeerSession.duration_hours) <= 0}
                     className="px-4 py-2 bg-[#015575] text-white rounded-lg hover:bg-[#01415e] disabled:opacity-50"
                   >
                     {loading ? 'Creating...' : 'Create'}
