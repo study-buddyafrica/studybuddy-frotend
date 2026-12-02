@@ -2,6 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import "@/lib/axiosClient";
+import { authStorage } from "@/lib/authStorage";
+import { authService } from "@/services/authService";
+import {
+  getDashboardPath,
+  getPostAuthRedirect,
+  isOnboardingComplete,
+  readStoredUser,
+} from "@/utils/onboardingRoutes";
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,79 +22,58 @@ export function ProtectedRoute({ children, requiredRole }: ProtectedRouteProps) 
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    let isMounted = true;
 
-    const token = localStorage.getItem("access_token");
-    const role = localStorage.getItem("role");
+    const verifyAuth = async () => {
+      if (typeof window === "undefined") return;
 
-    if (!token) {
-      router.replace("/login");
-      setIsAuthorized(false);
-      return;
-    }
-
-    if (requiredRole && role !== requiredRole) {
-      // Role mismatch redirect to appropriate home or login
-      if (role === "student") {
-        router.replace("/student-dashboard/home");
-      } else if (role === "teacher") {
-        router.replace("/teacher-dashboard/home");
-      } else if (role === "parent") {
-        router.replace("/parent-dashboard/home");
-      } else if (role === "admin") {
-        router.replace("/admin/dashboard");
-      } else {
-        router.replace("/login");
+      if (!authStorage.isAuthenticated() && authStorage.getRefreshToken()) {
+        try {
+          await authService.refreshToken();
+        } catch (err) {
+          console.warn("Startup session hydration failed:", err);
+        }
       }
-      setIsAuthorized(false);
-      return;
-    }
 
-    setIsAuthorized(true);
+      if (!authStorage.isAuthenticated()) {
+        router.replace("/login");
+        if (isMounted) setIsAuthorized(false);
+        return;
+      }
+
+      const user = authStorage.getUserInfo() || readStoredUser();
+      if (!user) {
+        router.replace("/login");
+        if (isMounted) setIsAuthorized(false);
+        return;
+      }
+
+      if (!isOnboardingComplete(user)) {
+        router.replace(getPostAuthRedirect(user));
+        if (isMounted) setIsAuthorized(false);
+        return;
+      }
+
+      const userRole = String(user.role || "").toLowerCase();
+      if (requiredRole && userRole !== requiredRole.toLowerCase()) {
+        if (user.is_superuser === true || userRole === "admin") {
+          router.replace("/admin/dashboard");
+        } else {
+          router.replace(getDashboardPath(user.role));
+        }
+        if (isMounted) setIsAuthorized(false);
+        return;
+      }
+
+      if (isMounted) setIsAuthorized(true);
+    };
+
+    verifyAuth();
+
+    return () => {
+      isMounted = false;
+    };
   }, [router, requiredRole]);
-
-  if (isAuthorized === null) {
-    return (
-      <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isAuthorized) {
-    return null;
-  }
-
-  return <>{children}</>;
-}
-
-export function AdminProtectedRoute({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const token = localStorage.getItem("access_token");
-    const role = localStorage.getItem("role");
-    const isSuperuser = localStorage.getItem("is_superuser") === "true";
-
-    if (!token) {
-      router.replace("/login");
-      setIsAuthorized(false);
-      return;
-    }
-
-    if (role !== "admin" && !isSuperuser) {
-      router.replace("/login");
-      setIsAuthorized(false);
-      return;
-    }
-
-    setIsAuthorized(true);
-  }, [router]);
 
   if (isAuthorized === null) {
     return (

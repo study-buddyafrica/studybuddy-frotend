@@ -83,17 +83,13 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
   const email =
     location.state?.email ||
     registrationData?.email ||
-    (role === "teacher"
-      ? "eli.muthoka@studybuddy.africa"
-      : role === "parent"
-        ? "parent.guardian@studybuddy.africa"
-        : "amara.kamau@student.ke");
+    "";
 
   const phone =
     location.state?.phone ||
     registrationData?.phone ||
     registrationData?.phone_number ||
-    (role === "teacher" || role === "parent" ? "+254 712 345 678" : "");
+    "";
 
   // Keep URL in sync with step and role
   const goToStep = (stepNumber: number) => {

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import "@/lib/axiosClient";
 import { authStorage } from "@/lib/authStorage";
 import { authService } from "../../services/authService";
 

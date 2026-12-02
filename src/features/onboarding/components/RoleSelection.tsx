@@ -1,10 +1,66 @@
 'use client';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { GraduationCap, School, Users, Shield } from 'lucide-react';
+import { GraduationCap, School, Users } from 'lucide-react';
+import { authStorage } from '@/lib/authStorage';
+import { authService } from '@/services/authService';
+import { getDashboardPath, isOnboardingComplete, readStoredUser } from '@/utils/onboardingRoutes';
 
 export default function RoleSelection() {
   const router = useRouter();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [canRender, setCanRender] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const verifyAccess = async () => {
+      if (!authStorage.isAuthenticated() && authStorage.getRefreshToken()) {
+        try {
+          await authService.refreshToken();
+        } catch {
+          // Silent refresh failed; fallback to pendingRegistration check
+        }
+      }
+
+      const isAuthenticated = authStorage.isAuthenticated();
+      const hasPendingRegistration =
+        typeof window !== 'undefined' &&
+        Boolean(sessionStorage.getItem('pendingRegistration'));
+
+      if (!isAuthenticated && !hasPendingRegistration) {
+        router.replace('/signup');
+        if (isMounted) {
+          setCanRender(false);
+          setIsCheckingAuth(false);
+        }
+        return;
+      }
+
+      if (isAuthenticated) {
+        const user = authStorage.getUserInfo() || readStoredUser();
+        if (user && isOnboardingComplete(user)) {
+          router.replace(getDashboardPath(user.role));
+          if (isMounted) {
+            setCanRender(false);
+            setIsCheckingAuth(false);
+          }
+          return;
+        }
+      }
+
+      if (isMounted) {
+        setCanRender(true);
+        setIsCheckingAuth(false);
+      }
+    };
+
+    verifyAccess();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
 
   const handleRoleSelect = (role: string) => {
     if (typeof window !== 'undefined') {
@@ -15,14 +71,24 @@ export default function RoleSelection() {
       router.push('/teacher-dashboard');
     } else if (role === 'parent') {
       router.push('/parent-dashboard/home');
-    } else if (role === 'admin') {
-      router.push('/admin');
     } else if (role === 'student') {
       router.push('/student-dashboard/home');
     } else {
       router.push(`/onboarding/${role}`);
     }
   };
+
+  if (isCheckingAuth) {
+    return (
+      <div className="flex items-center justify-center min-h-[calc(100vh-5rem)] bg-slate-50 font-josefin text-gray-500">
+        Checking session...
+      </div>
+    );
+  }
+
+  if (!canRender) {
+    return null;
+  }
 
   return (
     <div className="flex items-center justify-center min-h-[calc(100vh-5rem)] bg-slate-50 py-12 px-4 sm:px-6 lg:px-8 font-josefin">
@@ -79,22 +145,6 @@ export default function RoleSelection() {
               <div>
                 <h2 className="font-semibold text-slate-900 group-hover:text-amber-600 transition-colors">Parent</h2>
                 <p className="text-xs text-slate-500">Track learner progress and manage subscriptions</p>
-              </div>
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleRoleSelect('admin')}
-            className="w-full flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:border-purple-500 hover:bg-purple-50/50 transition-all duration-200 group text-left"
-          >
-            <div className="flex items-center gap-3.5">
-              <div className="w-10 h-10 rounded-lg bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                <Shield className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="font-semibold text-slate-900 group-hover:text-purple-600 transition-colors">Admin</h2>
-                <p className="text-xs text-slate-500">System management and institution portal</p>
               </div>
             </div>
           </button>
