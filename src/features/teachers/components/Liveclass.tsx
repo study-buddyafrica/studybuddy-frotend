@@ -17,6 +17,7 @@ import {
   conferencingService,
   getErrorMessage as confErr,
 } from "@/services/conferencingService";
+import { formatEATDateTime } from "@/utils/dateUtils";
 
 /** Block only unusable / mock providers — allow 8x8 / real Jitsi hosts from backend */
 const isUsableMeetingUrl = (url: any) => {
@@ -134,6 +135,11 @@ const LiveClass = ({ userInfo }: any) => {
   }, []);
 
   const leaveRoom = useCallback(() => {
+    if (roomSession?.id && conferencingService.enabled) {
+      conferencingService
+        .leave(roomSession.id)
+        .catch((error) => console.warn("teacher leave session:", confErr(error)));
+    }
     if (jitsiApiRef.current) {
       try {
         jitsiApiRef.current.executeCommand("hangup");
@@ -150,7 +156,53 @@ const LiveClass = ({ userInfo }: any) => {
     setMeetingDomain("8x8.vc");
     setMeetingLoading(false);
     setShareOn(false);
-  }, [disposeJitsi]);
+  }, [disposeJitsi, roomSession]);
+
+  useEffect(() => {
+    if (view !== "room") return undefined;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue =
+        "An active classroom is in progress. Leaving will pause your session attendance.";
+      return event.returnValue;
+    };
+
+    const handlePageHide = () => {
+      if (roomSession?.id && conferencingService.enabled) {
+        conferencingService
+          .leave(roomSession.id)
+          .catch((error) => console.warn("teacher leave session:", confErr(error)));
+      }
+      disposeJitsi();
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", handlePageHide);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", handlePageHide);
+    };
+  }, [view, roomSession?.id, disposeJitsi]);
+
+  useEffect(() => {
+    if (view !== "room" || !jitsiReady || !roomSession?.id || !conferencingService.enabled) {
+      return undefined;
+    }
+
+    const tick = () => {
+      conferencingService
+        .heartbeat(roomSession.id, {
+          audio_enabled: micOn,
+          video_enabled: cameraOn,
+        })
+        .catch((error) => console.warn("teacher heartbeat:", confErr(error)));
+    };
+
+    tick();
+    const interval = setInterval(tick, 30000);
+    return () => clearInterval(interval);
+  }, [view, jitsiReady, roomSession?.id, micOn, cameraOn]);
 
   const refreshLists = async (token: any) => {
     const refreshResponse = await axios.get(`${FHOST}/api/live-sessions/`, {
@@ -805,7 +857,7 @@ const LiveClass = ({ userInfo }: any) => {
                         `Course ${booking.course}`) +
                         " · " +
                         (booking.scheduled_start
-                          ? new Date(booking.scheduled_start).toLocaleString()
+                          ? formatEATDateTime(booking.scheduled_start)
                           : "Time TBD") +
                         " · " +
                         (booking.status || "")}
@@ -932,13 +984,13 @@ const LiveClass = ({ userInfo }: any) => {
                           <p>
                             Started:{" "}
                             {session.started_at
-                              ? new Date(session.started_at).toLocaleString()
+                              ? formatEATDateTime(session.started_at)
                               : "—"}
                           </p>
                           <p>
                             Ended:{" "}
                             {session.ended_at
-                              ? new Date(session.ended_at).toLocaleString()
+                              ? formatEATDateTime(session.ended_at)
                               : "—"}
                           </p>
                         </div>

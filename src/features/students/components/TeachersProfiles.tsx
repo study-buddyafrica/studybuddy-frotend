@@ -1,8 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { FaSearch, FaTimes, FaGraduationCap, FaBookOpen } from "react-icons/fa";
+import Link from "next/link";
+import {
+  FaSearch,
+  FaTimes,
+  FaGraduationCap,
+  FaBookOpen,
+} from "react-icons/fa";
 import { FHOST } from "@/lib/authHelpers";
 import axios from "axios";
 import { authStorage } from "@/lib/authStorage";
+import { getApiErrorMessage } from "@/utils/errorMessages";
+import { formatEATDate } from "@/utils/dateUtils";
 import { formatSubjects, normalizeSubjectList } from "@/lib/subjectUtils";
 import TeacherAvatar from "@/components/common/TeacherAvatar";
 
@@ -16,9 +24,11 @@ const TeacherProfiles = ({userInfo, darkMode}: any) => {
   const [_error, setError] = useState<any>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedSubject, setSelectedSubject] = useState("");
+  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     date: "",
     time: "",
+    duration_hours: 1,
     student_id: userInfo?.id,
   });
   const [_videos, setVideos] = useState<any[]>([]);
@@ -111,7 +121,7 @@ useEffect(() => {
                 ? teacher.profile_picture
                 : null,
             registered_on: teacher.registered_on
-              ? new Date(teacher.registered_on).toLocaleDateString()
+              ? formatEATDate(teacher.registered_on)
               : "Not Registered",
             rating: teacher.rating || 4.5,
             totalStudents: teacher.totalStudents || 0,
@@ -143,7 +153,9 @@ useEffect(() => {
     } catch (err: any) {
       console.error("Error fetching teachers:", err);
       setTeachers([]);
-      setError("Failed to fetch teachers. Please try again later.");
+      setError(
+        getApiErrorMessage(err, "Failed to fetch teachers. Please try again later."),
+      );
     } finally {
       setLoading(false);
     }
@@ -212,6 +224,32 @@ const fetchCourses = async () => {
     fetchCourses();
   }, [selectedTeacher]);
 
+  useEffect(() => {
+    if (!isScheduling) return undefined;
+    let active = true;
+    const fetchWalletBalance = async () => {
+      const token = authStorage.getAccessToken();
+      if (!token) return;
+      try {
+        const res = await axios.get(`${FHOST}/api/wallet/`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const rawBalance =
+          res.data?.available_balance ?? res.data?.balance ?? null;
+        if (active && rawBalance !== null && rawBalance !== undefined) {
+          const numeric = Number(rawBalance);
+          if (!Number.isNaN(numeric)) setWalletBalance(numeric);
+        }
+      } catch (error) {
+        console.error("Could not verify available wallet balance:", error);
+      }
+    };
+    fetchWalletBalance();
+    return () => {
+      active = false;
+    };
+  }, [isScheduling]);
+
   const handleScheduleSubmit = async (e: any) => {
     e.preventDefault();
 
@@ -232,8 +270,7 @@ try {
     `${formData.date}T${formData.time}:00`,
   ).toISOString();
 
-  // Calculate duration_hours (default to 1 hour if not specified)
-  const durationHours = 1; // You can make this configurable if needed
+  const durationHours = Number(formData.duration_hours) || 1;
 
   // Get course ID: require at least one course
   if (courses.length === 0) {
@@ -272,7 +309,12 @@ try {
       `Session booked successfully! Cost: ${Math.abs(parseFloat(cost))}. Status: ${status}. Waiting for teacher confirmation.`,
     );
     setIsScheduling(false);
-    setFormData({ date: "", time: "", student_id: userInfo?.id });
+    setFormData({
+      date: "",
+      time: "",
+      duration_hours: 1,
+      student_id: userInfo?.id,
+    });
     setSelectedTeacher(null); // Go back to teacher list
     setTimeout(() => {
       setSuccessMessage("");
@@ -282,11 +324,10 @@ try {
   }
 } catch (error: any) {
   console.error("Error booking session:", error);
-  const errorMsg =
-    error.response?.data?.message ||
-    error.response?.data?.error ||
-    error.response?.data?.detail ||
-    "Error booking session. Please try again.";
+  const errorMsg = getApiErrorMessage(
+    error,
+    "Error booking session. Please try again.",
+  );
   alert(errorMsg);
 }
   };
@@ -586,7 +627,7 @@ try {
                 />
               </div>
 
-              <div className="mb-6">
+              <div className="mb-4">
                 <label className="block font-semibold mb-2 text-gray-700">
                   Select Time:
                 </label>
@@ -598,12 +639,81 @@ try {
                 />
               </div>
 
-              <button 
-                type="submit" 
-                className="w-full px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-semibold"
-              >
-                Confirm Booking
-              </button>
+              <div className="mb-4">
+                <label className="block font-semibold mb-2 text-gray-700">
+                  Duration (Hours):
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.5"
+                  max="4"
+                  value={formData.duration_hours}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      duration_hours: parseFloat(e.target.value) || 0,
+                    })
+                  }
+                  className="w-full p-3 rounded-lg border bg-gray-50 border-gray-300 text-gray-800 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+
+              {(() => {
+                const hourlyRate = Number(selectedTeacher?.cost || 0);
+                const hours = Number(formData.duration_hours || 0);
+                const escrowTotal = hourlyRate * hours;
+                const insufficientFunds =
+                  walletBalance !== null && escrowTotal > 0 && walletBalance < escrowTotal;
+                const invalidDuration = hours <= 0;
+                return (
+                  <>
+                    <div className="mb-4 rounded-xl border border-sky-100 bg-sky-50/70 p-3 text-sm">
+                      <div className="flex justify-between text-gray-600">
+                        <span>Base Hourly Rate</span>
+                        <span className="font-medium text-gray-800">
+                          KES {hourlyRate.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / hr
+                        </span>
+                      </div>
+                      <div className="mt-1 flex justify-between text-gray-600">
+                        <span>Selected Duration</span>
+                        <span className="font-medium text-gray-800">
+                          {hours} hour(s)
+                        </span>
+                      </div>
+                      <div className="mt-2 flex justify-between border-t border-sky-200 pt-2 font-semibold text-[#015575]">
+                        <span>Calculated Escrow Total</span>
+                        <span>
+                          KES {escrowTotal.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-gray-500">
+                        Included in Escrow (30% platform / 70% tutor upon completion)
+                      </p>
+                      {insufficientFunds && (
+                        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+                          Insufficient wallet balance (KES {walletBalance.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}).{" "}
+                          <Link
+                            href="/student-dashboard"
+                            className="font-semibold text-[#015575] underline"
+                            onClick={() => setIsScheduling(false)}
+                          >
+                            Top Up Wallet
+                          </Link>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={invalidDuration || insufficientFunds}
+                      className="w-full px-6 py-3 bg-green-500 text-white rounded-lg hover:bg-green-600 transition-colors font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      Confirm Booking
+                    </button>
+                  </>
+                );
+              })()}
             </form>
           </div>
         </div>

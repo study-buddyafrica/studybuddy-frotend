@@ -1,11 +1,16 @@
 import React from 'react';
+import DashboardPageShell, { DashboardCard } from '@/components/layout/DashboardPageShell';
+import { formatEATDateTime } from '@/utils/dateUtils';
 
 const UpcomingClasses = ({ liveSessions = [] }: any) => {
   return (
-    <div className="min-h-screen bg-gray-50 font-josefin p-6">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <DashboardPageShell
+      title="Upcoming Classes"
+      subtitle="View and manage your scheduled sessions"
+    >
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Upcoming Sessions */}
-        <div className="bg-white rounded-2xl shadow-sm p-6">
+        <DashboardCard>
           <h2 className="text-2xl font-lilita text-[#015575] mb-6 pb-4 border-b border-gray-200">
             Upcoming Sessions
           </h2>
@@ -24,13 +29,7 @@ const UpcomingClasses = ({ liveSessions = [] }: any) => {
                         {session.subject?.name || 'Unnamed Session'}
                       </h3>
                       <p className="text-sm text-gray-600 mt-1">
-                        {new Date(session.scheduled_date).toLocaleDateString('en-GB', {
-                          weekday: 'long',
-                          day: 'numeric',
-                          month: 'long',
-                          hour: '2-digit',
-                          minute: '2-digit'
-                        })}
+                        {formatEATDateTime(session.scheduled_date || session.started_at || session.scheduled_start)}
                       </p>
                     </div>
                     <button
@@ -56,10 +55,10 @@ const UpcomingClasses = ({ liveSessions = [] }: any) => {
               ))}
             </ul>
           )}
-        </div>
+        </DashboardCard>
 
         {/* Class Details */}
-        <div className="bg-white rounded-2xl shadow-sm p-6">
+        <DashboardCard>
           <h2 className="text-2xl font-lilita text-[#015575] mb-6 pb-4 border-b border-gray-200">
             Session Details
           </h2>
@@ -145,9 +144,9 @@ const UpcomingClasses = ({ liveSessions = [] }: any) => {
               ))}
             </div>
           )}
-        </div>
+        </DashboardCard>
       </div>
-    </div>
+    </DashboardPageShell>
   );
 };
 

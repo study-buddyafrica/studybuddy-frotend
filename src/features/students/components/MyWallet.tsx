@@ -3,6 +3,7 @@ import axios from "axios";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { FHOST } from "@/lib/authHelpers";
 import { authStorage } from "@/lib/authStorage";
+import { formatEATDate, formatEATDateTime } from "@/utils/dateUtils";
 
 /** Payments active */
 const _PAYMENTS_ENABLED = true;
@@ -172,7 +173,7 @@ const MyWallet = ({ userInfo }: any) => {
                       {transaction.description || "Expenditure"}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {new Date(transaction.timestamp).toLocaleDateString()}
+                      {formatEATDate(transaction.timestamp)}
                     </p>
                   </div>
                   <span className="font-semibold text-red-600">
@@ -204,7 +205,7 @@ const MyWallet = ({ userInfo }: any) => {
                   className="flex justify-between py-2 text-slate-700"
                 >
                   <span>
-                    {new Date(transaction.timestamp).toLocaleString()}
+                    {formatEATDateTime(transaction.timestamp)}
                   </span>
                   <span className="font-semibold text-green-600">
                     +{formatKes(transaction.amount)}
@@ -234,7 +235,7 @@ const MyWallet = ({ userInfo }: any) => {
                 >
                   <div>
                     <span className="block">
-                      {new Date(transaction.timestamp).toLocaleString()}
+                      {formatEATDateTime(transaction.timestamp)}
                     </span>
                     <span className="text-xs text-slate-500">
                       {transaction.description || "Expenditure"}

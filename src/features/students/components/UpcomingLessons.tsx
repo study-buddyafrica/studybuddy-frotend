@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { FHOST } from '@/lib/authHelpers';
+import DashboardPageShell from '@/components/layout/DashboardPageShell';
+import { formatEATDateTime } from '@/utils/dateUtils';
 
 const UpcomingLessons = ({ userInfo }: any) => {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -20,8 +22,10 @@ const UpcomingLessons = ({ userInfo }: any) => {
   }, [userInfo?.id]);
 
   return (
-    <div className="container mx-auto p-6">
-      <h1 className="text-xl font-semibold text-center mb-6 text-gray-800">Upcoming Classes</h1>
+    <DashboardPageShell
+      title="Upcoming Classes"
+      subtitle="Your scheduled lessons and booking statuses"
+    >
       {error && <p className="text-red-500 text-center">{error}</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {bookings.length === 0 ? (
@@ -36,13 +40,13 @@ const UpcomingLessons = ({ userInfo }: any) => {
             >
               <div className="p-6">
                 <h2 className="text-xl font-semibold text-indigo-600">{booking.teacher_name}</h2>
-                <p className="text-gray-500 mt-2">{booking.session_datetime}</p>
+                <p className="text-gray-500 mt-2">{formatEATDateTime(booking.scheduled_start || booking.session_datetime)}</p>
                 <div className="flex justify-between items-center mt-4">
                   <p className="text-sm text-gray-700">Status: {booking.status}</p>
-                  <p className="text-sm text-gray-700">Cost: Ksh {booking.cost}</p>
+                  <p className="text-sm text-gray-700">Cost: KES {booking.cost}</p>
                 </div>
                 <div className="mt-4 text-sm text-gray-500">
-                  <p>Booked At: {booking.booked_at}</p>
+                  <p>Booked At: {formatEATDateTime(booking.booked_at)}</p>
                 </div>
               </div>
               <div className="px-6 py-3 bg-indigo-600 text-white rounded-b-lg flex justify-center text-center">
@@ -53,7 +57,7 @@ const UpcomingLessons = ({ userInfo }: any) => {
           ))
         )}
       </div>
-    </div>
+    </DashboardPageShell>
   );
 };
 

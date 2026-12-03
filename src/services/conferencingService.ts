@@ -133,6 +133,17 @@ export async function saveWhiteboardSnapshot(
 
 export const saveWhiteboard = saveWhiteboardSnapshot;
 
+export async function leaveSession(
+  liveSessionId: string | number,
+  payload: Record<string, unknown> = {},
+): Promise<unknown> {
+  const res = await client.post(
+    `${PREFIX}/${liveSessionId}/leave/`,
+    payload,
+  );
+  return res.data;
+}
+
 export async function completeSession(
   liveSessionId: string | number,
   payload: Record<string, unknown> = {},
@@ -149,6 +160,7 @@ export const conferencingService = {
   initialize: initializeSession,
   join: joinSession,
   heartbeat: sendHeartbeat,
+  leave: leaveSession,
   whiteboard: saveWhiteboardSnapshot,
   saveWhiteboard: saveWhiteboardSnapshot,
   complete: completeSession,
