@@ -3,7 +3,8 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FaArrowLeft, FaLock } from "react-icons/fa";
-import { FHOST } from "@/lib/authHelpers";
+import { authSessionState, validatePasswordResetInput } from "@/lib/authFlowUtils";
+import { authService } from "@/services/authService";
 import {
   AuthLayout,
   AuthPasswordInput,
@@ -31,16 +32,9 @@ function ResetPasswordContent() {
     e.preventDefault();
     if (isLoading) return;
 
-    if (!email || !code) {
-      setErrorMessage("Missing reset verification details. Please restart password reset.");
-      return;
-    }
-    if (newPassword.length < 8) {
-      setErrorMessage("Password must be at least 8 characters long.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+    const validation = validatePasswordResetInput(email, code, newPassword, confirmPassword);
+    if (!validation.valid) {
+      setErrorMessage(validation.error || "Invalid reset details.");
       return;
     }
 
@@ -49,34 +43,18 @@ function ResetPasswordContent() {
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${FHOST}/api/password/reset/confirm/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          code,
-          new_password: newPassword,
-          confirm_password: confirmPassword,
-        }),
-      });
-
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        const msg =
-          data?.detail ||
-          data?.message ||
-          data?.error ||
-          "Failed to reset password. Please try again.";
-        setErrorMessage(String(msg));
+      const res = await authService.confirmPasswordReset(
+        email,
+        code,
+        newPassword,
+        confirmPassword,
+      );
+      if (!res.ok) {
+        setErrorMessage(res.error || "Failed to reset password. Please try again.");
         return;
       }
 
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("sb_nav_state");
-      }
+      authSessionState.clearNavState();
       setSuccessMessage("Password reset successful! Redirecting to login...");
       setTimeout(() => {
         router.push("/login");

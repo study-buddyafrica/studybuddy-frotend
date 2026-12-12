@@ -1,15 +1,9 @@
 'use client';
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FaEnvelope, FaLock } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { jwtDecode } from "jwt-decode";
-import { verifyFirebaseLogin, FHOST } from "@/lib/authHelpers";
-import { firebaseAuth } from "@/firebaseConfig";
-import { authStorage } from "@/lib/authStorage";
-import { getPostAuthRedirect, StoredUser } from "@/utils/onboardingRoutes";
+import { useLoginFlow } from "@/features/auth/hooks/useAuthFlows";
 import {
   AuthLayout,
   AuthInput,
@@ -18,190 +12,23 @@ import {
   authLinkClass,
 } from "@/components/auth";
 
-interface DecodedToken {
-  is_superuser?: boolean | string | number;
-  role?: string;
-  [key: string]: any;
-}
-
-const getUserFromToken = (accessToken: string): StoredUser | null => {
-  try {
-    const decoded = jwtDecode<DecodedToken>(accessToken);
-    const rawIsSuperUser = decoded?.is_superuser;
-    const isSuperUser =
-      rawIsSuperUser === true ||
-      rawIsSuperUser === "true" ||
-      rawIsSuperUser === 1 ||
-      String(rawIsSuperUser).toLowerCase() === "true";
-
-    return {
-      ...decoded,
-      is_superuser: isSuperUser,
-      role: decoded?.role || undefined,
-    };
-  } catch (err) {
-    console.error("JWT decode failed:", err);
-    return null;
-  }
-};
-
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [isEmailLoading, setIsEmailLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const router = useRouter();
-
-  const redirectByRole = (userInfo: StoredUser) => {
-    const safeUserInfo = { ...userInfo };
-    delete safeUserInfo.access;
-    delete safeUserInfo.refresh;
-    delete safeUserInfo.access_token;
-    delete safeUserInfo.refresh_token;
-    if (typeof window !== "undefined") {
-      localStorage.setItem("userInfo", JSON.stringify(safeUserInfo));
-    }
-
-    const path = getPostAuthRedirect(userInfo);
-    if (path === "/login") {
-      setErrorMessage("Unexpected role: " + (userInfo.role || "unknown"));
-      return;
-    }
-    router.push(path);
-  };
+  const {
+    errorMessage,
+    setErrorMessage,
+    isEmailLoading,
+    isGoogleLoading,
+    isLoading,
+    submitPasswordLogin,
+    submitGoogleLogin,
+  } = useLoginFlow();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!email || !password) {
-      setErrorMessage("Email and password are required!");
-      return;
-    }
-
-    setIsEmailLoading(true);
-    setErrorMessage("");
-
-    try {
-      const tokenResp = await fetch(`${FHOST}/api/login/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      let tokenData: any = null;
-      try {
-        tokenData = await tokenResp.json();
-      } catch (_) {
-        // Ignore non-JSON body
-      }
-
-      if (!tokenResp.ok) {
-        const errorMsg =
-          tokenData?.detail ||
-          tokenData?.message ||
-          tokenData?.error ||
-          tokenData?.errors?.[0]?.detail ||
-          "Login failed. Please try again.";
-        setErrorMessage(errorMsg);
-        return;
-      }
-
-      const accessToken = tokenData?.access;
-      const refreshToken = tokenData?.refresh;
-
-      if (!accessToken) {
-        setErrorMessage("Login failed: no token received.");
-        return;
-      }
-
-      authStorage.setTokens(accessToken, refreshToken);
-
-      const userInfo = getUserFromToken(accessToken);
-
-      if (!userInfo) {
-        setErrorMessage("Login failed: could not read token.");
-        return;
-      }
-
-      redirectByRole(userInfo);
-    } catch (error) {
-      console.error("Login error:", error);
-      setErrorMessage(
-        "Login failed. Please check your connection and try again.",
-      );
-    } finally {
-      setIsEmailLoading(false);
-    }
+    await submitPasswordLogin(email, password);
   };
-
-  const handleLoginGoogle = async () => {
-    const provider = new GoogleAuthProvider();
-    setIsGoogleLoading(true);
-    setErrorMessage("");
-
-    try {
-      if (!firebaseAuth) {
-        setErrorMessage("Authentication service is not configured.");
-        return;
-      }
-      const { user } = await signInWithPopup(firebaseAuth, provider);
-      const idToken = await user.getIdToken();
-      const fbResult = await verifyFirebaseLogin(idToken);
-
-      if (fbResult.error) {
-        setErrorMessage(fbResult.error);
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("userInfo");
-        }
-        return;
-      }
-
-      if (fbResult.needs_role) {
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(
-            "pendingGoogleAuth",
-            JSON.stringify({
-              idToken,
-              email: fbResult.email || user.email,
-              first_name: fbResult.first_name || "",
-              last_name: fbResult.last_name || "",
-            }),
-          );
-        }
-        router.push("/role-selection");
-        return;
-      }
-
-      const accessToken = typeof fbResult.access === "string" ? fbResult.access : null;
-      const refreshToken = typeof fbResult.refresh === "string" ? fbResult.refresh : null;
-      if (!accessToken) {
-        setErrorMessage("Google login failed: no access token received.");
-        return;
-      }
-
-      authStorage.setTokens(accessToken, refreshToken);
-      const userInfoFromToken = getUserFromToken(accessToken);
-      const mergedUserInfo: StoredUser = {
-        ...(userInfoFromToken || {}),
-        ...(fbResult.user || {}),
-        email: fbResult.user?.email || user.email || undefined,
-      };
-      redirectByRole(mergedUserInfo);
-    } catch (error: any) {
-      console.error("Google login error:", error);
-      setErrorMessage(
-        error?.message || "Google login failed. Please try again.",
-      );
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
-  const isLoading = isEmailLoading || isGoogleLoading;
 
   return (
     <AuthLayout
@@ -221,7 +48,7 @@ export default function LoginPage() {
         {/* Google OAuth Button */}
         <button
           type="button"
-          onClick={handleLoginGoogle}
+          onClick={submitGoogleLogin}
           disabled={isLoading}
           className="w-full flex items-center justify-center gap-3 py-3 px-4 border border-gray-300 rounded-xl font-josefin text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
         >

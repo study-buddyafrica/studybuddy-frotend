@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   FaEnvelope,
   FaLock,
@@ -11,11 +11,8 @@ import {
   FaUserFriends,
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { FHOST, verifyFirebaseLogin } from "@/lib/authHelpers";
-import { authStorage } from "@/lib/authStorage";
-import { getPostAuthRedirect } from "@/utils/onboardingRoutes";
-import { firebaseAuth } from "@/firebaseConfig";
+import { authSessionState } from "@/lib/authFlowUtils";
+import { useSignupFlow } from "@/features/auth/hooks/useAuthFlows";
 import {
   AuthLayout,
   AuthInput,
@@ -25,22 +22,16 @@ import {
 } from "@/components/auth";
 
 function SignUpContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [prefill, setPrefill] = useState<{ email?: string; name?: string }>({});
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = sessionStorage.getItem("pendingRegistration");
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          setPrefill({ email: parsed.email, name: parsed.prefillName });
-        }
-      } catch {
-        // Ignore
-      }
+    const stored = authSessionState.getPendingRegistration() as
+      | { email?: string; prefillName?: string }
+      | null;
+    if (stored) {
+      setPrefill({ email: stored.email, name: stored.prefillName });
     }
   }, []);
 
@@ -77,10 +68,16 @@ function SignUpContent() {
     }
   }, [prefill, initialFirstName, initialLastName, initialUsername]);
 
-  const [errorMessage, setErrorMessage] = useState("");
-  const [informationalMessage, setInformationalMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const {
+    loading,
+    isGoogleLoading,
+    errorMessage,
+    setErrorMessage,
+    informationalMessage,
+    setInformationalMessage,
+    submitEmailSignup,
+    submitGoogleSignup,
+  } = useSignupFlow();
   const [passwordStrength, setPasswordStrength] = useState("");
   const [passwordRequirements, setPasswordRequirements] = useState({
     length: false,
@@ -133,170 +130,19 @@ function SignUpContent() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-
-    setErrorMessage("");
-    setInformationalMessage("");
-
-    const firstNameTrimmed = formData.first_name.trim();
-    const lastNameTrimmed = formData.last_name.trim();
-    const emailTrimmed = formData.email.trim();
-
-    if (!firstNameTrimmed || !lastNameTrimmed) {
-      setErrorMessage("Please provide both your first and last name.");
-      return;
-    }
-
-    if (!emailTrimmed) {
-      setErrorMessage("Please provide a valid email address.");
-      return;
-    }
-
-    if (!formData.password) {
-      setErrorMessage("Please provide a password.");
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage("Passwords do not match.");
-      return;
-    }
-
-    if (passwordStrength !== "strong") {
-      setErrorMessage(
-        "Please choose a stronger password that meets all 5 security criteria.",
-      );
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const safeRole =
-        formData.role === "teacher" || formData.role === "parent"
-          ? formData.role
-          : "student";
-      const payload = {
-        email: emailTrimmed,
-        password: formData.password,
-        username: formData.username.trim() || undefined,
-        first_name: firstNameTrimmed,
-        last_name: lastNameTrimmed,
-        role: safeRole,
-      };
-
-      const response = await fetch(`${FHOST}/api/verify-email/request/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ email: emailTrimmed }),
-      });
-
-      let data: any = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Ignore non-json response
-      }
-
-      if (!response.ok) {
-        let msg = "Failed to send verification code. Please check your details and try again.";
-        if (data) {
-          if (typeof data.detail === "string") {
-            msg = data.detail;
-          } else if (typeof data.message === "string") {
-            msg = data.message;
-          } else if (typeof data === "object") {
-            const fieldErrors = Object.entries(data)
-              .map(([field, errs]) => {
-                const errList = Array.isArray(errs) ? errs.join(", ") : String(errs);
-                return `${field}: ${errList}`;
-              })
-              .join(" | ");
-            if (fieldErrors) msg = fieldErrors;
-          }
-        }
-        setErrorMessage(msg);
-        return;
-      }
-
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem("pendingRegistration", JSON.stringify(payload));
-        sessionStorage.setItem(
-          "sb_nav_state",
-          JSON.stringify({
-            email: emailTrimmed,
-            role: safeRole,
-          }),
-        );
-      }
-
-      setInformationalMessage(
-        "Verification code sent! Redirecting to email verification...",
-      );
-      setTimeout(() => {
-        router.push(`/verify-code?email=${encodeURIComponent(emailTrimmed)}&role=${safeRole}`);
-      }, 1000);
-    } catch (err: any) {
-      console.error("Signup error:", err);
-      setErrorMessage(err?.message || "An unexpected network error occurred.");
-    } finally {
-      setLoading(false);
-    }
+    await submitEmailSignup({
+      email: formData.email,
+      password: formData.password,
+      confirmPassword: formData.confirmPassword,
+      firstName: formData.first_name,
+      lastName: formData.last_name,
+      username: formData.username,
+      role: formData.role,
+      passwordStrength,
+    });
   };
 
-  const handleGoogleSignup = async () => {
-    const provider = new GoogleAuthProvider();
-    setIsGoogleLoading(true);
-    setErrorMessage("");
-
-    try {
-      if (!firebaseAuth) {
-        setErrorMessage("Authentication service is not configured.");
-        return;
-      }
-      const { user } = await signInWithPopup(firebaseAuth, provider);
-      const idToken = await user.getIdToken();
-      const fbResult = await verifyFirebaseLogin(idToken);
-
-      if (fbResult.error) {
-        setErrorMessage(fbResult.error);
-        return;
-      }
-
-      if (fbResult.access) {
-        authStorage.setTokens(fbResult.access, fbResult.refresh || null);
-        if (fbResult.user) {
-          authStorage.setUserInfo(fbResult.user);
-        }
-        setInformationalMessage("Account found! Signing you in...");
-        router.push(getPostAuthRedirect(fbResult.user || { role: fbResult.role }));
-        return;
-      }
-
-      if (fbResult.needs_role) {
-        if (typeof window !== "undefined") {
-          sessionStorage.setItem(
-            "pendingGoogleAuth",
-            JSON.stringify({
-              idToken,
-              email: fbResult.email || user.email,
-              first_name: fbResult.first_name || "",
-              last_name: fbResult.last_name || "",
-            }),
-          );
-        }
-        router.push("/role-selection");
-        return;
-      }
-    } catch (error: any) {
-      console.error("Google signup error:", error);
-      setErrorMessage(error?.message || "Google authentication failed.");
-    } finally {
-      setIsGoogleLoading(false)
-    }
-  };
+  const handleGoogleSignup = submitGoogleSignup;
 
   return (
     <AuthLayout

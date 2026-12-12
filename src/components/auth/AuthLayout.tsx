@@ -9,7 +9,6 @@ import {
   FaGraduationCap,
   FaEnvelope,
   FaRocket,
-  FaStar,
   FaArrowLeft,
 } from "react-icons/fa";
 
@@ -112,22 +111,50 @@ const AuthLayout = ({
 
         {/* Header / Brand */}
         <div className="relative z-10">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-3 transition-opacity hover:opacity-90"
-            aria-label="StudyBuddy Africa Home"
-          >
-            <div className="rounded-2xl border border-white/20 bg-white/10 p-2.5 backdrop-blur-md shadow-lg">
-              <Image
-                src="/images/logo.png"
-                alt="StudyBuddy Africa Logo"
-                width={140}
-                height={40}
-                className="h-10 w-auto object-contain"
-                priority
-              />
+          {isSimpleHero ? (
+            <div className="flex items-center justify-between gap-4">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 font-josefin text-xs font-medium text-white backdrop-blur-sm transition hover:bg-white/20"
+              >
+                <FaArrowLeft className="text-[11px]" />
+                Back To Home
+              </Link>
+              <Link
+                href="/"
+                className="inline-flex items-center transition-opacity hover:opacity-90"
+                aria-label="StudyBuddy Africa Home"
+              >
+                <div className="rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 backdrop-blur-md shadow-lg">
+                  <Image
+                    src="/images/logo.png"
+                    alt="StudyBuddy Africa Logo"
+                    width={132}
+                    height={38}
+                    className="h-9 w-auto object-contain"
+                    priority
+                  />
+                </div>
+              </Link>
             </div>
-          </Link>
+          ) : (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-3 transition-opacity hover:opacity-90"
+              aria-label="StudyBuddy Africa Home"
+            >
+              <div className="rounded-2xl border border-white/20 bg-white/10 p-2.5 backdrop-blur-md shadow-lg">
+                <Image
+                  src="/images/logo.png"
+                  alt="StudyBuddy Africa Logo"
+                  width={140}
+                  height={40}
+                  className="h-10 w-auto object-contain"
+                  priority
+                />
+              </div>
+            </Link>
+          )}
         </div>
 
         {/* Dynamic Left Content: Stepper or Social Proof Hero */}
@@ -209,6 +236,20 @@ const AuthLayout = ({
                 })}
               </ol>
             </div>
+          ) : isLoginMode ? (
+            <div className="space-y-6">
+              <div>
+                <span className="inline-block rounded-full bg-[#01B0F1]/25 px-3.5 py-1 font-josefin text-xs font-semibold tracking-wider text-sky-200 uppercase ring-1 ring-sky-300/30">
+                  Access Your Learning Hub
+                </span>
+                <h2 className="mt-4 font-lilita text-3xl lg:text-4xl leading-tight text-white drop-shadow-sm">
+                  Welcome <span className="text-sky-300">Back!</span>
+                </h2>
+                <p className="mt-3 font-josefin text-base text-slate-200/90 leading-relaxed">
+                  Pick up right where you left off. Your courses, study groups, and verified tutors are waiting.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="space-y-8">
               <div>
@@ -216,41 +257,27 @@ const AuthLayout = ({
                   Africa&apos;s #1 Collaborative Study Hub
                 </span>
                 <h2 className="mt-4 font-lilita text-3xl lg:text-4xl leading-tight text-white drop-shadow-sm">
-                  {isLoginMode
-                    ? "Welcome back to your Study Space"
-                    : "Supercharge your grades with real-time peer tutoring"}
+                  Start Your Journey to Better Grades
                 </h2>
                 <p className="mt-3 font-josefin text-base text-slate-200/90 leading-relaxed">
-                  Connect with verified subject experts, CBC & Cambridge tutors, and thousands of ambitious learners across Africa.
+                  Join students, parents, and verified tutors across Kenya &amp; East Africa.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md shadow-xl">
-                <div className="flex items-center gap-1 text-amber-300 text-sm mb-2.5">
-                  {[...Array(5)].map((_, i) => (
-                    <FaStar key={i} />
-                  ))}
-                  <span className="ml-2 font-josefin text-xs font-semibold text-white/90">
-                    4.9 / 5.0 (2,400+ reviews)
-                  </span>
-                </div>
-                <p className="font-josefin text-sm italic text-slate-100/95 leading-relaxed">
-                  &ldquo;StudyBuddy transformed how my daughter prepares for her junior secondary exams. Her confidence in Math shot up within 3 weeks.&rdquo;
-                </p>
-                <div className="mt-3 flex items-center gap-3 pt-3 border-t border-white/10">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-[#01B0F1] to-emerald-400 font-lilita text-sm text-slate-900 flex items-center justify-center font-bold shadow-md">
-                    WN
-                  </div>
-                  <div>
-                    <h4 className="font-josefin text-xs font-bold text-white">
-                      Wanjiku N.
-                    </h4>
-                    <p className="font-josefin text-[11px] text-sky-200/80">
-                      Parent • Nairobi, Kenya
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <ul className="space-y-3">
+                {[
+                  "100% Verified Tutors",
+                  "Interactive Whiteboard & Video",
+                  "KCSE, CBC & IGCSE Aligned",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-3 font-josefin text-sm text-slate-100">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#01B0F1]/25 text-sky-200 ring-1 ring-sky-300/30">
+                      <FaCheck className="h-3 w-3" />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>

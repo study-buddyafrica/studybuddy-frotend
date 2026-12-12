@@ -1,11 +1,11 @@
 'use client';
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { FaRedoAlt } from "react-icons/fa";
-import { FHOST } from "@/lib/authHelpers";
-import { authStorage } from "@/lib/authStorage";
-import { normalizeRole, getOnboardingPath } from "@/utils/onboardingRoutes";
+import { authSessionState, isValidOtpCode } from "@/lib/authFlowUtils";
+import { useVerifyCodeFlow } from "@/features/auth/hooks/useAuthFlows";
+import { normalizeRole } from "@/utils/onboardingRoutes";
 import {
   AuthLayout,
   AuthAlert,
@@ -14,35 +14,35 @@ import {
 } from "@/components/auth";
 
 function VerifyCodeContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("student");
   const [isResetType, setIsResetType] = useState(false);
   const [otpCode, setOtpCode] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
+  const {
+    isLoading,
+    errorMessage,
+    setErrorMessage,
+    successMessage,
+    setSuccessMessage,
+    submitOtp,
+    resendOtp,
+  } = useVerifyCodeFlow();
 
   useEffect(() => {
     let initialEmail = searchParams.get("email") || "";
     let initialRole = searchParams.get("role") || "";
     const initialType = searchParams.get("type") || "";
 
-    if (typeof window !== "undefined") {
-      try {
-        const navStateRaw = sessionStorage.getItem("sb_nav_state");
-        if (navStateRaw) {
-          const navState = JSON.parse(navStateRaw);
-          if (!initialEmail && navState.email) initialEmail = navState.email;
-          if (!initialRole && navState.role) initialRole = navState.role;
-          if (navState.isPasswordReset) setIsResetType(true);
-        }
-      } catch {
-        // Ignore
-      }
+    const navState = authSessionState.getNavState() as
+      | { email?: string; role?: string; isPasswordReset?: boolean }
+      | null;
+    if (navState) {
+      if (!initialEmail && navState.email) initialEmail = navState.email;
+      if (!initialRole && navState.role) initialRole = navState.role;
+      if (navState.isPasswordReset) setIsResetType(true);
     }
 
     if (initialType === "reset") {
@@ -64,128 +64,12 @@ function VerifyCodeContent() {
     if (e) e.preventDefault();
     if (isLoading) return;
 
-    if (otpCode.length !== 6) {
+    if (!isValidOtpCode(otpCode)) {
       setErrorMessage("Please enter the complete 6-digit verification code.");
       return;
     }
 
-    setIsLoading(true);
-    setErrorMessage("");
-    setSuccessMessage("");
-
-    try {
-      const endpoint = isResetType
-        ? `${FHOST}/api/password/reset/verify/`
-        : `${FHOST}/api/verify-email/confirm/`;
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          code: otpCode,
-        }),
-      });
-
-      let data: any = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Ignore
-      }
-
-      if (!response.ok) {
-        const errorMsg =
-          data?.detail ||
-          data?.message ||
-          data?.error ||
-          "Verification failed. Please check the code and try again.";
-        setErrorMessage(errorMsg);
-        return;
-      }
-
-      if (isResetType) {
-        setSuccessMessage("Code verified! Redirecting to set your new password...");
-        setTimeout(() => {
-          router.push(`/reset-password?email=${encodeURIComponent(email)}&code=${otpCode}`);
-        }, 1000);
-        return;
-      }
-
-      const pendingRaw =
-        typeof window !== "undefined"
-          ? sessionStorage.getItem("pendingRegistration")
-          : null;
-      const pendingReg = pendingRaw ? JSON.parse(pendingRaw) : null;
-
-      if (pendingReg?.password) {
-        const regResp = await fetch(`${FHOST}/api/users/register/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            email: pendingReg.email || email,
-            password: pendingReg.password,
-            confirm_password: pendingReg.password,
-            first_name: pendingReg.first_name,
-            last_name: pendingReg.last_name,
-            username: pendingReg.username,
-            role: normalizeRole(pendingReg.role || role),
-          }),
-        });
-        const regData = await regResp.json().catch(() => null);
-        if (!regResp.ok) {
-          const regErr =
-            regData?.detail ||
-            regData?.message ||
-            regData?.email?.[0] ||
-            "Account registration failed after verification.";
-          setErrorMessage(String(regErr));
-          return;
-        }
-
-        const loginResp = await fetch(`${FHOST}/api/login/`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-          },
-          body: JSON.stringify({
-            email: pendingReg.email || email,
-            password: pendingReg.password,
-          }),
-        });
-        const loginData = await loginResp.json().catch(() => null);
-        if (loginResp.ok && loginData?.access) {
-          authStorage.setTokens(loginData.access, loginData.refresh || null);
-          if (loginData.user) {
-            authStorage.setUserInfo(loginData.user);
-          }
-        }
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("pendingRegistration");
-          sessionStorage.removeItem("sb_nav_state");
-        }
-      } else if (data?.access) {
-        authStorage.setTokens(data.access, data.refresh);
-      }
-
-      setSuccessMessage("Email verified! Continuing to onboarding...");
-      const targetPath = getOnboardingPath(normalizeRole(pendingReg?.role || role), 2);
-      setTimeout(() => {
-        router.push(targetPath);
-      }, 1000);
-    } catch (err: any) {
-      console.error("OTP verify error:", err);
-      setErrorMessage(err?.message || "An unexpected error occurred.");
-    } finally {
-      setIsLoading(false);
-    }
+    await submitOtp({ otpCode, email, role, isResetType });
   };
 
   const handleResend = async () => {
@@ -196,41 +80,9 @@ function VerifyCodeContent() {
       return;
     }
 
-    setErrorMessage("");
-    setIsLoading(true);
-
-    try {
-      const resendEndpoint = isResetType
-        ? `${FHOST}/api/forgot-password/`
-        : `${FHOST}/api/verify-email/request/`;
-      const response = await fetch(resendEndpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      let data: any = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Ignore
-      }
-
-      if (!response.ok) {
-        const msg = data?.detail || data?.message || "Failed to resend code.";
-        setErrorMessage(msg);
-        return;
-      }
-
-      setSuccessMessage("A new verification code has been sent to your email.");
+    const ok = await resendOtp(email, isResetType);
+    if (ok) {
       setResendCooldown(60);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to resend code.");
-    } finally {
-      setIsLoading(false);
     }
   };
 

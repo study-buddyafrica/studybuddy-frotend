@@ -2,10 +2,10 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GraduationCap, School, Users } from 'lucide-react';
-import { verifyFirebaseLogin } from '@/lib/authHelpers';
+import { authSessionState } from '@/lib/authFlowUtils';
 import { authStorage } from '@/lib/authStorage';
 import { authService } from '@/services/authService';
-import { getDashboardPath, isOnboardingComplete, readStoredUser } from '@/utils/onboardingRoutes';
+import { getDashboardPath, getOnboardingPath, isOnboardingComplete, readStoredUser } from '@/utils/onboardingRoutes';
 
 export default function RoleSelection() {
   const router = useRouter();
@@ -26,9 +26,8 @@ export default function RoleSelection() {
 
       const isAuthenticated = authStorage.isAuthenticated();
       const hasPendingRegistration =
-        typeof window !== 'undefined' &&
-        (Boolean(sessionStorage.getItem('pendingRegistration')) ||
-          Boolean(sessionStorage.getItem('pendingGoogleAuth')));
+        Boolean(authSessionState.getPendingRegistration()) ||
+        Boolean(authSessionState.getPendingGoogleAuth());
 
       if (!isAuthenticated && !hasPendingRegistration) {
         router.replace('/signup');
@@ -71,23 +70,21 @@ export default function RoleSelection() {
     setSubmitError('');
     if (typeof window !== 'undefined') {
       localStorage.setItem('selectedRole', role);
-      const pendingGoogleRaw = sessionStorage.getItem('pendingGoogleAuth');
-      if (pendingGoogleRaw) {
+      const pendingGoogle = authSessionState.getPendingGoogleAuth();
+      if (pendingGoogle?.idToken) {
         try {
           setSubmittingRole(role);
-          const pendingGoogle = JSON.parse(pendingGoogleRaw);
-          const fbResult = await verifyFirebaseLogin(pendingGoogle.idToken, role);
-          if (fbResult.error || !fbResult.access) {
-            setSubmitError(fbResult.error || 'Failed to complete Google role selection.');
+          const result = await authService.completeGoogleRoleSelection(
+            pendingGoogle.idToken,
+            role,
+          );
+          if (!result.ok) {
+            setSubmitError(result.error || 'Failed to complete Google role selection.');
             setSubmittingRole(null);
             return;
           }
-          authStorage.setTokens(fbResult.access, fbResult.refresh || null);
-          if (fbResult.user) {
-            authStorage.setUserInfo(fbResult.user);
-          }
-          sessionStorage.removeItem('pendingGoogleAuth');
-          router.push(`/onboarding/${role}?step=2`);
+          authSessionState.clearPendingGoogleAuth();
+          router.push(getOnboardingPath(role, 2));
           return;
         } catch {
           setSubmitError('Failed to complete Google role selection.');
@@ -97,7 +94,7 @@ export default function RoleSelection() {
       }
     }
 
-    router.push(`/onboarding/${role}?step=2`);
+    router.push(getOnboardingPath(role, 2));
   };
 
   if (isCheckingAuth) {

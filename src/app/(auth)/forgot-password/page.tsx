@@ -3,7 +3,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FaEnvelope, FaArrowLeft } from "react-icons/fa";
-import { FHOST } from "@/lib/authHelpers";
+import { authSessionState } from "@/lib/authFlowUtils";
+import { authService } from "@/services/authService";
 import {
   AuthLayout,
   AuthInput,
@@ -33,41 +34,19 @@ export default function ForgotPasswordPage() {
     setSuccessMessage("");
 
     try {
-      const response = await fetch(`${FHOST}/api/forgot-password/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({ email: emailTrimmed }),
-      });
-
-      let data: any = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Ignore
-      }
-
-      if (!response.ok) {
-        const errorMsg =
-          data?.detail ||
-          data?.message ||
-          data?.error ||
-          "Failed to process password reset request. Please try again.";
-        setErrorMessage(errorMsg);
+      const res = await authService.requestPasswordReset(emailTrimmed);
+      if (!res.ok) {
+        setErrorMessage(
+          res.error || "Failed to process password reset request. Please try again.",
+        );
         return;
       }
 
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem(
-          "sb_nav_state",
-          JSON.stringify({
-            email: emailTrimmed,
-            isPasswordReset: true,
-          }),
-        );
-      }
+      authSessionState.setNavState({
+        email: emailTrimmed,
+        type: "reset",
+        isPasswordReset: true,
+      });
 
       setSuccessMessage(
         "A 6-digit verification code has been sent to your email.",
