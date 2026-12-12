@@ -147,10 +147,25 @@ function SignUpContent() {
   return (
     <AuthLayout
       mode="signup"
-      title="Create Your Account"
-      subtitle="Join thousands of African students, teachers, and parents learning and growing with StudyBuddy."
+      topRightAction={
+        <p className="font-josefin text-sm text-[#40484D]">
+          Already have an account?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Log in
+          </Link>
+        </p>
+      }
     >
-      <div className="space-y-6">
+      <div className="bg-white border border-[#c0c7ce]/50 rounded-xl shadow-[0px_10px_15px_-3px_rgba(0,61,85,0.05),0px_4px_6px_-4px_rgba(0,61,85,0.05)] p-6 sm:p-8 space-y-6">
+        <div className="space-y-1.5">
+          <h1 className="font-lilita text-2xl sm:text-3xl text-[#001E2D] tracking-tight">
+            Create Your Account
+          </h1>
+          <p className="font-josefin text-sm text-[#40484D] leading-relaxed">
+            Join thousands of African students, teachers, and parents learning and growing with StudyBuddy.
+          </p>
+        </div>
+
         {errorMessage && (
           <AuthAlert
             message={errorMessage}
@@ -182,7 +197,7 @@ function SignUpContent() {
         {/* Divider */}
         <div className="relative flex items-center justify-center">
           <div className="border-t border-gray-200 w-full" />
-          <span className="bg-slate-50 px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
+          <span className="bg-white px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
             or fill out details
           </span>
         </div>

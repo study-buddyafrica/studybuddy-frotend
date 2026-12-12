@@ -1,7 +1,6 @@
 import React, { useState, useRef } from "react";
 import {
   FaCheckCircle,
-  FaArrowLeft,
   FaArrowRight,
   FaShieldAlt,
   FaUserTie,
@@ -12,6 +11,7 @@ import {
   FaLock,
   FaCheck,
   FaCamera,
+  FaClock,
 } from "react-icons/fa";
 import { AuthAlert } from "@/components/auth";
 import { onboardingService, onboardingPayloads, getErrorMessage } from "@/services/onboardingService";
@@ -19,61 +19,80 @@ import { onboardingService, onboardingPayloads, getErrorMessage } from "@/servic
 export interface Step2TeacherProfileProps {
   registrationData?: any;
   onNext?: ((data?: any) => void) | null;
-  onBack?: (() => void) | null;
 }
 
 /**
- * Step 2 - TEACHER Professional Identity & KYC
- * - Clean initial state (no hardcoded credentials)
- * - Professional Educator Headshot upload
- * - Legal Identity & Government ID with dual-side document uploader
- * - Professional Teaching Accreditation (TSC Number) & Experience
- * - Statutory compliance disclosure (Kenya Data Protection Act 2019)
- * - Sticky bottom navigation matching prior onboarding button styling
+ * Step 2 — Teacher Professional Identity & Legal KYC (Figma 39:673).
+ * No Back to Step 1 control; enforces KYC evidence without implying submission equals approval.
  */
 const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   registrationData = null,
   onNext = null,
-  onBack = null,
 }) => {
-  // Headshot state (starts empty)
-  const [headshotPreview, setHeadshotPreview] = useState<any>(null);
-  const headshotInputRef = useRef<any>(null);
+  const savedData = (() => {
+    try {
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherKycData") : null;
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })();
 
-  // Legal Identity Form State (starts empty / from registrationData)
-  const defaultFullName = registrationData?.first_name
-    ? `${registrationData.first_name} ${registrationData.last_name || ""}`.trim()
-    : "";
+  const [headshotPreview, setHeadshotPreview] = useState<any>(savedData?.headshot || null);
+  const headshotInputRef = useRef<HTMLInputElement | null>(null);
+
+  const defaultFullName =
+    savedData?.fullName ||
+    (registrationData?.first_name
+      ? `${registrationData.first_name} ${registrationData.last_name || ""}`.trim()
+      : "");
   const [fullName, setFullName] = useState(defaultFullName);
-  const [idType, setIdType] = useState("Kenyan National ID");
+  const [idType, setIdType] = useState(savedData?.idType || "Kenyan National ID");
   const [idNumber, setIdNumber] = useState(
-    registrationData?.id_number || registrationData?.national_identity_number || "",
+    savedData?.idNumber ||
+      registrationData?.id_number ||
+      registrationData?.national_identity_number ||
+      "",
   );
 
-  // Government ID & Teaching License Uploads State
-  const [frontIdDoc, setFrontIdDoc] = useState<any>(null);
-  const [backIdDoc, setBackIdDoc] = useState<any>(null);
-  const [licenseCertDoc, setLicenseCertDoc] = useState<any>(null);
-  const frontInputRef = useRef<any>(null);
-  const backInputRef = useRef<any>(null);
-  const licenseInputRef = useRef<any>(null);
+  const existingIdUrl: string | null = savedData?.national_identity_card_url || null;
+  const existingLicenseUrl: string | null = savedData?.teacher_license_certificate_url || null;
 
-  // Accreditation & Teaching Experience (starts empty / from registrationData)
+  const [frontIdDoc, setFrontIdDoc] = useState<any>(
+    savedData?.frontDocName || existingIdUrl
+      ? { name: savedData?.frontDocName || "Uploaded National ID", uploaded: true, file: null }
+      : null,
+  );
+  const [backIdDoc, setBackIdDoc] = useState<any>(
+    savedData?.backDocName
+      ? { name: savedData.backDocName, uploaded: true, file: null }
+      : null,
+  );
+  const [licenseCertDoc, setLicenseCertDoc] = useState<any>(
+    savedData?.licenseCertName || existingLicenseUrl
+      ? { name: savedData?.licenseCertName || "Uploaded TSC / Teaching Credential", uploaded: true, file: null }
+      : null,
+  );
+
+  const frontInputRef = useRef<HTMLInputElement | null>(null);
+  const backInputRef = useRef<HTMLInputElement | null>(null);
+  const licenseInputRef = useRef<HTMLInputElement | null>(null);
+
   const [tscNumber, setTscNumber] = useState(
-    registrationData?.tsc_number || "",
+    savedData?.tscNumber || registrationData?.tsc_number || "",
   );
-  const [experienceYears, setExperienceYears] = useState("1–3 yrs");
+  const [experienceYears, setExperienceYears] = useState(
+    savedData?.experienceYears || "1–3 yrs",
+  );
   const [institution, setInstitution] = useState(
-    registrationData?.school || "",
+    savedData?.institution || registrationData?.school || "",
   );
 
-  // UI status
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Handle headshot file change
-  const handleHeadshotChange = (e: any) => {
+  const handleHeadshotChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
@@ -89,25 +108,23 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
     }
   };
 
-  // Handle document file change
-  const handleDocChange = (side: any, e: any) => {
+  const handleDocChange = (side: "front" | "back" | "license", e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (side === "front") {
         setFrontIdDoc({ name: file.name, uploaded: true, file });
-        setSuccessMessage(`Front of ID (${file.name}) uploaded.`);
+        setSuccessMessage(`Front of ID (${file.name}) attached.`);
       } else if (side === "license") {
         setLicenseCertDoc({ name: file.name, uploaded: true, file });
-        setSuccessMessage(`TSC / Teaching Credential (${file.name}) uploaded.`);
+        setSuccessMessage(`TSC / Teaching Credential (${file.name}) attached.`);
       } else {
         setBackIdDoc({ name: file.name, uploaded: true, file });
-        setSuccessMessage(`Back of ID (${file.name}) uploaded.`);
+        setSuccessMessage(`Back of ID (${file.name}) attached.`);
       }
     }
   };
 
-  // Submit / Proceed Action
-  const handleProceed = async (e: any) => {
+  const handleProceed = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -121,6 +138,14 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
     }
     if (!tscNumber.trim()) {
       setErrorMessage("Please provide your TSC Registration Number.");
+      return;
+    }
+    if (!frontIdDoc?.uploaded && !backIdDoc?.uploaded && !existingIdUrl) {
+      setErrorMessage("Please upload your Government ID / Passport scan (KYC).");
+      return;
+    }
+    if (!licenseCertDoc?.uploaded && !existingLicenseUrl) {
+      setErrorMessage("Please upload your TSC Certificate or Teaching License document.");
       return;
     }
 
@@ -141,7 +166,6 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
     setErrorMessage("");
 
     try {
-      // Stage teacher KYC profile in sessionStorage
       const kycData = {
         fullName: fullName.trim(),
         idType,
@@ -153,6 +177,8 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
         frontDocName: frontIdDoc?.name || null,
         backDocName: backIdDoc?.name || null,
         licenseCertName: licenseCertDoc?.name || null,
+        national_identity_card_url: existingIdUrl,
+        teacher_license_certificate_url: existingLicenseUrl,
       };
       sessionStorage.setItem("teacherKycData", JSON.stringify(kycData));
 
@@ -185,7 +211,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
       if (typeof onNext === "function") {
         onNext();
       }
-    } catch (_err: any) {
+    } catch {
       setErrorMessage("An unexpected error occurred while saving your KYC profile.");
     } finally {
       setLoading(false);
@@ -193,7 +219,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn" data-node-id="39:673">
       {/* Hidden File Inputs */}
       <input
         ref={headshotInputRef}
@@ -226,23 +252,15 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
 
       {/* Top Header Block */}
       <div className="space-y-6">
-        <div className="space-y-3">
-          {/* Security Pill Badge */}
-          {/* WE CAN REMOVE THIS PILL/BADGE ENTIRELY */}
-          {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#DEF0FF] text-[#00658C] font-josefin font-semibold text-xs uppercase tracking-wider shadow-sm">
-            <FaShieldAlt className="w-3.5 h-3.5 text-[#00658C]" />
-            <span>Identity &amp; Legal KYC Verification</span>
-          </div> */}
-
+        <div className="space-y-2.5">
           <h1 className="text-3xl sm:text-4xl font-lilita text-[#001E2D] tracking-tight">
             Professional Identity &amp; Legal KYC
           </h1>
-          <p className="font-josefin text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+          <p className="font-josefin text-[#40484D] text-sm sm:text-base leading-relaxed max-w-2xl">
             Confirm your legal identity and teaching accreditation to unlock classroom hosting, syllabus creation, and student bookings.
           </p>
         </div>
 
-        {/* Global Alerts */}
         {errorMessage && (
           <AuthAlert
             variant="error"
@@ -260,9 +278,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
 
         {/* Form Card Container */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-8">
-          {/* ========================================================================= */}
-          {/* Section 1: Professional Educator Headshot                                 */}
-          {/* ========================================================================= */}
+          {/* Section 1: Professional Educator Headshot */}
           <div className="pb-6 border-b border-slate-200/80 space-y-4">
             <div className="flex items-center gap-2">
               <FaUserTie className="w-4 h-4 text-[#00658C]" />
@@ -272,7 +288,6 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pt-1">
-              {/* Avatar circle */}
               <div className="relative shrink-0">
                 {headshotPreview ? (
                   <img
@@ -286,18 +301,17 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                   </div>
                 )}
                 {headshotPreview && (
-                  <div className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-white shadow-sm">
+                  <div className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#10B981] border-2 border-white flex items-center justify-center text-white shadow-sm">
                     <FaCheck className="w-3 h-3" />
                   </div>
                 )}
               </div>
 
-              {/* Upload CTA & Guidelines */}
               <div className="space-y-2 text-center sm:text-left flex-1 font-josefin">
                 <button
                   type="button"
                   onClick={() => headshotInputRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#D2ECFF] text-[#001E2D] hover:bg-[#b9e2fe] transition-all font-bold text-xs shadow-sm"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#D2ECFF] text-[#001E2D] hover:bg-[#b9e2fe] transition-all font-bold text-xs shadow-sm cursor-pointer"
                 >
                   <FaCamera className="w-3.5 h-3.5 text-[#00658C]" />
                   <span>Upload New Headshot</span>
@@ -309,9 +323,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 2: Legal Identity & Government ID                                 */}
-          {/* ========================================================================= */}
+          {/* Section 2: Legal Identity & Government ID */}
           <div className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center gap-2">
               <FaIdCard className="w-4 h-4 text-[#00658C]" />
@@ -321,10 +333,10 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-josefin">
-              {/* Full Legal Name */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Full Legal Name
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+                  <span>Full Legal Name</span>
+                  <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -335,14 +347,13 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                     placeholder="Enter full legal name"
                   />
                   {fullName.trim() && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[#10B981]">
                       <FaShieldAlt className="w-4 h-4" />
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Identification Type */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Identification Type
@@ -358,10 +369,10 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                 </select>
               </div>
 
-              {/* National ID Number */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  National ID Number
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+                  <span>National ID Number</span>
+                  <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -375,24 +386,24 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
 
             {/* Document Uploads (Front & Back) */}
             <div className="space-y-2 pt-2 font-josefin">
-              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Government ID Documents (Front &amp; Back)
+              <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+                <span>Government ID Documents (Front &amp; Back)</span>
+                <span className="text-red-500">*</span>
               </label>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Front Document Card */}
                 <div
                   onClick={() => frontInputRef.current?.click()}
                   className={`rounded-xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all ${
                     frontIdDoc?.uploaded
-                      ? "bg-emerald-50/40 border-2 border-emerald-500 hover:bg-emerald-50/70"
+                      ? "bg-emerald-50/40 border-2 border-[#10B981] hover:bg-emerald-50/70"
                       : "bg-[#EAF5FF] border-2 border-slate-300 border-dashed hover:border-[#01B0F1]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#00658C]/10 flex items-center justify-center text-[#00658C] shrink-0">
                       {frontIdDoc?.uploaded ? (
-                        <FaFileAlt className="w-5 h-5 text-emerald-600" />
+                        <FaFileAlt className="w-5 h-5 text-[#10B981]" />
                       ) : (
                         <FaCloudUploadAlt className="w-5 h-5 text-[#00658C]" />
                       )}
@@ -403,36 +414,32 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {frontIdDoc?.uploaded
-                          ? "Uploaded & Verified successfully"
+                          ? "Uploaded — pending admin review"
                           : "Drag and drop or browse files"}
                       </p>
                     </div>
                   </div>
                   {frontIdDoc?.uploaded ? (
-                    <FaCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <FaCheckCircle className="w-5 h-5 text-[#10B981] shrink-0" />
                   ) : (
-                    <button
-                      type="button"
-                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0"
-                    >
+                    <span className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0">
                       Browse
-                    </button>
+                    </span>
                   )}
                 </div>
 
-                {/* Back Document Card */}
                 <div
                   onClick={() => backInputRef.current?.click()}
                   className={`rounded-xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all ${
                     backIdDoc?.uploaded
-                      ? "bg-emerald-50/40 border-2 border-emerald-500 hover:bg-emerald-50/70"
+                      ? "bg-emerald-50/40 border-2 border-[#10B981] hover:bg-emerald-50/70"
                       : "bg-[#EAF5FF] border-2 border-slate-300 border-dashed hover:border-[#01B0F1]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#00658C]/10 flex items-center justify-center text-[#00658C] shrink-0">
                       {backIdDoc?.uploaded ? (
-                        <FaFileAlt className="w-5 h-5 text-emerald-600" />
+                        <FaFileAlt className="w-5 h-5 text-[#10B981]" />
                       ) : (
                         <FaCloudUploadAlt className="w-5 h-5 text-[#00658C]" />
                       )}
@@ -443,29 +450,24 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {backIdDoc?.uploaded
-                          ? "Uploaded & Verified"
+                          ? "Uploaded — pending admin review"
                           : "Drag and drop or browse files"}
                       </p>
                     </div>
                   </div>
                   {backIdDoc?.uploaded ? (
-                    <FaCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <FaCheckCircle className="w-5 h-5 text-[#10B981] shrink-0" />
                   ) : (
-                    <button
-                      type="button"
-                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0"
-                    >
+                    <span className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0">
                       Browse
-                    </button>
+                    </span>
                   )}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 3: Professional Teaching Accreditation & Experience              */}
-          {/* ========================================================================= */}
+          {/* Section 3: Professional Teaching Accreditation & Experience */}
           <div className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center gap-2">
               <FaGraduationCap className="w-4 h-4 text-[#00658C]" />
@@ -475,10 +477,10 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-josefin">
-              {/* TSC Registration Number */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  TSC Registration Number
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+                  <span>TSC Registration Number</span>
+                  <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -489,14 +491,13 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                     placeholder="e.g. TSC/849201"
                   />
                   {tscNumber.trim() && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-600">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[#00658C]">
                       <FaCheckCircle className="w-4 h-4" />
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Years of Active Classroom Experience */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Years of Active Classroom Experience
@@ -513,7 +514,6 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                 </select>
               </div>
 
-              {/* Current/Recent Educational Institution */}
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
                   Current/Recent Educational Institution
@@ -529,21 +529,22 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
 
               {/* TSC Certificate / Teaching Credential Upload */}
               <div className="space-y-2 md:col-span-2 pt-2">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  TSC Certificate / Teaching Credential (PDF/JPG/PNG)
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1">
+                  <span>TSC Certificate / Teaching Credential (PDF/JPG/PNG)</span>
+                  <span className="text-red-500">*</span>
                 </label>
                 <div
                   onClick={() => licenseInputRef.current?.click()}
                   className={`rounded-xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all ${
                     licenseCertDoc?.uploaded
-                      ? "bg-emerald-50/40 border-2 border-emerald-500 hover:bg-emerald-50/70"
+                      ? "bg-emerald-50/40 border-2 border-[#10B981] hover:bg-emerald-50/70"
                       : "bg-[#EAF5FF] border-2 border-slate-300 border-dashed hover:border-[#01B0F1]"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-lg bg-[#00658C]/10 flex items-center justify-center text-[#00658C] shrink-0">
                       {licenseCertDoc?.uploaded ? (
-                        <FaFileAlt className="w-5 h-5 text-emerald-600" />
+                        <FaFileAlt className="w-5 h-5 text-[#10B981]" />
                       ) : (
                         <FaCloudUploadAlt className="w-5 h-5 text-[#00658C]" />
                       )}
@@ -554,99 +555,87 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                       </p>
                       <p className="text-[11px] text-slate-500">
                         {licenseCertDoc?.uploaded
-                          ? "Uploaded & ready for verification"
+                          ? "Uploaded — ready for admin verification"
                           : "Drag and drop or browse PDF, JPG, or PNG (max 5MB)"}
                       </p>
                     </div>
                   </div>
                   {licenseCertDoc?.uploaded ? (
-                    <FaCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                    <FaCheckCircle className="w-5 h-5 text-[#10B981] shrink-0" />
                   ) : (
-                    <button
-                      type="button"
-                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0"
-                    >
+                    <span className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0">
                       Browse
-                    </button>
+                    </span>
                   )}
                 </div>
               </div>
             </div>
+
+            {/* Pending Verification Expectation Notice (Figma 39:673) */}
+            <div className="bg-[#FFF7ED] border border-[#FED7AA] rounded-xl p-4 flex items-start gap-3 font-josefin">
+              <FaClock className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
+              <p className="text-xs text-[#7C2D12] leading-relaxed">
+                Your account will start in <strong className="font-bold">Pending Verification</strong> status. You can explore your Educator Dashboard while our team reviews your TSC/KYC documents before public marketplace approval.
+              </p>
+            </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 4: Security Compliance Card                                      */}
-          {/* ========================================================================= */}
+          {/* Section 4: Security Compliance Card */}
           <div className="bg-[#D2ECFF]/40 border border-[#00658C]/20 rounded-xl p-4 sm:p-5 flex items-start gap-3.5 font-josefin">
             <div className="w-8 h-8 rounded-lg bg-[#00658C]/15 flex items-center justify-center text-[#00658C] shrink-0 mt-0.5">
               <FaLock className="w-3.5 h-3.5" />
             </div>
-            <div className="space-y-1 text-s">
+            <div className="space-y-1 text-xs sm:text-sm">
               <p className="font-bold text-slate-900">
                 Kenya Data Protection Act 2019 Compliance
               </p>
-              <p className="text-slate-600 leading-relaxed">
-                Your personal identification data, professional credentials, and biometric scans are encrypted and processed strictly for regulatory vetting purposes under ODPC guidelines.
+              <p className="text-slate-600 leading-relaxed text-xs">
+                Your personal identification data, professional credentials, and identity scans are encrypted and processed strictly for regulatory vetting purposes under ODPC guidelines.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* Navigation Action Footer                                                  */}
-      {/* ========================================================================= */}
-      <div className="sticky bottom-0 bg-[#F8FAFC]/95 backdrop-blur-md pt-4 pb-2 border-t border-slate-200/90 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
+      {/* Navigation Action Footer — No Back to Step 1 on Step 2 */}
+      <div className="pt-4 pb-2 border-t border-slate-200/90 flex items-center justify-end font-josefin mt-auto">
         <button
           type="button"
-          onClick={() => {
-            if (typeof onBack === "function") onBack();
-          }}
-          className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-2 sm:order-1"
+          onClick={handleProceed}
+          disabled={loading}
+          className="w-full sm:w-auto px-7 py-3.5 rounded-xl font-lilita text-base tracking-wide text-white bg-[#003D55] hover:bg-[#015575] hover:shadow-lg transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
         >
-          <FaArrowLeft className="w-3 h-3" />
-          <span>Back to Step 1</span>
+          {loading ? (
+            <span className="inline-flex items-center gap-2">
+              <svg
+                className="animate-spin h-4 w-4 text-white"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  className="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  strokeWidth="4"
+                />
+                <path
+                  className="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                />
+              </svg>
+              Saving KYC Data...
+            </span>
+          ) : (
+            <>
+              <span>Save &amp; Continue to Qualifications</span>
+              <FaArrowRight className="w-3.5 h-3.5" />
+            </>
+          )}
         </button>
-
-        <div className="w-full sm:w-auto order-1 sm:order-2">
-          <button
-            type="button"
-            onClick={handleProceed}
-            disabled={loading}
-            className="w-full sm:w-auto px-7 py-3.5 rounded-xl font-lilita text-base tracking-wide text-white bg-[#003D55] hover:bg-[#015575] hover:shadow-lg transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
-          >
-            {loading ? (
-              <span className="inline-flex items-center gap-2">
-                <svg
-                  className="animate-spin h-4 w-4 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
-                </svg>
-                Saving KYC Data...
-              </span>
-            ) : (
-              <>
-                <span>Save &amp; Continue to Qualifications</span>
-                <FaArrowRight className="w-3.5 h-3.5" />
-              </>
-            )}
-          </button>
-        </div>
       </div>
     </div>
   );

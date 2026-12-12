@@ -16,13 +16,26 @@ export function normalizeRole(role?: string | null): OnboardingRole {
   return "student";
 }
 
+export function clampOnboardingStep(
+  role?: string | null,
+  stepNumber?: string | number | null,
+): number {
+  const r = normalizeRole(role);
+  const minStep = r === "parent" ? 1 : 2;
+  const parsed = typeof stepNumber === "number" ? stepNumber : parseInt(String(stepNumber ?? ""), 10);
+  if (!Number.isFinite(parsed) || Number.isNaN(parsed)) {
+    return 2;
+  }
+  return Math.min(4, Math.max(minStep, parsed));
+}
+
 /** @returns {string} path like /onboarding/student?step=2 */
 export function getOnboardingPath(
   role?: string | null,
   stepNumber: number = 2,
 ): string {
   const r = normalizeRole(role);
-  const step = Math.min(4, Math.max(1, Number(stepNumber) || 2));
+  const step = clampOnboardingStep(r, stepNumber);
   return `/onboarding/${r}?step=${step}`;
 }
 
@@ -91,6 +104,16 @@ export function isOnboardingComplete(user?: StoredUser | null): boolean {
   // Missing claim = legacy session, treat as complete for guard
   if (!step) return true;
   return step === ONBOARDING_STEPS.COMPLETED;
+}
+
+export const TEACHER_MIN_HOURLY_RATE_KES = 150;
+export const TEACHER_MAX_HOURLY_RATE_KES = 5000;
+
+export function calculateTeacherPayout(hourlyRate: number) {
+  const gross = Math.max(0, Number(hourlyRate) || 0);
+  const platformFeeKes = Math.round(gross * 0.3 * 100) / 100;
+  const teacherNetKes = Math.round((gross - platformFeeKes) * 100) / 100;
+  return { gross, platformFeeKes, teacherNetKes };
 }
 
 export function readStoredUser(): StoredUser | null {

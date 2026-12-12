@@ -6,7 +6,9 @@ import { authStorage } from "@/lib/authStorage";
 import { authService } from "@/services/authService";
 import OnboardingWizard from "@/features/onboarding/components/OnboardingWizard";
 import {
+  clampOnboardingStep,
   getDashboardPath,
+  getOnboardingPath,
   isOnboardingComplete,
   normalizeRole,
   readStoredUser,
@@ -16,7 +18,8 @@ function OnboardingInner({ initialRole }: { initialRole: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryRole = searchParams.get("role");
-  const _effectiveRole = normalizeRole(queryRole || initialRole);
+  const effectiveRole = normalizeRole(queryRole || initialRole);
+  const rawStepParam = searchParams.get("step");
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [canRender, setCanRender] = useState(false);
 
@@ -59,6 +62,9 @@ function OnboardingInner({ initialRole }: { initialRole: string }) {
       }
 
       if (isMounted) {
+        if (effectiveRole !== "parent" && rawStepParam === "1") {
+          router.replace(getOnboardingPath(effectiveRole, clampOnboardingStep(effectiveRole, rawStepParam)));
+        }
         setCanRender(true);
         setIsCheckingAuth(false);
       }
@@ -69,7 +75,13 @@ function OnboardingInner({ initialRole }: { initialRole: string }) {
     return () => {
       isMounted = false;
     };
-  }, [router]);
+  }, [router, effectiveRole, rawStepParam]);
+
+  useEffect(() => {
+    if (canRender && effectiveRole !== "parent" && rawStepParam === "1") {
+      router.replace(getOnboardingPath(effectiveRole, 2));
+    }
+  }, [canRender, effectiveRole, rawStepParam, router]);
 
   if (isCheckingAuth) {
     return (

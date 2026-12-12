@@ -10,45 +10,43 @@ import {
   FaClock,
   FaFileDownload,
   FaMobileAlt,
-  FaUserGraduate,
+  FaShieldAlt,
 } from "react-icons/fa";
 import { AuthAlert } from "@/components/auth";
 import { authStorage } from "@/lib/authStorage";
 import { onboardingService, getErrorMessage } from "@/services/onboardingService";
 
 /**
- * Step 4 - TEACHER Dashboard Launch & Onboarding Complete
+ * Step 4 — Teacher Dashboard Launch & Pending Verification (Figma 39:2062).
+ * Clearly reflects Pending Verification until admin approval.
  */
 const Step4TeacherDashboardLaunch = ({
-  registrationData ,
-  onBack ,
+  registrationData,
+  onBack,
 }: any) => {
   const router = useRouter();
   const navigate = (to: string) => router.push(to);
   const [isLaunching, setIsLaunching] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Retrieve saved KYC data (Step 2)
   const kycData = useMemo(() => {
     try {
-      const stored = sessionStorage.getItem("teacherKycData");
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherKycData") : null;
       return stored ? JSON.parse(stored) : null;
-    } catch (_e: any) {
+    } catch {
       return null;
     }
   }, []);
 
-  // Retrieve saved Qualifications data (Step 3)
   const qualificationsData = useMemo(() => {
     try {
-      const stored = sessionStorage.getItem("teacherQualificationsData");
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherQualificationsData") : null;
       return stored ? JSON.parse(stored) : null;
-    } catch (_e: any) {
+    } catch {
       return null;
     }
   }, []);
 
-  // Resolve teacher name
   const teacherFullName =
     kycData?.fullName ||
     (registrationData?.first_name
@@ -56,10 +54,8 @@ const Step4TeacherDashboardLaunch = ({
       : "") ||
     "Educator";
 
-  // Resolve M-PESA phone number
-  const mpesaPhone = registrationData?.phone || registrationData?.phone_number
+  const mpesaPhone = registrationData?.phone || registrationData?.phone_number || "";
 
-  // Handle Launch CTA
   const handleLaunchDashboard = async () => {
     if (isLaunching) return;
     setIsLaunching(true);
@@ -102,23 +98,23 @@ const Step4TeacherDashboardLaunch = ({
         }),
       );
       sessionStorage.removeItem("pendingRegistration");
-    } catch (err: any) {
+    } catch (err) {
       console.warn("Could not save teacher onboarding completion:", err);
     }
 
-    // Smooth transition to Teacher Dashboard
     setTimeout(() => {
       navigate(targetUrl);
     }, 400);
   };
 
-  // Download Application Summary stub
   const handleDownloadSummary = () => {
-    window.print();
+    if (typeof window !== "undefined") {
+      window.print();
+    }
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn">
+    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn" data-node-id="39:2062">
       {errorMessage && (
         <AuthAlert
           variant="error"
@@ -127,7 +123,6 @@ const Step4TeacherDashboardLaunch = ({
         />
       )}
 
-      {/* Top Header Block */}
       <div className="space-y-6">
         {/* Progress & Status Banner Container */}
         <div className="space-y-3">
@@ -151,29 +146,29 @@ const Step4TeacherDashboardLaunch = ({
                 <FaClock className="w-4 h-4" />
               </div>
               <div className="font-josefin">
-                <p className="text-s font-bold text-[#78350F] uppercase tracking-wider">
+                <p className="text-xs sm:text-sm font-bold text-[#78350F] uppercase tracking-wider">
                   KYC Application Under Review
                 </p>
                 <p className="text-xs text-amber-900/80 hidden sm:block">
-                  Your credentials and TSC documents are undergoing regulatory clearance.
+                  Your credentials and TSC documents are pending admin verification before public tutor listing.
                 </p>
               </div>
             </div>
 
-            <span className="text-s font-josefin font-semibold text-[#92400E] bg-amber-100 px-3 py-1 rounded-full whitespace-nowrap">
-              Est. 24–48 Hours
+            <span className="text-xs font-josefin font-semibold text-[#92400E] bg-amber-100 px-3 py-1 rounded-full whitespace-nowrap">
+              Est. 24&ndash;48 Hours
             </span>
           </div>
         </div>
 
-        {/* Hero Celebration Card */}
+        {/* Hero Card */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[#01B0F1]/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 relative z-10 text-center sm:text-left">
             <div className="relative shrink-0">
               <div className="w-16 h-16 rounded-2xl bg-[#003D55] flex items-center justify-center text-white shadow-md">
-                <FaUserGraduate className="w-8 h-8 text-white" />
+                <FaShieldAlt className="w-7 h-7 text-white" />
               </div>
               <div className="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#2ABCFE] flex items-center justify-center text-white shadow-xs">
                 <span className="text-xs font-bold">✓</span>
@@ -185,21 +180,20 @@ const Step4TeacherDashboardLaunch = ({
                 Application Submitted! Welcome to the Educator Network
               </h1>
               <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-                Mwalimu <strong className="text-slate-900 font-semibold">{teacherFullName}</strong>, your educator credentials and TSC documents have been securely received. While our compliance team verifies your certificates, your Teacher Studio Sandbox is unlocked!
+                Mwalimu <strong className="text-slate-900 font-semibold">{teacherFullName}</strong>, your educator credentials and TSC documents have been securely received. While our compliance team verifies your certificates, you can explore your Teacher Dashboard workspace.
               </p>
             </div>
           </div>
         </div>
 
-        {/* 3 Sandbox Feature Cards */}
+        {/* 3 Dashboard Workspace Cards */}
         <div className="space-y-3 font-josefin">
           <h3 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-            Teacher Studio Sandbox Access
+            Teacher Dashboard Access
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Card 1: Calendar */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-[#01B0F1] transition-all">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-[#EAF5FF] flex items-center justify-center text-[#00658C]">
                   <FaCalendarAlt className="w-5 h-5" />
@@ -218,8 +212,7 @@ const Step4TeacherDashboardLaunch = ({
               </div>
             </div>
 
-            {/* Card 2: WebRTC Whiteboard */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-[#01B0F1] transition-all">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-[#EAF5FF] flex items-center justify-center text-[#00658C]">
                   <FaChalkboardTeacher className="w-5 h-5" />
@@ -238,8 +231,7 @@ const Step4TeacherDashboardLaunch = ({
               </div>
             </div>
 
-            {/* Card 3: Curriculum Builder */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between hover:border-[#01B0F1] transition-all">
+            <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="w-10 h-10 rounded-xl bg-[#EAF5FF] flex items-center justify-center text-[#00658C]">
                   <FaLayerGroup className="w-5 h-5" />
@@ -248,7 +240,7 @@ const Step4TeacherDashboardLaunch = ({
                   Course Curriculum Builder
                 </h4>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Scaffold your CBC Grade 7-9 or KCSE revision modules ahead of launch.
+                  Scaffold your CBC Grade 7&ndash;9 or KCSE revision modules ahead of launch.
                 </p>
               </div>
 
@@ -265,39 +257,39 @@ const Step4TeacherDashboardLaunch = ({
           <div className="w-10 h-10 rounded-xl bg-[#2ABCFE]/20 flex items-center justify-center text-[#00658C] shrink-0 mt-0.5">
             <FaMobileAlt className="w-5 h-5" />
           </div>
-          <div className="space-y-1 text-s">
-            <h4 className="font-bold text-[#001E2D] uppercase tracking-wider">
+          <div className="space-y-1 text-xs sm:text-sm">
+            <h4 className="font-bold text-[#001E2D] uppercase tracking-wider text-xs">
               Payout &amp; Verification Destination
             </h4>
-            <p className="text-slate-600 leading-relaxed">
-              Your profile will be published on the Student Marketplace once KYC approval is complete. M-PESA weekly payouts will be disbursed to <strong className="text-slate-900 font-semibold">{mpesaPhone}</strong>.
+            <p className="text-slate-600 leading-relaxed text-xs sm:text-sm">
+              Your profile will be published on the Student Marketplace once KYC approval is complete.{" "}
+              {mpesaPhone
+                ? <>M-PESA weekly payouts will be disbursed to <strong className="text-slate-900 font-semibold">{mpesaPhone}</strong>.</>
+                : "Your payment wallet is auto-created after verification with M-Pesa withdrawal options in your dashboard."}
             </p>
           </div>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* Navigation Action Footer                                                  */}
-      {/* ========================================================================= */}
-      <div className="sticky bottom-0 bg-[#F8FAFC]/95 backdrop-blur-md pt-4 pb-2 border-t border-slate-200/90 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
+      {/* Navigation Action Footer */}
+      <div className="pt-4 pb-2 border-t border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
         <button
           type="button"
           onClick={() => onBack?.()}
-          className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-3 sm:order-1"
+          className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition-colors order-3 sm:order-1 cursor-pointer"
         >
           <FaArrowLeft className="w-3 h-3" />
           <span>Back to Step 3</span>
         </button>
 
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto order-1 sm:order-2">
-          {/* WE CAN FIND A WAY TO CREATE A CLEAN PDF FORMAT POPULATED WITH ALL THE APPLICATION DATA FOR THEM TO DOWNLOAD */}
           <button
             type="button"
             onClick={handleDownloadSummary}
-            className="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 transition-colors text-xs font-bold flex items-center justify-center gap-2"
+            className="w-full sm:w-auto px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition-colors text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
           >
             <FaFileDownload className="w-3.5 h-3.5 text-[#00658C]" />
-            <span>Download Summary (PDF)</span>
+            <span>Download Application Summary (PDF)</span>
           </button>
 
           <button

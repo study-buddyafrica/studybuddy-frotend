@@ -84,14 +84,79 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       };
     }
     return {
-      title: `Target Syllabus: CBC Junior Secondary (${gradeLevel})`,
+      title: `Target Syllabus: CBC ${step2Data?.cbcTier === "primary" ? "Primary" : step2Data?.cbcTier === "senior" ? "Senior School" : "Junior Secondary"} (${gradeLevel})`,
       alignment: "Kenya KICD Aligned",
       note: "3 core subjects locked • Electives can be modified anytime",
     };
-  }, [curriculum, gradeLevel]);
+  }, [curriculum, gradeLevel, step2Data?.cbcTier]);
 
-  // Subject catalogs mapped by curriculum
+  // Subject catalogs mapped by curriculum (Kenya KICD aligned for CBC/8-4-4 + University)
   const defaultSubjects = useMemo(() => {
+    if (curriculum === "university") {
+      return [
+        {
+          id: "calc_uni",
+          name: "Calculus & Linear Algebra",
+          description: "Differential calculus, matrices, vector spaces, and applied quantitative analysis.",
+          meta: "12 Core Modules",
+          status: "AI Diagnostic Ready",
+          badge: "Core • High Priority",
+          isCore: true,
+          icon: FaCalculator,
+        },
+        {
+          id: "acad_uni",
+          name: "Academic Writing & Research",
+          description: "Research methodology, APA/IEEE citations, critical analysis, and thesis craft.",
+          meta: "Research & Essays",
+          status: "Active",
+          badge: "Core",
+          isCore: true,
+          icon: FaBookOpen,
+        },
+        {
+          id: "cs_uni",
+          name: "Computing & Data Science",
+          description: "Algorithms, Python programming, database systems, and statistical modeling.",
+          meta: "Lab & Projects",
+          status: "Active",
+          badge: "Core",
+          isCore: true,
+          icon: FaCogs,
+        },
+        {
+          id: "econ_uni",
+          name: "Economics & Finance",
+          description: "Microeconomics, macroeconomic policy, accounting principles, and market analysis.",
+          meta: "Case Studies",
+          status: "Active",
+          badge: "Elective",
+          isCore: false,
+          icon: FaChartLine,
+        },
+        {
+          id: "sci_uni",
+          name: "Applied Sciences & Lab Methods",
+          description: "Biochemistry, organic synthesis, engineering physics, and experimental design.",
+          meta: "Practical Strands",
+          status: "Not enrolled",
+          badge: "Elective",
+          isCore: false,
+          icon: FaFlask,
+        },
+        {
+          id: "gov_uni",
+          name: "Public Policy & East African Studies",
+          description: "Constitutional law, governance, regional integration, and development studies.",
+          meta: "Seminars",
+          status: "Not enrolled",
+          badge: "Elective",
+          isCore: false,
+          icon: FaGlobeAfrica,
+        },
+      ];
+    }
+
     if (curriculum === "844") {
       return [
         {
@@ -222,12 +287,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       ];
     }
 
-    // Default: CBC (Junior Secondary)
+    // Default: Kenyan CBC (KICD-aligned learning areas incl. Kiswahili)
     return [
       {
         id: "math_cbc",
-        name: "Mathematics (CBC JSS)",
-        description: "Numbers, Algebra, Geometry, Data Handling, and Ratio-proportion strands.",
+        name: "Mathematics (KICD CBC)",
+        description: "Numbers, Algebra, Measurement, Geometry, and Data Handling KICD strands.",
         meta: "14 Strands Available",
         status: "AI Diagnostic Ready",
         badge: "Core • High Priority",
@@ -237,7 +302,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       {
         id: "science_cbc",
         name: "Integrated Science",
-        description: "Biology fundamentals, Chemistry properties of matter, Physics mechanics.",
+        description: "Living things, Matter & Mixtures, Force & Energy, and KICD lab inquiry.",
         meta: "12 Practical Modules",
         status: "Active",
         badge: "Core",
@@ -246,9 +311,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "english_cbc",
-        name: "English & Literature",
-        description: "Grammar mechanics, Composition craft, prescribed Set Books analysis, and East African literature.",
-        meta: "Essays & Comprehension",
+        name: "English & Kiswahili (KICD)",
+        description: "Grammar, Composition & Insha, Reading Comprehension, and Fasihi/Literature.",
+        meta: "Languages & Literacy",
         status: "Active",
         badge: "Core",
         isCore: true,
@@ -256,9 +321,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "social_cbc",
-        name: "Social Studies & CRE",
-        description: "Kenyan History & Constitution, Physical Geography of Eastern Africa, and ethics.",
-        meta: "Atlas & Field Studies",
+        name: "Social Studies & CRE/IRE",
+        description: "Kenyan Constitution, East African Geography, Citizenship, and Religious Education.",
+        meta: "KICD Humanities",
         status: "Active",
         badge: "Elective",
         isCore: false,
@@ -267,7 +332,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       {
         id: "agri_cbc",
         name: "Agriculture & Nutrition",
-        description: "Crop production methods, livestock management, poultry farming, and food security.",
+        description: "Soil conservation, crop & livestock production, food preservation, and nutrition.",
         meta: "Practical Projects",
         status: "Not enrolled",
         badge: "Elective",
@@ -276,9 +341,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "tech_cbc",
-        name: "Pre-Technical Studies",
-        description: "Computing fundamentals, Digital literacy, Technical drawing foundations, and entrepreneurship.",
-        meta: "Digital Strand",
+        name: "Pre-Technical & Creative Studies",
+        description: "Technical drawing, Digital literacy, Business & Entrepreneurship, and Creative Arts.",
+        meta: "KICD Applied Strand",
         status: "Not enrolled",
         badge: "Elective",
         isCore: false,
@@ -287,11 +352,14 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     ];
   }, [curriculum]);
 
-  // Selected subjects state
-  const [selectedSubjectIds, setSelectedSubjectIds] = useState(() => {
-    if (savedData?.selectedSubjectIds) return savedData.selectedSubjectIds;
-    if (initialData?.selectedSubjectIds) return initialData.selectedSubjectIds;
-    // Default: 3 core + 1 elective (e.g. math, science, english, social)
+  // Selected subjects state — ensure IDs always match active curriculum catalog
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>(() => {
+    const validIds = new Set(defaultSubjects.map((s) => s.id));
+    const storedIds = savedData?.selectedSubjectIds || initialData?.selectedSubjectIds;
+    if (Array.isArray(storedIds)) {
+      const matching = storedIds.filter((id: string) => validIds.has(id));
+      if (matching.length > 0) return matching;
+    }
     return defaultSubjects.slice(0, 4).map((s) => s.id);
   });
 

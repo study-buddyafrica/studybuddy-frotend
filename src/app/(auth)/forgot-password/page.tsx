@@ -70,10 +70,24 @@ export default function ForgotPasswordPage() {
   return (
     <AuthLayout
       mode="login"
-      title="Reset Password"
-      subtitle="Enter your registered email address and we'll send you a 6-digit verification code."
+      topRightAction={
+        <p className="font-josefin text-sm text-[#40484D]">
+          Remembered it?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Log in
+          </Link>
+        </p>
+      }
     >
-      <div className="space-y-6">
+      <div className="bg-white border border-[#c0c7ce]/50 rounded-xl shadow-[0px_20px_25px_-5px_rgba(0,61,85,0.05),0px_8px_10px_-6px_rgba(0,61,85,0.05)] p-6 sm:p-10 space-y-6">
+        <div className="space-y-2">
+          <h1 className="font-lilita text-3xl text-[#001E2D] tracking-tight">
+            Reset Password
+          </h1>
+          <p className="font-josefin text-sm sm:text-base text-[#40484D] leading-relaxed">
+            Enter your registered email address and we&apos;ll send you a 6-digit verification code.
+          </p>
+        </div>
         {errorMessage && (
           <AuthAlert
             message={errorMessage}

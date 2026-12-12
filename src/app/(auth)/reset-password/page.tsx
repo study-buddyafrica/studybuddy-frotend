@@ -69,10 +69,24 @@ function ResetPasswordContent() {
   return (
     <AuthLayout
       mode="login"
-      title="Set New Password"
-      subtitle="Create a strong password for your StudyBuddy account."
+      topRightAction={
+        <p className="font-josefin text-sm text-[#40484D]">
+          Back to{" "}
+          <Link href="/login" className={authLinkClass}>
+            Log in
+          </Link>
+        </p>
+      }
     >
-      <div className="space-y-6">
+      <div className="bg-white border border-[#c0c7ce]/50 rounded-xl shadow-[0px_20px_25px_-5px_rgba(0,61,85,0.05),0px_8px_10px_-6px_rgba(0,61,85,0.05)] p-6 sm:p-10 space-y-6">
+        <div className="space-y-2">
+          <h1 className="font-lilita text-3xl text-[#001E2D] tracking-tight">
+            Set New Password
+          </h1>
+          <p className="font-josefin text-sm sm:text-base text-[#40484D] leading-relaxed">
+            Create a strong password for your StudyBuddy account.
+          </p>
+        </div>
         {errorMessage && (
           <AuthAlert
             message={errorMessage}

@@ -31,12 +31,17 @@ export default function LoginPage() {
   };
 
   return (
-    <AuthLayout
-      mode="login"
-      title="Welcome Back!"
-      subtitle="Log in to access your classes, resources, and live sessions."
-    >
-      <div className="space-y-6">
+    <AuthLayout mode="login">
+      <div className="bg-white border border-[#c0c7ce]/50 rounded-xl shadow-[0px_20px_25px_-5px_rgba(0,61,85,0.05),0px_8px_10px_-6px_rgba(0,61,85,0.05)] p-6 sm:p-10 space-y-6">
+        <div className="space-y-2">
+          <h1 className="font-lilita text-3xl text-[#001E2D] tracking-tight">
+            Welcome Back!
+          </h1>
+          <p className="font-josefin text-sm sm:text-base text-[#40484D] leading-relaxed">
+            Log in to access your classes, resources, and live sessions.
+          </p>
+        </div>
+
         {errorMessage && (
           <AuthAlert
             message={errorMessage}
@@ -61,7 +66,7 @@ export default function LoginPage() {
         {/* Divider */}
         <div className="relative flex items-center justify-center">
           <div className="border-t border-gray-200 w-full" />
-          <span className="bg-slate-50 px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
+          <span className="bg-white px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
             or with email
           </span>
         </div>

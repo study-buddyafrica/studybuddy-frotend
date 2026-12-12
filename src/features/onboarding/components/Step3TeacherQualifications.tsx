@@ -16,6 +16,13 @@ import {
 } from "react-icons/fa";
 import { AuthAlert } from "@/components/auth";
 import { onboardingService, onboardingPayloads, getErrorMessage } from "@/services/onboardingService";
+import {
+  TEACHER_MIN_HOURLY_RATE_KES,
+  TEACHER_MAX_HOURLY_RATE_KES,
+  calculateTeacherPayout,
+} from "@/utils/onboardingRoutes";
+
+export { TEACHER_MIN_HOURLY_RATE_KES, TEACHER_MAX_HOURLY_RATE_KES, calculateTeacherPayout };
 
 export interface Step3TeacherQualificationsProps {
   registrationData?: any;
@@ -24,33 +31,61 @@ export interface Step3TeacherQualificationsProps {
 }
 
 /**
- * Step 3 - TEACHER Qualifications, Specializations & Rates
+ * Step 3 — Teacher Qualifications, Specializations & Rates (Figma 39:1134).
+ * Accurate 30% platform / 70% teacher net payout split; KES 150–5,000 validation.
  */
 const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   registrationData = null,
   onNext = null,
   onBack = null,
 }) => {
-  // 1. Academic Background State (clean scratch state)
-  const [highestQualification, setHighestQualification] = useState("Bachelor of Education (B.Ed)");
-  const [institution, setInstitution] = useState(
-    registrationData?.school || "",
+  const savedData = (() => {
+    try {
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherQualificationsData") : null;
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const savedKycData = (() => {
+    try {
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherKycData") : null;
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  })();
+
+  const [highestQualification, setHighestQualification] = useState<string>(
+    savedData?.highestQualification || "Bachelor of Education (B.Ed)",
   );
-  const [degreeDoc, setDegreeDoc] = useState<any>(null);
-  const degreeInputRef = useRef<any>(null);
+  const [institution, setInstitution] = useState<string>(
+    savedData?.institution || savedKycData?.institution || registrationData?.school || "",
+  );
+  const [degreeDoc, setDegreeDoc] = useState<any>(
+    savedData?.degreeDocName || savedData?.academic_certificate_url
+      ? {
+          name: savedData?.degreeDocName || "Uploaded Academic Certificate",
+          size: savedData?.degreeDocSize || "Uploaded",
+          uploaded: true,
+          file: null,
+        }
+      : null,
+  );
+  const degreeInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Field error states and section refs for auto-focus/scroll
-  const [fieldErrors, setFieldErrors] = useState<Record<string, any>>({});
-  const institutionRef = useRef<any>(null);
-  const curriculumsRef = useRef<any>(null);
-  const subjectsRef = useRef<any>(null);
-  const hourlyRateRef = useRef<any>(null);
-  const bioRef = useRef<any>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
+  const institutionRef = useRef<HTMLInputElement | null>(null);
+  const curriculumsRef = useRef<HTMLDivElement | null>(null);
+  const subjectsRef = useRef<HTMLDivElement | null>(null);
+  const hourlyRateRef = useRef<HTMLInputElement | null>(null);
+  const bioRef = useRef<HTMLTextAreaElement | null>(null);
 
-  // 2. Curriculums Taught (clean scratch state - empty by default)
-  const [selectedCurriculums, setSelectedCurriculums] = useState<any[]>([]);
+  const [selectedCurriculums, setSelectedCurriculums] = useState<string[]>(
+    Array.isArray(savedData?.curriculums) ? savedData.curriculums : [],
+  );
 
-  // Available Curriculum Definitions
   const CURRICULUMS = [
     {
       id: "cbc",
@@ -72,14 +107,13 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     },
     {
       id: "OTHER",
-      badge: "SPECIALIZED / ALTERNATIVE",
-      title: "Other / Specialized Curriculums",
-      description: "American, IB, TVET, or specialized accelerated tracks",
+      badge: "HIGHER ED / SPECIALIZED",
+      title: "University, TVET & Specialized Curriculums",
+      description: "University modules, TVET, IB, American, or specialized accelerated tracks",
     },
   ];
 
-  // Toggle curriculum selection
-  const toggleCurriculum = (id: any) => {
+  const toggleCurriculum = (id: string) => {
     setSelectedCurriculums((prev) => {
       const updated = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
       if (updated.length > 0) {
@@ -89,8 +123,9 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     });
   };
 
-  // 3. Subject Specializations State (clean scratch state)
-  const [subjects, setSubjects] = useState<any[]>([]);
+  const [subjects, setSubjects] = useState<string[]>(
+    Array.isArray(savedData?.subjects) ? savedData.subjects : [],
+  );
   const [showAddSubjectModal, setShowAddSubjectModal] = useState(false);
   const [newSubjectInput, setNewSubjectInput] = useState("");
 
@@ -99,17 +134,17 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     "Chemistry (Senior School)",
     "Biology (Senior School)",
     "Physics (Senior School)",
-    "Integrated Science (CBC Grade 7-9)",
-    "English Language & Literature",
+    "Integrated Science (CBC Grade 7–9)",
+    "English & Literature",
     "Kiswahili (Fasihi & Lugha)",
     "Computer Science / ICT",
     "Business Studies",
     "Geography",
     "History & Government",
-    "Agriculture",
+    "Agriculture & Nutrition",
   ];
 
-  const handleAddSubject = (subjectName: any) => {
+  const handleAddSubject = (subjectName: string) => {
     const trimmed = subjectName.trim();
     if (!trimmed) return;
     if (subjects.length >= 3) {
@@ -124,13 +159,13 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     setShowAddSubjectModal(false);
   };
 
-  const handleRemoveSubject = (subjectToRemove: any) => {
+  const handleRemoveSubject = (subjectToRemove: string) => {
     setSubjects((prev) => prev.filter((s) => s !== subjectToRemove));
   };
 
-  // 4. Tutoring Rate & Pricing State
-  const [hourlyRate, setHourlyRate] = useState(1200);
-  const [groupDiscount, setGroupDiscount] = useState(true);
+  const [hourlyRate, setHourlyRate] = useState<number>(
+    Number(savedData?.hourlyRate) > 0 ? Number(savedData.hourlyRate) : 1200,
+  );
 
   const RATE_PRESETS = [
     { label: "Starter", rate: 500 },
@@ -139,27 +174,20 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     { label: "Senior", rate: 2000 },
   ];
 
-  const numericRate = Math.max(0, Number(hourlyRate) || 0);
-  const platformFeeKes = Math.round(numericRate * 0.3 * 100) / 100;
-  const teacherNetKes = Math.round((numericRate - platformFeeKes) * 100) / 100;
+  const { gross: numericRate, platformFeeKes, teacherNetKes } = calculateTeacherPayout(hourlyRate);
 
-  // 5. Professional Bio & Teaching Methodology
-  const [bio, setBio] = useState("");
-
-  // Word count calculator
+  const [bio, setBio] = useState<string>(savedData?.bio || "");
   const wordCount = bio.trim() ? bio.trim().split(/\s+/).length : 0;
 
-  // UI status
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  // Handle certificate file change
-  const handleDegreeFileChange = (e: any) => {
+  const handleDegreeFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        setErrorMessage("Degree certificate file exceeds 10MB limit.");
+      if (file.size > 5 * 1024 * 1024) {
+        setErrorMessage("Degree certificate file exceeds maximum allowed limit of 5MB.");
         return;
       }
       setDegreeDoc({
@@ -168,12 +196,11 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
         uploaded: true,
         file,
       });
-      setSuccessMessage(`Academic certificate (${file.name}) uploaded.`);
+      setSuccessMessage(`Academic certificate (${file.name}) attached.`);
     }
   };
 
-  // Submit / Proceed Action
-  const handleProceed = async (e: any) => {
+  const handleProceed = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -187,8 +214,12 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     if (subjects.length === 0) {
       errors.subjects = "Please select or add at least one subject specialization (max 3).";
     }
-    if (!hourlyRate || Number(hourlyRate) < 50 || Number(hourlyRate) > 800) {
-      errors.hourlyRate = "Please enter a tutoring rate between KES 50 and KES 800 per hour.";
+    if (
+      !Number.isFinite(Number(hourlyRate)) ||
+      Number(hourlyRate) < TEACHER_MIN_HOURLY_RATE_KES ||
+      Number(hourlyRate) > TEACHER_MAX_HOURLY_RATE_KES
+    ) {
+      errors.hourlyRate = `Please enter a tutoring rate between KES ${TEACHER_MIN_HOURLY_RATE_KES} and KES ${TEACHER_MAX_HOURLY_RATE_KES.toLocaleString()} per hour.`;
     }
     if (!bio.trim() || wordCount < 10) {
       errors.bio = "Please write a short professional bio (at least 10 words) explaining your teaching approach.";
@@ -225,15 +256,15 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
     setErrorMessage("");
 
     try {
-      // Stage teacher qualifications data in sessionStorage
       const qualificationsData = {
         highestQualification: highestQualification.trim(),
         institution: institution.trim(),
         degreeDocName: degreeDoc?.name || null,
+        degreeDocSize: degreeDoc?.size || null,
+        academic_certificate_url: savedData?.academic_certificate_url || null,
         curriculums: selectedCurriculums,
         subjects,
         hourlyRate: Number(hourlyRate),
-        groupDiscount,
         bio: bio.trim(),
       };
       sessionStorage.setItem("teacherQualificationsData", JSON.stringify(qualificationsData));
@@ -246,7 +277,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
           hourly_rate_kes: Number(hourlyRate),
           bio: bio.trim(),
           academic_certificate: degreeDoc?.file || null,
-          subjects: subjects,
+          subjects,
         });
 
         try {
@@ -263,7 +294,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
       if (typeof onNext === "function") {
         onNext();
       }
-    } catch (_err: any) {
+    } catch {
       setErrorMessage("An unexpected error occurred while saving qualifications.");
     } finally {
       setLoading(false);
@@ -271,8 +302,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn">
-      {/* Hidden File Input for Certificate */}
+    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col justify-between space-y-6 sm:space-y-8 animate-fadeIn" data-node-id="39:1134">
       <input
         ref={degreeInputRef}
         type="file"
@@ -284,22 +314,14 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
       {/* Top Header Block */}
       <div className="space-y-6">
         <div className="space-y-2">
-          {/* Progress Pill Badge */}
-          {/* WE CAN REMOVE THIS PILL/BADGE ENTIRELY */}
-          {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#DEF0FF] text-[#00658C] font-josefin font-semibold text-xs uppercase tracking-wider shadow-sm">
-            <FaGraduationCap className="w-3.5 h-3.5 text-[#00658C]" />
-            <span>Qualifications &amp; Rates Setup</span>
-          </div> */}
-
           <h1 className="text-3xl sm:text-4xl font-lilita text-[#001E2D] tracking-tight">
             Qualifications, Specializations &amp; Rates
           </h1>
-          <p className="font-josefin text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
+          <p className="font-josefin text-[#40484D] text-sm sm:text-base leading-relaxed max-w-2xl">
             Define your academic degrees, curriculum expertise, subject mastery, and hourly tutoring rates.
           </p>
         </div>
 
-        {/* Global Alerts */}
         {errorMessage && (
           <AuthAlert
             variant="error"
@@ -317,9 +339,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
 
         {/* Form Sections Container */}
         <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-8">
-          {/* ========================================================================= */}
-          {/* Section 1: Academic Background                                            */}
-          {/* ========================================================================= */}
+          {/* Section 1: Academic Background */}
           <div className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center gap-2">
               <FaGraduationCap className="w-4 h-4 text-[#00658C]" />
@@ -329,7 +349,6 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-josefin">
-              {/* Highest Qualification */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center">
                   <span>Highest Qualification</span>
@@ -338,7 +357,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 <select
                   value={highestQualification}
                   onChange={(e) => setHighestQualification(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 font-semibold focus:outline-none focus:border-[#01B0F1] focus:ring-2 focus:ring-[#01B0F1]/20 transition-all"
+                  className="w-full px-3.5 py-2.5 bg-[#EAF5FF]/60 border border-[#C4E7FF] rounded-lg text-sm text-[#001E2D] font-semibold focus:outline-none focus:border-[#01B0F1] focus:bg-white focus:ring-2 focus:ring-[#01B0F1]/20 transition-all"
                 >
                   <option value="Bachelor of Education (B.Ed)">Bachelor of Education (B.Ed)</option>
                   <option value="Master of Education (M.Ed)">Master of Education (M.Ed)</option>
@@ -351,7 +370,6 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 </select>
               </div>
 
-              {/* Institution Attended */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center">
                   <span>Institution Attended</span>
@@ -361,14 +379,14 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   ref={institutionRef}
                   type="text"
                   value={institution}
-                  onChange={(e: any) => {
+                  onChange={(e) => {
                     setInstitution(e.target.value);
-                    if (fieldErrors.institution) setFieldErrors(prev => ({ ...prev, institution: null }));
+                    if (fieldErrors.institution) setFieldErrors((prev) => ({ ...prev, institution: null }));
                   }}
-                  className={`w-full px-3.5 py-2.5 bg-white rounded-lg text-sm text-slate-900 font-semibold focus:outline-none transition-all ${
+                  className={`w-full px-3.5 py-2.5 rounded-lg text-sm text-[#001E2D] font-semibold focus:outline-none transition-all ${
                     fieldErrors.institution
                       ? "border-2 border-red-500 bg-red-50/20 ring-2 ring-red-500/20"
-                      : "border border-slate-300 focus:border-[#01B0F1] focus:ring-2 focus:ring-[#01B0F1]/20"
+                      : "bg-[#EAF5FF]/60 border border-[#C4E7FF] focus:border-[#01B0F1] focus:bg-white focus:ring-2 focus:ring-[#01B0F1]/20"
                   }`}
                   placeholder="e.g. Kenyatta University, University of Nairobi"
                 />
@@ -388,14 +406,14 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 onClick={() => degreeInputRef.current?.click()}
                 className={`rounded-xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all ${
                   degreeDoc?.uploaded
-                    ? "bg-emerald-50/40 border-2 border-emerald-500 hover:bg-emerald-50/70"
+                    ? "bg-emerald-50/40 border-2 border-[#10B981] hover:bg-emerald-50/70"
                     : "bg-[#EAF5FF] border-2 border-slate-300 border-dashed hover:border-[#01B0F1]"
                 }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-lg bg-[#00658C]/10 flex items-center justify-center text-[#00658C] shrink-0">
                     {degreeDoc?.uploaded ? (
-                      <FaFileAlt className="w-5 h-5 text-emerald-600" />
+                      <FaFileAlt className="w-5 h-5 text-[#10B981]" />
                     ) : (
                       <FaCloudUploadAlt className="w-5 h-5 text-[#00658C]" />
                     )}
@@ -406,44 +424,39 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {degreeDoc?.uploaded
-                        ? `${degreeDoc.size} • Uploaded successfully`
-                        : "Drag and drop or browse files (Max 10MB)"}
+                        ? `${degreeDoc.size} • Uploaded — pending review`
+                        : "Drag and drop or browse files (Max 5MB)"}
                     </p>
                   </div>
                 </div>
 
                 {degreeDoc?.uploaded ? (
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                    <span className="text-xs font-bold text-[#10B981] flex items-center gap-1">
                       <FaCheckCircle className="w-4 h-4" />
-                      <span className="hidden sm:inline">Verified</span>
+                      <span className="hidden sm:inline">Uploaded</span>
                     </span>
                     <button
                       type="button"
-                      onClick={(e: any) => {
+                      onClick={(e) => {
                         e.stopPropagation();
                         degreeInputRef.current?.click();
                       }}
-                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors"
+                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm hover:bg-slate-50 transition-colors cursor-pointer"
                     >
                       Replace File
                     </button>
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="text-xs font-bold text-[#00658C] bg-white px-3 py-1.5 rounded-md border border-slate-200 shadow-sm shrink-0"
-                  >
+                  <span className="text-xs font-bold text-[#00658C] bg-white px-3 py-1.5 rounded-md border border-slate-200 shadow-sm shrink-0">
                     Browse
-                  </button>
+                  </span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 2: Curriculums Taught                                             */}
-          {/* ========================================================================= */}
+          {/* Section 2: Curriculums Taught */}
           <div ref={curriculumsRef} className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center gap-2">
               <FaBookOpen className="w-4 h-4 text-[#00658C]" />
@@ -456,11 +469,15 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-josefin">
               {CURRICULUMS.map((curr) => {
                 const isSelected = selectedCurriculums.includes(curr.id);
+                const isWide = curr.id === "OTHER";
                 return (
-                  <div
+                  <button
                     key={curr.id}
+                    type="button"
                     onClick={() => toggleCurriculum(curr.id)}
-                    className={`relative rounded-xl p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+                    className={`text-left relative rounded-xl p-5 cursor-pointer border-2 transition-all flex flex-col justify-between ${
+                      isWide ? "md:col-span-3" : ""
+                    } ${
                       isSelected
                         ? "bg-[#EAF5FF] border-[#00658C] shadow-sm"
                         : "bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50"
@@ -487,10 +504,10 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                       </h4>
                     </div>
 
-                    <p className="text-xs text-slate-500 mt-4 leading-relaxed">
+                    <p className="text-xs text-slate-500 mt-3 leading-relaxed">
                       {curr.description}
                     </p>
-                  </div>
+                  </button>
                 );
               })}
             </div>
@@ -499,9 +516,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             )}
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 3: Subject Specializations                                        */}
-          {/* ========================================================================= */}
+          {/* Section 3: Subject Specializations */}
           <div ref={subjectsRef} className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -512,7 +527,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 </h3>
               </div>
               <span
-                className={`text-xs font-josefin font-bold px-2 py-0.5 rounded-full ${
+                className={`text-xs font-josefin font-bold px-2.5 py-0.5 rounded-full ${
                   subjects.length >= 3
                     ? "text-amber-700 bg-amber-100/80"
                     : "text-slate-600 bg-slate-100"
@@ -526,7 +541,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             <div className="flex flex-wrap gap-2.5 min-h-[46px] items-center p-3 bg-slate-50 rounded-xl border border-slate-200 font-josefin">
               {subjects.length === 0 ? (
                 <p className="text-xs text-slate-400 italic">
-                  No subjects selected yet. Choose popular subjects below or click &quot;+ Add Subject&quot;.
+                  No subjects selected yet. Choose KICD/curriculum subjects below or click &quot;+ Add Subject&quot;.
                 </p>
               ) : (
                 subjects.map((subj) => (
@@ -539,7 +554,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     <button
                       type="button"
                       onClick={() => handleRemoveSubject(subj)}
-                      className="text-slate-400 hover:text-red-500 p-0.5 rounded-full transition-colors"
+                      className="text-slate-400 hover:text-red-500 p-0.5 rounded-full transition-colors cursor-pointer"
                       title="Remove subject"
                     >
                       <FaTimes className="w-2.5 h-2.5" />
@@ -566,7 +581,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             {/* Popular Subjects Quick Picks */}
             <div className="space-y-2 font-josefin">
               <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                Quick Add Common Specializations
+                Quick Add Common Specializations (Kenya KICD &amp; International)
               </label>
               <div className="flex flex-wrap gap-2">
                 {POPULAR_SUBJECTS.map((popSubj) => {
@@ -582,8 +597,8 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                         alreadyAdded
                           ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
                           : isMaxReached
-                          ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-50"
-                          : "bg-white text-slate-700 border-slate-200 hover:border-[#01B0F1] hover:text-[#00658C] hover:bg-sky-50/50"
+                            ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-50"
+                            : "bg-white text-slate-700 border-slate-200 hover:border-[#01B0F1] hover:text-[#00658C] hover:bg-sky-50/50 cursor-pointer"
                       }`}
                     >
                       {alreadyAdded ? "✓ " : "+ "}
@@ -594,7 +609,6 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
               </div>
             </div>
 
-            {/* Custom Subject Modal / Drawer */}
             {showAddSubjectModal && (
               <div className="p-4 bg-sky-50/70 border border-[#01B0F1]/30 rounded-xl space-y-3 font-josefin animate-fadeIn">
                 <div className="flex items-center justify-between">
@@ -604,7 +618,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAddSubjectModal(false)}
-                    className="text-slate-400 hover:text-slate-600"
+                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
                     <FaTimes className="w-3 h-3" />
                   </button>
@@ -614,7 +628,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     type="text"
                     value={newSubjectInput}
                     onChange={(e) => setNewSubjectInput(e.target.value)}
-                    onKeyDown={(e: any) => {
+                    onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         handleAddSubject(newSubjectInput);
@@ -626,7 +640,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAddSubject(newSubjectInput)}
-                    className="px-4 py-2 bg-[#003D55] text-white rounded-lg text-xs font-bold hover:bg-[#015575] transition-colors"
+                    className="px-4 py-2 bg-[#003D55] text-white rounded-lg text-xs font-bold hover:bg-[#015575] transition-colors cursor-pointer"
                   >
                     Add
                   </button>
@@ -635,9 +649,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             )}
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 4: Tutoring Rate & Pricing                                        */}
-          {/* ========================================================================= */}
+          {/* Section 4: Tutoring Rate & Pricing */}
           <div className="pb-6 border-b border-slate-200/80 space-y-5">
             <div className="flex items-center gap-2">
               <FaMoneyBillWave className="w-4 h-4 text-[#00658C]" />
@@ -648,7 +660,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 font-josefin">
-              {/* Hourly Rate Input */}
+              {/* Left: Hourly Rate Input + 30/70 Breakdown */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center">
@@ -656,7 +668,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     <span className="text-red-500 font-bold ml-1">*</span>
                   </label>
                   <span className="text-[11px] font-bold text-[#00658C] bg-[#EAF5FF] px-2 py-0.5 rounded-md">
-                    Recommended: KES 800 – 2,500
+                    Recommended: KES 800 &ndash; 2,500
                   </span>
                 </div>
 
@@ -667,11 +679,11 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   <input
                     ref={hourlyRateRef}
                     type="number"
-                    min="150"
-                    max="5000"
+                    min={TEACHER_MIN_HOURLY_RATE_KES}
+                    max={TEACHER_MAX_HOURLY_RATE_KES}
                     step="50"
                     value={hourlyRate}
-                    onChange={(e: any) => {
+                    onChange={(e) => {
                       setHourlyRate(Number(e.target.value));
                       if (fieldErrors.hourlyRate) setFieldErrors((prev) => ({ ...prev, hourlyRate: null }));
                     }}
@@ -708,11 +720,31 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 </div>
               </div>
 
-              {/* Rate Presets & Group Discount Card */}
-              {/* FAITH SAID SOMETHING ABOUT THIS SECTION. NOT SURE WHETER TO KEPP IT OR REMOVE IT */}
-              <div className="bg-[#EAF5FF]/50 border border-slate-200/80 rounded-xl p-4 sm:p-5 space-y-4">
+              {/* Right: Range Slider + Quick Rate Select */}
+              <div className="bg-[#EAF5FF]/50 border border-slate-200/80 rounded-xl p-4 sm:p-5 space-y-5 flex flex-col justify-between">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-slate-500">KES {TEACHER_MIN_HOURLY_RATE_KES}</span>
+                    <span className="text-[#00658C]">KES {numericRate.toLocaleString()} (Selected)</span>
+                    <span className="text-slate-500">KES {TEACHER_MAX_HOURLY_RATE_KES.toLocaleString()}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={TEACHER_MIN_HOURLY_RATE_KES}
+                    max={TEACHER_MAX_HOURLY_RATE_KES}
+                    step={50}
+                    value={Math.min(TEACHER_MAX_HOURLY_RATE_KES, Math.max(TEACHER_MIN_HOURLY_RATE_KES, numericRate))}
+                    onChange={(e) => {
+                      setHourlyRate(Number(e.target.value));
+                      if (fieldErrors.hourlyRate) setFieldErrors((prev) => ({ ...prev, hourlyRate: null }));
+                    }}
+                    aria-label="Hourly rate slider"
+                    className="w-full accent-[#00658C] cursor-pointer"
+                  />
+                </div>
+
                 <div className="space-y-2">
-                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  <label className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
                     Quick Rate Select
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -724,7 +756,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                           setHourlyRate(preset.rate);
                           if (fieldErrors.hourlyRate) setFieldErrors((prev) => ({ ...prev, hourlyRate: null }));
                         }}
-                        className={`px-2 py-2 rounded-lg text-xs font-bold border transition-all text-center ${
+                        className={`px-2 py-2 rounded-lg text-xs font-bold border transition-all text-center cursor-pointer ${
                           hourlyRate === preset.rate
                             ? "bg-[#003D55] text-white border-[#003D55] shadow-xs"
                             : "bg-white text-slate-700 border-slate-200 hover:border-[#01B0F1]"
@@ -736,31 +768,11 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     ))}
                   </div>
                 </div>
-
-                {/* Group Discount Checkbox */}
-                <label className="flex items-start gap-3 cursor-pointer pt-2 border-t border-slate-200/60">
-                  <input
-                    type="checkbox"
-                    checked={groupDiscount}
-                    onChange={(e) => setGroupDiscount(e.target.checked)}
-                    className="mt-1 w-4 h-4 rounded text-[#00658C] border-slate-300 focus:ring-[#01B0F1] cursor-pointer"
-                  />
-                  <div className="text-xs">
-                    <p className="font-bold text-[#001E2D]">
-                      Offer 20% discount for cohort classes (5+ students)
-                    </p>
-                    <p className="text-slate-500 text-[11px] leading-relaxed">
-                      Recommended to boost student bookings and fill weekly study group batches.
-                    </p>
-                  </div>
-                </label>
               </div>
             </div>
           </div>
 
-          {/* ========================================================================= */}
-          {/* Section 5: Teacher Bio & Approach                                         */}
-          {/* ========================================================================= */}
+          {/* Section 5: Teacher Bio & Approach */}
           <div className="space-y-4 font-josefin">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -780,38 +792,36 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                 ref={bioRef}
                 rows={5}
                 value={bio}
-                onChange={(e: any) => {
+                onChange={(e) => {
                   setBio(e.target.value);
                   if (fieldErrors.bio) setFieldErrors((prev) => ({ ...prev, bio: null }));
                 }}
                 placeholder="Share your teaching philosophy, classroom experience, mastery of CBC/KCSE or IGCSE syllabi, and how you mentor students to academic excellence..."
-                className={`w-full p-4 bg-white rounded-xl text-sm text-slate-900 leading-relaxed font-normal focus:outline-none transition-all placeholder:text-slate-400 ${
+                className={`w-full p-4 rounded-xl text-sm text-[#001E2D] leading-relaxed font-normal focus:outline-none transition-all placeholder:text-slate-400 ${
                   fieldErrors.bio
                     ? "border-2 border-red-500 bg-red-50/20 ring-2 ring-red-500/20"
-                    : "border border-slate-300 focus:border-[#01B0F1] focus:ring-2 focus:ring-[#01B0F1]/20"
+                    : "bg-[#EAF5FF]/40 border border-[#C4E7FF] focus:bg-white focus:border-[#01B0F1] focus:ring-2 focus:ring-[#01B0F1]/20"
                 }`}
               />
               {fieldErrors.bio && (
                 <p className="text-xs text-red-600 font-semibold mt-1">{fieldErrors.bio}</p>
               )}
               <p className="text-xs text-slate-500 leading-relaxed">
-                This bio will be displayed publicly on your StudyBuddy Africa tutor profile to attract prospective students and parents.
+                This bio will be displayed publicly on your StudyBuddy Africa tutor profile once your KYC verification is approved.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* Navigation Action Footer                                                  */}
-      {/* ========================================================================= */}
-      <div className="sticky bottom-0 bg-[#F8FAFC]/95 backdrop-blur-md pt-4 pb-2 border-t border-slate-200/90 z-20 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
+      {/* Navigation Action Footer */}
+      <div className="pt-4 pb-2 border-t border-slate-200/90 flex flex-col sm:flex-row items-center justify-between gap-4 font-josefin mt-auto">
         <button
           type="button"
           onClick={() => {
             if (typeof onBack === "function") onBack();
           }}
-          className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-2 sm:order-1"
+          className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center gap-2 transition-colors order-2 sm:order-1 cursor-pointer"
         >
           <FaArrowLeft className="w-3 h-3" />
           <span>Back to Step 2</span>
