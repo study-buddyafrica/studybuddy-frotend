@@ -5,7 +5,6 @@ import {
   FaBook,
   FaGlobe,
   FaSchool,
-  FaUsers,
   FaCalendarAlt,
   FaArrowLeft,
   FaArrowRight,
@@ -68,15 +67,6 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     initialData?.schoolName || savedData?.schoolName || "Nairobi Academy – Karen Campus",
   );
 
-  // Study Group Auto-Enrollment toggle
-  const [autoEnrollGroup, setAutoEnrollGroup] = useState(
-    initialData?.autoEnrollGroup !== undefined
-      ? initialData.autoEnrollGroup
-      : savedData?.autoEnrollGroup !== undefined
-        ? savedData.autoEnrollGroup
-        : true,
-  );
-
   // Dynamic Grade Options based on selected Curriculum & Tier
   const getGradeOptions = () => {
     if (curriculum === "cbc") {
@@ -113,6 +103,17 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       ];
     }
 
+    if (curriculum === "university") {
+      return [
+        "Undergraduate — Year 1",
+        "Undergraduate — Year 2",
+        "Undergraduate — Year 3",
+        "Undergraduate — Year 4+",
+        "Postgraduate / Masters",
+        "TVET / Diploma & Higher Ed",
+      ];
+    }
+
     // Cambridge / International
     return [
       "Year 7 (Key Stage 3)",
@@ -131,6 +132,8 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       setGradeLevel("Junior Secondary - Grade 8 (JSS 2)");
     } else if (selectedKey === "844") {
       setGradeLevel("Secondary - Form 4 (KCSE Candidate)");
+    } else if (selectedKey === "university") {
+      setGradeLevel("Undergraduate — Year 1");
     } else {
       setGradeLevel("Year 11 (IGCSE Candidate)");
     }
@@ -157,7 +160,6 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       gradeLevel,
       targetExamYear,
       schoolName: schoolName.trim(),
-      autoEnrollGroup,
     };
 
     sessionStorage.setItem("studentOnboardingStep2", JSON.stringify(step2Payload));
@@ -167,8 +169,9 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       setErrorMessage("");
       try {
         const apiPayload = onboardingPayloads.studentStep2({
-          curriculum_type: curriculum,
+          curriculum_type: curriculum === "university" ? "OTHER" : curriculum,
           education_level_id: null,
+          education_level_code: curriculum === "university" ? "university" : "k12",
           grade_id: null,
           school_name: schoolName.trim(),
           gender: "",
@@ -386,6 +389,36 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
               <FaArrowRight className="w-3 h-3 text-[#01B0F1]" />
             </div>
           </div>
+
+          {/* Card D: University & Higher Education */}
+          <div
+            onClick={() => handleCurriculumSelect("university")}
+            className={`cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative md:col-span-3 ${
+              curriculum === "university"
+                ? "bg-white border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/15"
+                : "bg-white border border-slate-200 hover:border-slate-300"
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#DEF0FF] text-[#00658C] text-[10px] font-bold font-josefin mb-2">
+                  Higher Education &amp; TVET
+                </span>
+                <h3 className="font-lilita text-slate-900 text-lg tracking-wide">
+                  University &amp; Higher Education
+                </h3>
+                <p className="font-josefin text-xs text-slate-500 mt-1 leading-relaxed">
+                  Undergraduate degrees, diplomas, TVET, and professional certifications across Kenyan &amp; international universities.
+                </p>
+              </div>
+              {curriculum === "university" && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#01B0F1] text-white text-[11px] font-bold font-josefin self-start">
+                  <FaCheck className="w-2.5 h-2.5" />
+                  Selected
+                </span>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -503,37 +536,6 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Curriculum Study Group Auto-Enrollment Card */}
-        <div className="bg-[#EAF5FF] rounded-xl p-4 sm:p-5 flex items-center justify-between gap-4 border border-[#01B0F1]/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#00658C]/10 text-[#00658C] flex items-center justify-center shrink-0">
-              <FaUsers className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="font-lilita text-slate-900 text-sm sm:text-base tracking-wide">
-                Curriculum Study Group Auto-Enrollment
-              </p>
-              <p className="font-josefin text-xs text-slate-600 mt-0.5">
-                Over 1,420 Grade 8 CBC students are currently active in discussion channels.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setAutoEnrollGroup(!autoEnrollGroup)}
-            className={`w-11 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
-              autoEnrollGroup ? "bg-[#01B0F1]" : "bg-slate-300"
-            }`}
-          >
-            <div
-              className={`w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
-                autoEnrollGroup ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
-          </button>
         </div>
       </div>
 

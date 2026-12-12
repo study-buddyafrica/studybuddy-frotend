@@ -12,7 +12,9 @@ import {
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { FHOST, checkUser } from "@/lib/authHelpers";
+import { FHOST, verifyFirebaseLogin } from "@/lib/authHelpers";
+import { authStorage } from "@/lib/authStorage";
+import { getPostAuthRedirect } from "@/utils/onboardingRoutes";
 import { firebaseAuth } from "@/firebaseConfig";
 import {
   AuthLayout,
@@ -169,22 +171,26 @@ function SignUpContent() {
     setLoading(true);
 
     try {
+      const safeRole =
+        formData.role === "teacher" || formData.role === "parent"
+          ? formData.role
+          : "student";
       const payload = {
         email: emailTrimmed,
         password: formData.password,
         username: formData.username.trim() || undefined,
         first_name: firstNameTrimmed,
         last_name: lastNameTrimmed,
-        role: formData.role,
+        role: safeRole,
       };
 
-      const response = await fetch(`${FHOST}/api/register/`, {
+      const response = await fetch(`${FHOST}/api/verify-email/request/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: emailTrimmed }),
       });
 
       let data: any = null;
@@ -195,7 +201,7 @@ function SignUpContent() {
       }
 
       if (!response.ok) {
-        let msg = "Registration failed. Please check your details and try again.";
+        let msg = "Failed to send verification code. Please check your details and try again.";
         if (data) {
           if (typeof data.detail === "string") {
             msg = data.detail;
@@ -216,22 +222,22 @@ function SignUpContent() {
       }
 
       if (typeof window !== "undefined") {
-        sessionStorage.removeItem("pendingRegistration");
+        sessionStorage.setItem("pendingRegistration", JSON.stringify(payload));
         sessionStorage.setItem(
           "sb_nav_state",
           JSON.stringify({
             email: emailTrimmed,
-            role: formData.role,
+            role: safeRole,
           }),
         );
       }
 
       setInformationalMessage(
-        "Account created successfully! Redirecting to email verification...",
+        "Verification code sent! Redirecting to email verification...",
       );
       setTimeout(() => {
-        router.push(`/verify-code?email=${encodeURIComponent(emailTrimmed)}&role=${formData.role}`);
-      }, 1500);
+        router.push(`/verify-code?email=${encodeURIComponent(emailTrimmed)}&role=${safeRole}`);
+      }, 1000);
     } catch (err: any) {
       console.error("Signup error:", err);
       setErrorMessage(err?.message || "An unexpected network error occurred.");
@@ -251,38 +257,39 @@ function SignUpContent() {
         return;
       }
       const { user } = await signInWithPopup(firebaseAuth, provider);
-      if (!user.email) {
-        setErrorMessage("Google authentication did not provide an email address.");
+      const idToken = await user.getIdToken();
+      const fbResult = await verifyFirebaseLogin(idToken);
+
+      if (fbResult.error) {
+        setErrorMessage(fbResult.error);
         return;
       }
 
-      const UserInfo = await checkUser(user.email);
-
-      if (UserInfo.exists === true || String(UserInfo.exists).toLowerCase() === "true") {
-        setErrorMessage("Account already exists. Redirecting to Login...");
-        setTimeout(() => {
-          router.push("/login");
-        }, 1500);
+      if (fbResult.access) {
+        authStorage.setTokens(fbResult.access, fbResult.refresh || null);
+        if (fbResult.user) {
+          authStorage.setUserInfo(fbResult.user);
+        }
+        setInformationalMessage("Account found! Signing you in...");
+        router.push(getPostAuthRedirect(fbResult.user || { role: fbResult.role }));
         return;
       }
 
-      const names = (user.displayName || "").trim().split(" ");
-      const firstName = names[0] || "";
-      const lastName = names.slice(1).join(" ") || "";
-      const usernameBase = firstName.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const generatedUsername = `${usernameBase}${Math.floor(100 + Math.random() * 900)}`;
-
-      setFormData((prev) => ({
-        ...prev,
-        email: user.email || "",
-        first_name: firstName,
-        last_name: lastName,
-        username: generatedUsername,
-      }));
-
-      setInformationalMessage(
-        "Google verified! Please set a password and choose your role to complete signup.",
-      );
+      if (fbResult.needs_role) {
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(
+            "pendingGoogleAuth",
+            JSON.stringify({
+              idToken,
+              email: fbResult.email || user.email,
+              first_name: fbResult.first_name || "",
+              last_name: fbResult.last_name || "",
+            }),
+          );
+        }
+        router.push("/role-selection");
+        return;
+      }
     } catch (error: any) {
       console.error("Google signup error:", error);
       setErrorMessage(error?.message || "Google authentication failed.");

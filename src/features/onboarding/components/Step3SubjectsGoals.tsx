@@ -76,6 +76,13 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
         note: "3 core subjects locked • Electives can be modified anytime",
       };
     }
+    if (curriculum === "university") {
+      return {
+        title: `Target Syllabus: University & Higher Education (${gradeLevel})`,
+        alignment: "CUE / University Aligned",
+        note: "Select your foundational and major courses — electives can be modified anytime",
+      };
+    }
     return {
       title: `Target Syllabus: CBC Junior Secondary (${gradeLevel})`,
       alignment: "Kenya KICD Aligned",

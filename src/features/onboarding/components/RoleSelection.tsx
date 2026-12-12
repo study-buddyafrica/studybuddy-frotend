@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { GraduationCap, School, Users } from 'lucide-react';
+import { verifyFirebaseLogin } from '@/lib/authHelpers';
 import { authStorage } from '@/lib/authStorage';
 import { authService } from '@/services/authService';
 import { getDashboardPath, isOnboardingComplete, readStoredUser } from '@/utils/onboardingRoutes';
@@ -26,7 +27,8 @@ export default function RoleSelection() {
       const isAuthenticated = authStorage.isAuthenticated();
       const hasPendingRegistration =
         typeof window !== 'undefined' &&
-        Boolean(sessionStorage.getItem('pendingRegistration'));
+        (Boolean(sessionStorage.getItem('pendingRegistration')) ||
+          Boolean(sessionStorage.getItem('pendingGoogleAuth')));
 
       if (!isAuthenticated && !hasPendingRegistration) {
         router.replace('/signup');
@@ -62,20 +64,40 @@ export default function RoleSelection() {
     };
   }, [router]);
 
-  const handleRoleSelect = (role: string) => {
+  const [submitError, setSubmitError] = useState('');
+  const [submittingRole, setSubmittingRole] = useState<string | null>(null);
+
+  const handleRoleSelect = async (role: 'student' | 'teacher' | 'parent') => {
+    setSubmitError('');
     if (typeof window !== 'undefined') {
       localStorage.setItem('selectedRole', role);
+      const pendingGoogleRaw = sessionStorage.getItem('pendingGoogleAuth');
+      if (pendingGoogleRaw) {
+        try {
+          setSubmittingRole(role);
+          const pendingGoogle = JSON.parse(pendingGoogleRaw);
+          const fbResult = await verifyFirebaseLogin(pendingGoogle.idToken, role);
+          if (fbResult.error || !fbResult.access) {
+            setSubmitError(fbResult.error || 'Failed to complete Google role selection.');
+            setSubmittingRole(null);
+            return;
+          }
+          authStorage.setTokens(fbResult.access, fbResult.refresh || null);
+          if (fbResult.user) {
+            authStorage.setUserInfo(fbResult.user);
+          }
+          sessionStorage.removeItem('pendingGoogleAuth');
+          router.push(`/onboarding/${role}?step=2`);
+          return;
+        } catch {
+          setSubmitError('Failed to complete Google role selection.');
+          setSubmittingRole(null);
+          return;
+        }
+      }
     }
 
-    if (role === 'teacher') {
-      router.push('/teacher-dashboard');
-    } else if (role === 'parent') {
-      router.push('/parent-dashboard/home');
-    } else if (role === 'student') {
-      router.push('/student-dashboard/home');
-    } else {
-      router.push(`/onboarding/${role}`);
-    }
+    router.push(`/onboarding/${role}?step=2`);
   };
 
   if (isCheckingAuth) {
@@ -100,9 +122,16 @@ export default function RoleSelection() {
           Select how you want to experience StudyBuddy
         </p>
 
+        {submitError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
+            {submitError}
+          </div>
+        )}
+
         <div className="space-y-3.5">
           <button
             type="button"
+            disabled={Boolean(submittingRole)}
             onClick={() => handleRoleSelect('student')}
             className="w-full flex items-center justify-between p-4 border border-slate-200 rounded-xl hover:border-blue-500 hover:bg-blue-50/50 transition-all duration-200 group text-left"
           >

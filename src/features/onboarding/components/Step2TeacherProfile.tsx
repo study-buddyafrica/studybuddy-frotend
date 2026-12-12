@@ -50,11 +50,13 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
     registrationData?.id_number || registrationData?.national_identity_number || "",
   );
 
-  // Government ID Uploads State (starts empty for both front and back)
+  // Government ID & Teaching License Uploads State
   const [frontIdDoc, setFrontIdDoc] = useState<any>(null);
   const [backIdDoc, setBackIdDoc] = useState<any>(null);
+  const [licenseCertDoc, setLicenseCertDoc] = useState<any>(null);
   const frontInputRef = useRef<any>(null);
   const backInputRef = useRef<any>(null);
+  const licenseInputRef = useRef<any>(null);
 
   // Accreditation & Teaching Experience (starts empty / from registrationData)
   const [tscNumber, setTscNumber] = useState(
@@ -94,6 +96,9 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
       if (side === "front") {
         setFrontIdDoc({ name: file.name, uploaded: true, file });
         setSuccessMessage(`Front of ID (${file.name}) uploaded.`);
+      } else if (side === "license") {
+        setLicenseCertDoc({ name: file.name, uploaded: true, file });
+        setSuccessMessage(`TSC / Teaching Credential (${file.name}) uploaded.`);
       } else {
         setBackIdDoc({ name: file.name, uploaded: true, file });
         setSuccessMessage(`Back of ID (${file.name}) uploaded.`);
@@ -127,6 +132,10 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
       setErrorMessage("Back ID card document exceeds maximum allowed limit of 5MB.");
       return;
     }
+    if (licenseCertDoc?.file && licenseCertDoc.file.size > 5 * 1024 * 1024) {
+      setErrorMessage("TSC / Teaching credential exceeds maximum allowed limit of 5MB.");
+      return;
+    }
 
     setLoading(true);
     setErrorMessage("");
@@ -143,11 +152,13 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
         headshot: headshotPreview,
         frontDocName: frontIdDoc?.name || null,
         backDocName: backIdDoc?.name || null,
+        licenseCertName: licenseCertDoc?.name || null,
       };
       sessionStorage.setItem("teacherKycData", JSON.stringify(kycData));
 
       if (onboardingService.enabled) {
         const idCardFile = frontIdDoc?.file || backIdDoc?.file || null;
+        const licenseFile = licenseCertDoc?.file || null;
         let expNum = parseInt(experienceYears, 10);
         if (isNaN(expNum)) expNum = 2;
 
@@ -156,6 +167,7 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
           tsc_number: tscNumber.trim(),
           experience: expNum,
           national_identity_card: idCardFile,
+          teacher_license_certificate: licenseFile,
           bio: "",
         });
 
@@ -203,6 +215,13 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
         accept=".pdf,image/png,image/jpeg"
         className="hidden"
         onChange={(e) => handleDocChange("back", e)}
+      />
+      <input
+        ref={licenseInputRef}
+        type="file"
+        accept=".pdf,image/png,image/jpeg"
+        className="hidden"
+        onChange={(e) => handleDocChange("license", e)}
       />
 
       {/* Top Header Block */}
@@ -506,6 +525,51 @@ const Step2TeacherProfile: React.FC<Step2TeacherProfileProps> = ({
                   className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 font-semibold focus:outline-none focus:border-[#01B0F1] focus:ring-2 focus:ring-[#01B0F1]/20 transition-all"
                   placeholder="e.g. Nairobi Academy - Karen Campus"
                 />
+              </div>
+
+              {/* TSC Certificate / Teaching Credential Upload */}
+              <div className="space-y-2 md:col-span-2 pt-2">
+                <label className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                  TSC Certificate / Teaching Credential (PDF/JPG/PNG)
+                </label>
+                <div
+                  onClick={() => licenseInputRef.current?.click()}
+                  className={`rounded-xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                    licenseCertDoc?.uploaded
+                      ? "bg-emerald-50/40 border-2 border-emerald-500 hover:bg-emerald-50/70"
+                      : "bg-[#EAF5FF] border-2 border-slate-300 border-dashed hover:border-[#01B0F1]"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#00658C]/10 flex items-center justify-center text-[#00658C] shrink-0">
+                      {licenseCertDoc?.uploaded ? (
+                        <FaFileAlt className="w-5 h-5 text-emerald-600" />
+                      ) : (
+                        <FaCloudUploadAlt className="w-5 h-5 text-[#00658C]" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-xs text-slate-900 truncate">
+                        {licenseCertDoc?.name || "Upload TSC Certificate / Teaching License"}
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        {licenseCertDoc?.uploaded
+                          ? "Uploaded & ready for verification"
+                          : "Drag and drop or browse PDF, JPG, or PNG (max 5MB)"}
+                      </p>
+                    </div>
+                  </div>
+                  {licenseCertDoc?.uploaded ? (
+                    <FaCheckCircle className="w-5 h-5 text-emerald-600 shrink-0" />
+                  ) : (
+                    <button
+                      type="button"
+                      className="text-xs font-bold text-[#00658C] bg-white px-2.5 py-1 rounded-md border border-slate-200 shadow-sm shrink-0"
+                    >
+                      Browse
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>

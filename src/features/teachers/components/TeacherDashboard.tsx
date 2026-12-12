@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import {
   FaHome,
   FaUserCircle,
@@ -23,11 +24,11 @@ import Scheduler from "@/features/teachers/components/Scheduler";
 import MyLessons from "@/features/teachers/components/MyLessons";
 import MyWallet from "@/features/teachers/components/mywallet";
 
-/** Clamp display rate to product policy KES 50–800 */
+/** Clamp display rate to product policy KES 50–5000 */
 const clampRate = (value: any) => {
   const n = Number(value);
   if (Number.isNaN(n) || n <= 0) return null;
-  return Math.min(800, Math.max(50, n));
+  return Math.min(5000, Math.max(50, n));
 };
 
 const formatKes = (n: any) => {
@@ -118,7 +119,8 @@ const TeacherDashboard = () => {
           const res = await axios.get(`${FHOST}/api/me/teacher/`, {
             headers: { Authorization: `Bearer ${t}` },
           });
-          const p = res.data || {};
+          const raw = res.data || {};
+          const p = raw.profile || raw;
           setDashProfile((prev: any) => ({ ...(prev || {}), ...p }));
           if (p.is_verified != null || p.verification_status) {
             setUserInfo((prev: any) =>
@@ -211,7 +213,32 @@ const TeacherDashboard = () => {
   const renderDashboardHome = () => (
     <div className="space-y-6">
       {/* KYC banner — SBA-SPEC-2026-007 Phase 4 */}
-      {!isVerified && (
+      {!profileLoading && !isVerified && (dashProfile?.verification_status === "rejected" || dashProfile?.kyc_status === "rejected") && (
+        <div
+          className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+          role="status"
+        >
+          <div className="flex items-start gap-3">
+            <FaExclamationTriangle className="mt-0.5 shrink-0 text-red-600" />
+            <div>
+              <p className="font-lilita text-base text-red-900">
+                Verification Rejected — Action Required
+              </p>
+              <p className="font-josefin text-sm text-red-800/90">
+                Your KYC or teaching credential submission was rejected. Please upload clear, valid documents to re-enter review.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/onboarding/teacher?step=2"
+            className="shrink-0 rounded-lg bg-red-600 px-3.5 py-2 font-josefin text-xs font-bold text-white hover:bg-red-700 transition-colors"
+          >
+            Resubmit KYC Documents
+          </Link>
+        </div>
+      )}
+
+      {!profileLoading && !isVerified && dashProfile?.verification_status !== "rejected" && dashProfile?.kyc_status !== "rejected" && (
         <div
           className="flex flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
           role="status"

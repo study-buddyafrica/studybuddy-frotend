@@ -129,15 +129,19 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   };
 
   // 4. Tutoring Rate & Pricing State
-  const [hourlyRate, setHourlyRate] = useState(300);
+  const [hourlyRate, setHourlyRate] = useState(1200);
   const [groupDiscount, setGroupDiscount] = useState(true);
 
   const RATE_PRESETS = [
-    { label: "Starter", rate: 150 },
-    { label: "Standard", rate: 300 },
-    { label: "Senior", rate: 500 },
-    { label: "Master Cap", rate: 800 },
+    { label: "Starter", rate: 500 },
+    { label: "Standard", rate: 800 },
+    { label: "Recommended", rate: 1200 },
+    { label: "Senior", rate: 2000 },
   ];
+
+  const numericRate = Math.max(0, Number(hourlyRate) || 0);
+  const platformFeeKes = Math.round(numericRate * 0.3 * 100) / 100;
+  const teacherNetKes = Math.round((numericRate - platformFeeKes) * 100) / 100;
 
   // 5. Professional Bio & Teaching Methodology
   const [bio, setBio] = useState("");
@@ -652,7 +656,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     <span className="text-red-500 font-bold ml-1">*</span>
                   </label>
                   <span className="text-[11px] font-bold text-[#00658C] bg-[#EAF5FF] px-2 py-0.5 rounded-md">
-                    Recommended: KES 150 – 800
+                    Recommended: KES 800 – 2,500
                   </span>
                 </div>
 
@@ -663,9 +667,9 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   <input
                     ref={hourlyRateRef}
                     type="number"
-                    min="50"
-                    max="800"
-                    step="25"
+                    min="150"
+                    max="5000"
+                    step="50"
                     value={hourlyRate}
                     onChange={(e: any) => {
                       setHourlyRate(Number(e.target.value));
@@ -685,9 +689,23 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                   <p className="text-xs text-red-600 font-semibold mt-1">{fieldErrors.hourlyRate}</p>
                 )}
 
-                <p className="text-xs text-slate-500 leading-relaxed">
-                  Platform recommended rate for standard tutoring: KES 150 - KES 800/hr. You keep 70% of your lesson earnings.
-                </p>
+                <div className="bg-[#EAF5FF] border border-[#01B0F1]/30 rounded-xl p-3.5 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Gross Student Rate</span>
+                    <span className="font-bold text-slate-900">KES {numericRate.toLocaleString()} / hr</span>
+                  </div>
+                  <div className="flex items-center justify-between text-slate-600">
+                    <span>Platform Fee (30%)</span>
+                    <span className="font-semibold text-slate-700">- KES {platformFeeKes.toLocaleString()} / hr</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-[#01B0F1]/20 flex items-center justify-between">
+                    <span className="font-bold text-[#003D55]">Your 70% Educator Share (Net Payout)</span>
+                    <span className="font-bold text-sm text-[#00658C]">KES {teacherNetKes.toLocaleString()} / hr</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 pt-0.5">
+                    Payment wallet is auto-created after verification with M-Pesa withdrawal upon &ge;80% attendance.
+                  </p>
+                </div>
               </div>
 
               {/* Rate Presets & Group Discount Card */}

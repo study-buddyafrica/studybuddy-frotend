@@ -11,6 +11,41 @@ const rawApiUrl =
 
 export const FHOST = rawApiUrl.replace(/\/api\/?$/, "");
 
+export interface FirebaseAuthResponse {
+  exists?: boolean;
+  needs_role?: boolean;
+  access?: string;
+  refresh?: string;
+  onboarding_step?: string;
+  role?: string;
+  email?: string;
+  first_name?: string;
+  last_name?: string;
+  user?: Record<string, any>;
+  error?: string;
+}
+
+export const verifyFirebaseLogin = async (
+  idToken: string,
+  role?: string,
+): Promise<FirebaseAuthResponse> => {
+  const serverUrl = `${FHOST}/api/auth/firebase/`;
+  try {
+    const payload: Record<string, string> = { id_token: idToken };
+    if (role) payload.role = role;
+    const response = await axios.post<FirebaseAuthResponse>(serverUrl, payload);
+    return response.data;
+  } catch (error: any) {
+    const msg =
+      error?.response?.data?.detail ||
+      error?.response?.data?.message ||
+      error?.response?.data?.role?.[0] ||
+      error?.message ||
+      "Google authentication failed.";
+    return { error: String(msg) };
+  }
+};
+
 export const checkUser = async (email: string): Promise<CheckUserResponse> => {
   const serverUrl = `${FHOST}/api/auth/check_user/`;
 

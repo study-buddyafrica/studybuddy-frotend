@@ -161,18 +161,21 @@ export const onboardingPayloads = {
   studentStep2: ({
     curriculum_type,
     education_level_id = null,
+    education_level_code,
     grade_id = null,
     school_name = "",
     gender = "",
   }: {
     curriculum_type?: unknown;
     education_level_id?: string | number | null;
+    education_level_code?: "k12" | "university" | "continuous";
     grade_id?: string | number | null;
     school_name?: string;
     gender?: string;
-  }): StudentStep2Payload => ({
+  }): StudentStep2Payload & { education_level_code?: string } => ({
     curriculum_type: normalizeCurriculumType(curriculum_type),
     education_level_id: education_level_id || null,
+    ...(education_level_code ? { education_level_code } : {}),
     grade_id: grade_id || null,
     school_name: school_name ? school_name.trim().slice(0, 150) : "",
     gender: gender ? gender.trim().slice(0, 50) : "",
@@ -235,12 +238,14 @@ export const onboardingPayloads = {
     tsc_number = "",
     experience = 0,
     national_identity_card = null,
+    teacher_license_certificate = null,
     bio = "",
   }: {
     national_identity_number?: string;
     tsc_number?: string;
     experience?: number | string;
     national_identity_card?: File | null;
+    teacher_license_certificate?: File | null;
     bio?: string;
   }) => {
     const fd = new FormData();
@@ -254,6 +259,8 @@ export const onboardingPayloads = {
     if (bio) fd.append("bio", bio.trim());
     if (national_identity_card instanceof File)
       fd.append("national_identity_card", national_identity_card);
+    if (teacher_license_certificate instanceof File)
+      fd.append("teacher_license_certificate", teacher_license_certificate);
     return fd;
   },
 

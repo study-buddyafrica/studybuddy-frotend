@@ -6,7 +6,7 @@ import { FaEnvelope, FaLock } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { jwtDecode } from "jwt-decode";
-import { checkUser, FHOST } from "@/lib/authHelpers";
+import { verifyFirebaseLogin, FHOST } from "@/lib/authHelpers";
 import { firebaseAuth } from "@/firebaseConfig";
 import { authStorage } from "@/lib/authStorage";
 import { getPostAuthRedirect, StoredUser } from "@/utils/onboardingRoutes";
@@ -149,92 +149,47 @@ export default function LoginPage() {
         return;
       }
       const { user } = await signInWithPopup(firebaseAuth, provider);
-      if (!user.email) {
-        setErrorMessage("Google authentication did not provide an email address.");
-        return;
-      }
+      const idToken = await user.getIdToken();
+      const fbResult = await verifyFirebaseLogin(idToken);
 
-      const UserInfo = await checkUser(user.email);
-
-      if (UserInfo.error) {
-        setErrorMessage(UserInfo.error);
+      if (fbResult.error) {
+        setErrorMessage(fbResult.error);
         if (typeof window !== "undefined") {
           localStorage.removeItem("userInfo");
         }
         return;
       }
 
-      if (
-        UserInfo.exists === false ||
-        String(UserInfo.exists).toLowerCase() === "false"
-      ) {
-        setErrorMessage("No account found. Redirecting to Sign Up...");
-        setTimeout(() => {
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem(
-              "pendingRegistration",
-              JSON.stringify({
-                email: user.email,
-                prefillName: user.displayName,
-              }),
-            );
-          }
-          router.push("/signup");
-        }, 1500);
+      if (fbResult.needs_role) {
+        if (typeof window !== "undefined") {
+          sessionStorage.setItem(
+            "pendingGoogleAuth",
+            JSON.stringify({
+              idToken,
+              email: fbResult.email || user.email,
+              first_name: fbResult.first_name || "",
+              last_name: fbResult.last_name || "",
+            }),
+          );
+        }
+        router.push("/role-selection");
         return;
       }
 
-      const accessToken = typeof UserInfo.access === "string" ? UserInfo.access : null;
-      const refreshToken = typeof UserInfo.refresh === "string" ? UserInfo.refresh : null;
-
-      authStorage.setTokens(accessToken, refreshToken);
-
-      let fullUserData: any = null;
-
-      if (accessToken) {
-        try {
-          const listResp = await fetch(`${FHOST}/api/users/users-list`, {
-            headers: {
-              Authorization: `Bearer ${accessToken}`,
-              Accept: "application/json",
-            },
-          });
-          const listData = listResp.ok ? await listResp.json() : null;
-
-          if (listData?.results?.length) {
-            fullUserData =
-              listData.results.find(
-                (u: any) => u.email?.toLowerCase() === user.email?.toLowerCase(),
-              ) || listData.results[0];
-          }
-        } catch (err) {
-          console.warn("users-list fetch failed, trying /me/", err);
-        }
-
-        if (!fullUserData) {
-          try {
-            const meResp = await fetch(`${FHOST}/api/users/me/`, {
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                Accept: "application/json",
-              },
-            });
-            if (meResp.ok) {
-              fullUserData = await meResp.json();
-            }
-          } catch (meErr) {
-            console.warn("/me/ fetch failed", meErr);
-          }
-        }
+      const accessToken = typeof fbResult.access === "string" ? fbResult.access : null;
+      const refreshToken = typeof fbResult.refresh === "string" ? fbResult.refresh : null;
+      if (!accessToken) {
+        setErrorMessage("Google login failed: no access token received.");
+        return;
       }
 
-      const userInfoFromToken = accessToken ? getUserFromToken(accessToken) : null;
+      authStorage.setTokens(accessToken, refreshToken);
+      const userInfoFromToken = getUserFromToken(accessToken);
       const mergedUserInfo: StoredUser = {
         ...(userInfoFromToken || {}),
-        ...(fullUserData || {}),
-        email: user.email,
+        ...(fbResult.user || {}),
+        email: fbResult.user?.email || user.email || undefined,
       };
-
       redirectByRole(mergedUserInfo);
     } catch (error: any) {
       console.error("Google login error:", error);

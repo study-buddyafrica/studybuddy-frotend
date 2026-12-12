@@ -75,8 +75,8 @@ function VerifyCodeContent() {
 
     try {
       const endpoint = isResetType
-        ? `${FHOST}/api/verify-reset-code/`
-        : `${FHOST}/api/verify-code/`;
+        ? `${FHOST}/api/password/reset/verify/`
+        : `${FHOST}/api/verify-email/confirm/`;
 
       const response = await fetch(endpoint, {
         method: "POST",
@@ -107,23 +107,79 @@ function VerifyCodeContent() {
         return;
       }
 
-      setSuccessMessage(
-        "Verification successful! Proceeding to the next step...",
-      );
-
       if (isResetType) {
+        setSuccessMessage("Code verified! Redirecting to set your new password...");
         setTimeout(() => {
           router.push(`/reset-password?email=${encodeURIComponent(email)}&code=${otpCode}`);
-        }, 1200);
-      } else {
-        if (data?.access) {
-          authStorage.setTokens(data.access, data.refresh);
-        }
-        const targetPath = getOnboardingPath(role, 2);
-        setTimeout(() => {
-          router.push(targetPath);
-        }, 1200);
+        }, 1000);
+        return;
       }
+
+      const pendingRaw =
+        typeof window !== "undefined"
+          ? sessionStorage.getItem("pendingRegistration")
+          : null;
+      const pendingReg = pendingRaw ? JSON.parse(pendingRaw) : null;
+
+      if (pendingReg?.password) {
+        const regResp = await fetch(`${FHOST}/api/users/register/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email: pendingReg.email || email,
+            password: pendingReg.password,
+            confirm_password: pendingReg.password,
+            first_name: pendingReg.first_name,
+            last_name: pendingReg.last_name,
+            username: pendingReg.username,
+            role: normalizeRole(pendingReg.role || role),
+          }),
+        });
+        const regData = await regResp.json().catch(() => null);
+        if (!regResp.ok) {
+          const regErr =
+            regData?.detail ||
+            regData?.message ||
+            regData?.email?.[0] ||
+            "Account registration failed after verification.";
+          setErrorMessage(String(regErr));
+          return;
+        }
+
+        const loginResp = await fetch(`${FHOST}/api/login/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            email: pendingReg.email || email,
+            password: pendingReg.password,
+          }),
+        });
+        const loginData = await loginResp.json().catch(() => null);
+        if (loginResp.ok && loginData?.access) {
+          authStorage.setTokens(loginData.access, loginData.refresh || null);
+          if (loginData.user) {
+            authStorage.setUserInfo(loginData.user);
+          }
+        }
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("pendingRegistration");
+          sessionStorage.removeItem("sb_nav_state");
+        }
+      } else if (data?.access) {
+        authStorage.setTokens(data.access, data.refresh);
+      }
+
+      setSuccessMessage("Email verified! Continuing to onboarding...");
+      const targetPath = getOnboardingPath(normalizeRole(pendingReg?.role || role), 2);
+      setTimeout(() => {
+        router.push(targetPath);
+      }, 1000);
     } catch (err: any) {
       console.error("OTP verify error:", err);
       setErrorMessage(err?.message || "An unexpected error occurred.");
@@ -144,7 +200,10 @@ function VerifyCodeContent() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${FHOST}/api/resend-code/`, {
+      const resendEndpoint = isResetType
+        ? `${FHOST}/api/forgot-password/`
+        : `${FHOST}/api/verify-email/request/`;
+      const response = await fetch(resendEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
