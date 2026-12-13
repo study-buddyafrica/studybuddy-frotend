@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   FaEnvelope,
   FaLock,
@@ -11,9 +11,8 @@ import {
   FaUserFriends,
 } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { FHOST, checkUser } from "@/lib/authHelpers";
-import { firebaseAuth } from "@/firebaseConfig";
+import { authSessionState } from "@/lib/authFlowUtils";
+import { useSignupFlow } from "@/features/auth/hooks/useAuthFlows";
 import {
   AuthLayout,
   AuthInput,
@@ -23,22 +22,16 @@ import {
 } from "@/components/auth";
 
 function SignUpContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [prefill, setPrefill] = useState<{ email?: string; name?: string }>({});
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const stored = sessionStorage.getItem("pendingRegistration");
-        if (stored) {
-          const parsed = JSON.parse(stored);
-          setPrefill({ email: parsed.email, name: parsed.prefillName });
-        }
-      } catch {
-        // Ignore
-      }
+    const stored = authSessionState.getPendingRegistration() as
+      | { email?: string; prefillName?: string }
+      | null;
+    if (stored) {
+      setPrefill({ email: stored.email, name: stored.prefillName });
     }
   }, []);
 
@@ -75,10 +68,16 @@ function SignUpContent() {
     }
   }, [prefill, initialFirstName, initialLastName, initialUsername]);
 
-  const [errorMessage, setErrorMessage] = useState("");
-  const [informationalMessage, setInformationalMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const {
+    loading,
+    isGoogleLoading,
+    errorMessage,
+    setErrorMessage,
+    informationalMessage,
+    setInformationalMessage,
+    submitEmailSignup,
+    submitGoogleSignup,
+  } = useSignupFlow();
   const [passwordStrength, setPasswordStrength] = useState("");
   const [passwordRequirements, setPasswordRequirements] = useState({
     length: false,
@@ -131,173 +130,42 @@ function SignUpContent() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-
-    setErrorMessage("");
-    setInformationalMessage("");
-
-    const firstNameTrimmed = formData.first_name.trim();
-    const lastNameTrimmed = formData.last_name.trim();
-    const emailTrimmed = formData.email.trim();
-
-    if (!firstNameTrimmed || !lastNameTrimmed) {
-      setErrorMessage("Please provide both your first and last name.");
-      return;
-    }
-
-    if (!emailTrimmed) {
-      setErrorMessage("Please provide a valid email address.");
-      return;
-    }
-
-    if (!formData.password) {
-      setErrorMessage("Please provide a password.");
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setErrorMessage("Passwords do not match.");
-      return;
-    }
-
-    if (passwordStrength !== "strong") {
-      setErrorMessage(
-        "Please choose a stronger password that meets all 5 security criteria.",
-      );
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const payload = {
-        email: emailTrimmed,
-        password: formData.password,
-        username: formData.username.trim() || undefined,
-        first_name: firstNameTrimmed,
-        last_name: lastNameTrimmed,
-        role: formData.role,
-      };
-
-      const response = await fetch(`${FHOST}/api/register/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      let data: any = null;
-      try {
-        data = await response.json();
-      } catch {
-        // Ignore non-json response
-      }
-
-      if (!response.ok) {
-        let msg = "Registration failed. Please check your details and try again.";
-        if (data) {
-          if (typeof data.detail === "string") {
-            msg = data.detail;
-          } else if (typeof data.message === "string") {
-            msg = data.message;
-          } else if (typeof data === "object") {
-            const fieldErrors = Object.entries(data)
-              .map(([field, errs]) => {
-                const errList = Array.isArray(errs) ? errs.join(", ") : String(errs);
-                return `${field}: ${errList}`;
-              })
-              .join(" | ");
-            if (fieldErrors) msg = fieldErrors;
-          }
-        }
-        setErrorMessage(msg);
-        return;
-      }
-
-      if (typeof window !== "undefined") {
-        sessionStorage.removeItem("pendingRegistration");
-        sessionStorage.setItem(
-          "sb_nav_state",
-          JSON.stringify({
-            email: emailTrimmed,
-            role: formData.role,
-          }),
-        );
-      }
-
-      setInformationalMessage(
-        "Account created successfully! Redirecting to email verification...",
-      );
-      setTimeout(() => {
-        router.push(`/verify-code?email=${encodeURIComponent(emailTrimmed)}&role=${formData.role}`);
-      }, 1500);
-    } catch (err: any) {
-      console.error("Signup error:", err);
-      setErrorMessage(err?.message || "An unexpected network error occurred.");
-    } finally {
-      setLoading(false);
-    }
+    await submitEmailSignup({
+      email: formData.email,
+      password: formData.password,
+      confirmPassword: formData.confirmPassword,
+      firstName: formData.first_name,
+      lastName: formData.last_name,
+      username: formData.username,
+      role: formData.role,
+      passwordStrength,
+    });
   };
 
-  const handleGoogleSignup = async () => {
-    const provider = new GoogleAuthProvider();
-    setIsGoogleLoading(true);
-    setErrorMessage("");
-
-    try {
-      if (!firebaseAuth) {
-        setErrorMessage("Authentication service is not configured.");
-        return;
-      }
-      const { user } = await signInWithPopup(firebaseAuth, provider);
-      if (!user.email) {
-        setErrorMessage("Google authentication did not provide an email address.");
-        return;
-      }
-
-      const UserInfo = await checkUser(user.email);
-
-      if (UserInfo.exists === true || String(UserInfo.exists).toLowerCase() === "true") {
-        setErrorMessage("Account already exists. Redirecting to Login...");
-        setTimeout(() => {
-          router.push("/login");
-        }, 1500);
-        return;
-      }
-
-      const names = (user.displayName || "").trim().split(" ");
-      const firstName = names[0] || "";
-      const lastName = names.slice(1).join(" ") || "";
-      const usernameBase = firstName.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const generatedUsername = `${usernameBase}${Math.floor(100 + Math.random() * 900)}`;
-
-      setFormData((prev) => ({
-        ...prev,
-        email: user.email || "",
-        first_name: firstName,
-        last_name: lastName,
-        username: generatedUsername,
-      }));
-
-      setInformationalMessage(
-        "Google verified! Please set a password and choose your role to complete signup.",
-      );
-    } catch (error: any) {
-      console.error("Google signup error:", error);
-      setErrorMessage(error?.message || "Google authentication failed.");
-    } finally {
-      setIsGoogleLoading(false)
-    }
-  };
+  const handleGoogleSignup = submitGoogleSignup;
 
   return (
     <AuthLayout
       mode="signup"
-      title="Create Your Account"
-      subtitle="Join thousands of African students, teachers, and parents learning and growing with StudyBuddy."
+      topRightAction={
+        <p className="font-josefin text-sm text-[#40484D]">
+          Already have an account?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Log in
+          </Link>
+        </p>
+      }
     >
-      <div className="space-y-6">
+      <div className="bg-white border border-[#c0c7ce]/50 rounded-xl shadow-[0px_10px_15px_-3px_rgba(0,61,85,0.05),0px_4px_6px_-4px_rgba(0,61,85,0.05)] p-6 sm:p-8 space-y-6">
+        <div className="space-y-1.5">
+          <h1 className="font-lilita text-2xl sm:text-3xl text-[#001E2D] tracking-tight">
+            Create Your Account
+          </h1>
+          <p className="font-josefin text-sm text-[#40484D] leading-relaxed">
+            Join thousands of African students, teachers, and parents learning and growing with StudyBuddy.
+          </p>
+        </div>
+
         {errorMessage && (
           <AuthAlert
             message={errorMessage}
@@ -329,7 +197,7 @@ function SignUpContent() {
         {/* Divider */}
         <div className="relative flex items-center justify-center">
           <div className="border-t border-gray-200 w-full" />
-          <span className="bg-slate-50 px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
+          <span className="bg-white px-3 font-josefin text-xs text-gray-400 uppercase tracking-wider relative">
             or fill out details
           </span>
         </div>

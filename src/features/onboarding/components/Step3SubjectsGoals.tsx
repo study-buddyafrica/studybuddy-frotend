@@ -76,15 +76,87 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
         note: "3 core subjects locked • Electives can be modified anytime",
       };
     }
+    if (curriculum === "university") {
+      return {
+        title: `Target Syllabus: University & Higher Education (${gradeLevel})`,
+        alignment: "CUE / University Aligned",
+        note: "Select your foundational and major courses — electives can be modified anytime",
+      };
+    }
     return {
-      title: `Target Syllabus: CBC Junior Secondary (${gradeLevel})`,
+      title: `Target Syllabus: CBC ${step2Data?.cbcTier === "primary" ? "Primary" : step2Data?.cbcTier === "senior" ? "Senior School" : "Junior Secondary"} (${gradeLevel})`,
       alignment: "Kenya KICD Aligned",
       note: "3 core subjects locked • Electives can be modified anytime",
     };
-  }, [curriculum, gradeLevel]);
+  }, [curriculum, gradeLevel, step2Data?.cbcTier]);
 
-  // Subject catalogs mapped by curriculum
+  // Subject catalogs mapped by curriculum (Kenya KICD aligned for CBC/8-4-4 + University)
   const defaultSubjects = useMemo(() => {
+    if (curriculum === "university") {
+      return [
+        {
+          id: "calc_uni",
+          name: "Calculus & Linear Algebra",
+          description: "Differential calculus, matrices, vector spaces, and applied quantitative analysis.",
+          meta: "12 Core Modules",
+          status: "AI Diagnostic Ready",
+          badge: "Core • High Priority",
+          isCore: true,
+          icon: FaCalculator,
+        },
+        {
+          id: "acad_uni",
+          name: "Academic Writing & Research",
+          description: "Research methodology, APA/IEEE citations, critical analysis, and thesis craft.",
+          meta: "Research & Essays",
+          status: "Active",
+          badge: "Core",
+          isCore: true,
+          icon: FaBookOpen,
+        },
+        {
+          id: "cs_uni",
+          name: "Computing & Data Science",
+          description: "Algorithms, Python programming, database systems, and statistical modeling.",
+          meta: "Lab & Projects",
+          status: "Active",
+          badge: "Core",
+          isCore: true,
+          icon: FaCogs,
+        },
+        {
+          id: "econ_uni",
+          name: "Economics & Finance",
+          description: "Microeconomics, macroeconomic policy, accounting principles, and market analysis.",
+          meta: "Case Studies",
+          status: "Active",
+          badge: "Elective",
+          isCore: false,
+          icon: FaChartLine,
+        },
+        {
+          id: "sci_uni",
+          name: "Applied Sciences & Lab Methods",
+          description: "Biochemistry, organic synthesis, engineering physics, and experimental design.",
+          meta: "Practical Strands",
+          status: "Not enrolled",
+          badge: "Elective",
+          isCore: false,
+          icon: FaFlask,
+        },
+        {
+          id: "gov_uni",
+          name: "Public Policy & East African Studies",
+          description: "Constitutional law, governance, regional integration, and development studies.",
+          meta: "Seminars",
+          status: "Not enrolled",
+          badge: "Elective",
+          isCore: false,
+          icon: FaGlobeAfrica,
+        },
+      ];
+    }
+
     if (curriculum === "844") {
       return [
         {
@@ -215,12 +287,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       ];
     }
 
-    // Default: CBC (Junior Secondary)
+    // Default: Kenyan CBC (KICD-aligned learning areas incl. Kiswahili)
     return [
       {
         id: "math_cbc",
-        name: "Mathematics (CBC JSS)",
-        description: "Numbers, Algebra, Geometry, Data Handling, and Ratio-proportion strands.",
+        name: "Mathematics (KICD CBC)",
+        description: "Numbers, Algebra, Measurement, Geometry, and Data Handling KICD strands.",
         meta: "14 Strands Available",
         status: "AI Diagnostic Ready",
         badge: "Core • High Priority",
@@ -230,7 +302,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       {
         id: "science_cbc",
         name: "Integrated Science",
-        description: "Biology fundamentals, Chemistry properties of matter, Physics mechanics.",
+        description: "Living things, Matter & Mixtures, Force & Energy, and KICD lab inquiry.",
         meta: "12 Practical Modules",
         status: "Active",
         badge: "Core",
@@ -239,9 +311,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "english_cbc",
-        name: "English & Literature",
-        description: "Grammar mechanics, Composition craft, prescribed Set Books analysis, and East African literature.",
-        meta: "Essays & Comprehension",
+        name: "English & Kiswahili (KICD)",
+        description: "Grammar, Composition & Insha, Reading Comprehension, and Fasihi/Literature.",
+        meta: "Languages & Literacy",
         status: "Active",
         badge: "Core",
         isCore: true,
@@ -249,9 +321,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "social_cbc",
-        name: "Social Studies & CRE",
-        description: "Kenyan History & Constitution, Physical Geography of Eastern Africa, and ethics.",
-        meta: "Atlas & Field Studies",
+        name: "Social Studies & CRE/IRE",
+        description: "Kenyan Constitution, East African Geography, Citizenship, and Religious Education.",
+        meta: "KICD Humanities",
         status: "Active",
         badge: "Elective",
         isCore: false,
@@ -260,7 +332,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       {
         id: "agri_cbc",
         name: "Agriculture & Nutrition",
-        description: "Crop production methods, livestock management, poultry farming, and food security.",
+        description: "Soil conservation, crop & livestock production, food preservation, and nutrition.",
         meta: "Practical Projects",
         status: "Not enrolled",
         badge: "Elective",
@@ -269,9 +341,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       },
       {
         id: "tech_cbc",
-        name: "Pre-Technical Studies",
-        description: "Computing fundamentals, Digital literacy, Technical drawing foundations, and entrepreneurship.",
-        meta: "Digital Strand",
+        name: "Pre-Technical & Creative Studies",
+        description: "Technical drawing, Digital literacy, Business & Entrepreneurship, and Creative Arts.",
+        meta: "KICD Applied Strand",
         status: "Not enrolled",
         badge: "Elective",
         isCore: false,
@@ -280,11 +352,14 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
     ];
   }, [curriculum]);
 
-  // Selected subjects state
-  const [selectedSubjectIds, setSelectedSubjectIds] = useState(() => {
-    if (savedData?.selectedSubjectIds) return savedData.selectedSubjectIds;
-    if (initialData?.selectedSubjectIds) return initialData.selectedSubjectIds;
-    // Default: 3 core + 1 elective (e.g. math, science, english, social)
+  // Selected subjects state — ensure IDs always match active curriculum catalog
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>(() => {
+    const validIds = new Set(defaultSubjects.map((s) => s.id));
+    const storedIds = savedData?.selectedSubjectIds || initialData?.selectedSubjectIds;
+    if (Array.isArray(storedIds)) {
+      const matching = storedIds.filter((id: string) => validIds.has(id));
+      if (matching.length > 0) return matching;
+    }
     return defaultSubjects.slice(0, 4).map((s) => s.id);
   });
 
@@ -436,7 +511,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
 
         <p className="font-josefin text-slate-600 text-sm sm:text-base max-w-2xl">
           Choose the subjects you want to master for your {gradeLevel} exams and set your weekly
-          study hours to personalize AI study schedules.
+          study hours to personalize study schedules.
         </p>
       </div>
 
@@ -494,7 +569,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
             </h2>
           </div>
           <p className="font-josefin text-xs text-slate-500">
-            Click any elective card to toggle enrollment in your AI syllabus
+            Click any elective card to toggle enrollment
           </p>
         </div>
 
@@ -686,7 +761,7 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
         <div className="flex items-center gap-2 pt-2 border-t border-slate-100 font-josefin text-xs text-slate-600">
           <FaLightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
           <span>
-            Tip: You can add up to 8 priority topics for targeted AI flashcard revision and diagnostic drills.
+            Tip: You can add up to 8 priority topics for revision sessions.
           </span>
         </div>
       </div>
@@ -697,10 +772,10 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
       <div className="space-y-4 pt-2">
         <div>
           <p className="font-lilita text-xs text-[#00658C] tracking-wider uppercase">
-            03. WEEKLY COMMITMENT & EXAM GOAL
+            03. STUDY GOAL
           </p>
           <h2 className="font-lilita text-xl sm:text-2xl text-slate-900 tracking-wide mt-0.5">
-            Weekly Study Target & AI Tutor Pacing
+            Weekly Study Target
           </h2>
           <p className="font-josefin text-xs text-slate-600 mt-1">
             Determine how aggressively your daily study plan and quiz drills are scheduled.
@@ -746,12 +821,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
               </div>
 
               <p className="font-josefin text-xs text-slate-600 leading-relaxed">
-                ~1 hr / day. Ideal for homework support and steady concept maintenance without exam stress.
+                ~1 hr / day.
               </p>
             </div>
 
             <div className="pt-4 mt-3 border-t border-slate-200/60 font-josefin text-[11px] font-semibold text-[#00658C]">
-              • 2 mini-quizzes / week
+              Ideal for homework support and steady concept maintenance without exam stress.
             </div>
           </div>
 
@@ -797,12 +872,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
               </div>
 
               <p className="font-josefin text-xs text-slate-600 leading-relaxed">
-                ~2 hrs / day. Recommended for top performance and mastering foundational strands.
+                ~2 hrs / day.
               </p>
             </div>
 
             <div className="pt-4 mt-3 border-t border-slate-200/60 font-josefin text-[11px] font-bold text-[#00658C]">
-              • Daily 15-min AI flashcards + 4 quizzes / week
+              Recommended for top performance and mastering foundational strands.
             </div>
           </div>
 
@@ -843,12 +918,12 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
               </div>
 
               <p className="font-josefin text-xs text-slate-600 leading-relaxed">
-                ~3 hrs / day. Complete revision sprint, timed national paper simulations, and mock tournaments.
+                ~3 hrs / day.
               </p>
             </div>
 
             <div className="pt-4 mt-3 border-t border-slate-200/60 font-josefin text-[11px] font-semibold text-[#8C4300]">
-              • Daily diagnostic drills & full mock exams
+              Complete revision sprint, timed national paper simulations, and mock tournaments.
             </div>
           </div>
         </div>
@@ -862,9 +937,9 @@ const Step3SubjectsGoals: React.FC<Step3SubjectsGoalsProps> = ({
             <h4 className="font-lilita text-base sm:text-lg text-slate-900 tracking-wide mt-0.5">
               What target grade are you aiming for this term?
             </h4>
-            <p className="font-josefin text-xs text-slate-600 mt-1 max-w-md">
+            {/* <p className="font-josefin text-xs text-slate-600 mt-1 max-w-md">
               AI questions calibrate their difficulty and step-by-step hints to your grade goal.
-            </p>
+            </p> */}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

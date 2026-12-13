@@ -4,87 +4,83 @@ import {
   FaGraduationCap,
   FaBook,
   FaGlobe,
+  FaUniversity,
   FaSchool,
-  FaUsers,
-  FaCalendarAlt,
-  FaArrowLeft,
   FaArrowRight,
   FaChevronDown,
+  FaUsers,
+  FaUserFriends,
+  FaRegCopy,
 } from "react-icons/fa";
 import { AuthAlert } from "@/components/auth";
 import { onboardingService, onboardingPayloads, getErrorMessage } from "@/services/onboardingService";
 
 export interface Step2AcademicProfileProps {
   onNext?: ((data?: any) => void) | null;
-  onBack?: (() => void) | null;
   initialData?: any;
 }
 
+const SECTION_HEADER_CLASS =
+  "font-josefin font-bold text-xs text-slate-700 tracking-wider uppercase";
+
+const FIELD_LABEL_CLASS =
+  "font-josefin font-bold text-xs text-[#001E2D] flex items-center gap-1.5";
+
 /**
- * Academic Curriculum & Level configuration.
+ * Step 2 — Student Academic Profile (Figma 7:30 + comments 2043160472, 2043156329, 2032455387).
+ * No Back to Step 1 control; single white content surface with consistent section styling.
  */
 const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
   onNext = null,
-  onBack = null,
   initialData = null,
 }) => {
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  // Retrieve saved Step 2 data if previously entered
   const savedData = (() => {
     try {
-      const stored = sessionStorage.getItem("studentOnboardingStep2");
+      const stored = typeof window !== "undefined" ? sessionStorage.getItem("studentOnboardingStep2") : null;
       return stored ? JSON.parse(stored) : null;
-    } catch (_e: any) {
+    } catch {
       return null;
     }
   })();
 
-  // Curriculum selection: "cbc" | "844" | "cambridge"
-  const [curriculum, setCurriculum] = useState(
+  const [curriculum, setCurriculum] = useState<string>(
     initialData?.curriculum || savedData?.curriculum || "cbc",
   );
-
-  // Sub-tier for CBC: "primary" | "junior" | "senior"
-  const [cbcTier, setCbcTier] = useState(
+  const [cbcTier, setCbcTier] = useState<string>(
     initialData?.cbcTier || savedData?.cbcTier || "junior",
   );
-
-  // Grade / Class level
-  const [gradeLevel, setGradeLevel] = useState(
+  const [gradeLevel, setGradeLevel] = useState<string>(
     initialData?.gradeLevel ||
       savedData?.gradeLevel ||
       "Junior Secondary - Grade 8 (JSS 2)",
   );
-
-  // Target National Exam Year
-  const [targetExamYear, setTargetExamYear] = useState(
-    initialData?.targetExamYear || savedData?.targetExamYear || "2025",
+  const [targetExamYear, setTargetExamYear] = useState<string>(
+    initialData?.targetExamYear || savedData?.targetExamYear || "2027",
   );
-
-  // School name (optional)
-  const [schoolName, setSchoolName] = useState(
-    initialData?.schoolName || savedData?.schoolName || "Nairobi Academy – Karen Campus",
+  const [schoolName, setSchoolName] = useState<string>(
+    initialData?.schoolName ?? savedData?.schoolName ?? "",
   );
-
-  // Study Group Auto-Enrollment toggle
-  const [autoEnrollGroup, setAutoEnrollGroup] = useState(
-    initialData?.autoEnrollGroup !== undefined
-      ? initialData.autoEnrollGroup
-      : savedData?.autoEnrollGroup !== undefined
-        ? savedData.autoEnrollGroup
-        : true,
+  const [autoEnrollStudyGroup, setAutoEnrollStudyGroup] = useState<boolean>(
+    initialData?.autoEnrollStudyGroup ?? savedData?.autoEnrollStudyGroup ?? true,
   );
+  const [parentEmail, setParentEmail] = useState<string>(
+    initialData?.parentEmail ?? savedData?.parentEmail ?? "",
+  );
+  const [parentNotice, setParentNotice] = useState<string>("");
 
-  // Dynamic Grade Options based on selected Curriculum & Tier
   const getGradeOptions = () => {
     if (curriculum === "cbc") {
       if (cbcTier === "primary") {
         return [
-          "CBC Grade 4",
-          "CBC Grade 5",
-          "CBC Grade 6 (KPSEA Candidate)",
+          "Primary - Grade 1",
+          "Primary - Grade 2",
+          "Primary - Grade 3",
+          "Primary - Grade 4",
+          "Primary - Grade 5",
+          "Primary - Grade 6 (KPSEA Candidate)",
         ];
       }
       if (cbcTier === "senior") {
@@ -94,7 +90,6 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
           "Senior School - Grade 12 (National Assessment)",
         ];
       }
-      // Junior Secondary (Default)
       return [
         "Junior Secondary - Grade 7 (JSS 1)",
         "Junior Secondary - Grade 8 (JSS 2)",
@@ -104,8 +99,6 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
 
     if (curriculum === "844") {
       return [
-        "Class 7 (Primary)",
-        "Class 8 (KCPE Revision)",
         "Secondary - Form 1",
         "Secondary - Form 2",
         "Secondary - Form 3",
@@ -113,7 +106,17 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       ];
     }
 
-    // Cambridge / International
+    if (curriculum === "university") {
+      return [
+        "Undergraduate — Year 1",
+        "Undergraduate — Year 2",
+        "Undergraduate — Year 3",
+        "Undergraduate — Year 4+",
+        "Postgraduate / Masters",
+        "TVET / Diploma & Higher Ed",
+      ];
+    }
+
     return [
       "Year 7 (Key Stage 3)",
       "Year 8 (Key Stage 3)",
@@ -125,21 +128,30 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     ];
   };
 
-  const handleCurriculumSelect = (selectedKey: any) => {
+  const handleCurriculumSelect = (selectedKey: string) => {
     setCurriculum(selectedKey);
     if (selectedKey === "cbc") {
-      setGradeLevel("Junior Secondary - Grade 8 (JSS 2)");
+      setGradeLevel(
+        cbcTier === "primary"
+          ? "Primary - Grade 6 (KPSEA Candidate)"
+          : cbcTier === "senior"
+            ? "Senior School - Grade 10"
+            : "Junior Secondary - Grade 8 (JSS 2)",
+      );
     } else if (selectedKey === "844") {
       setGradeLevel("Secondary - Form 4 (KCSE Candidate)");
+    } else if (selectedKey === "university") {
+      setGradeLevel("Undergraduate — Year 1");
     } else {
       setGradeLevel("Year 11 (IGCSE Candidate)");
     }
   };
 
-  const handleCbcTierSelect = (tierKey: any) => {
+  const handleCbcTierSelect = (tierKey: string) => {
+    setCurriculum("cbc");
     setCbcTier(tierKey);
     if (tierKey === "primary") {
-      setGradeLevel("CBC Grade 6 (KPSEA Candidate)");
+      setGradeLevel("Primary - Grade 6 (KPSEA Candidate)");
     } else if (tierKey === "senior") {
       setGradeLevel("Senior School - Grade 10");
     } else {
@@ -147,7 +159,18 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
     }
   };
 
-  const handleProceed = async (e: any) => {
+  const handleParentInviteClick = () => {
+    const trimmed = parentEmail.trim();
+    if (trimmed && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setParentNotice("Please enter a valid parent or guardian email address.");
+      return;
+    }
+    setParentNotice(
+      "Parent invite and link-code generation are not yet supported by the onboarding API. You can connect a parent later from your dashboard.",
+    );
+  };
+
+  const handleProceed = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (loading) return;
 
@@ -157,7 +180,8 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       gradeLevel,
       targetExamYear,
       schoolName: schoolName.trim(),
-      autoEnrollGroup,
+      autoEnrollStudyGroup,
+      parentEmail: parentEmail.trim(),
     };
 
     sessionStorage.setItem("studentOnboardingStep2", JSON.stringify(step2Payload));
@@ -167,8 +191,9 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
       setErrorMessage("");
       try {
         const apiPayload = onboardingPayloads.studentStep2({
-          curriculum_type: curriculum,
+          curriculum_type: curriculum === "university" ? "OTHER" : curriculum,
           education_level_id: null,
+          education_level_code: curriculum === "university" ? "university" : "k12",
           grade_id: null,
           school_name: schoolName.trim(),
           gender: "",
@@ -199,23 +224,20 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
   ];
 
   return (
-    <div className="space-y-8 animate-fadeIn" data-node-id="7:30">
-      {/* ========================================================================= */}
-      {/* Top Heading Block                                                         */}
-      {/* ========================================================================= */}
-      <div className="space-y-3">
-        {/* Heading 1 */}
-        <h1 className="text-3xl sm:text-4xl font-lilita text-[#001E2D] tracking-tight">
-          Tell us about your academic curriculum
+    <div
+      className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-8 animate-fadeIn"
+      data-node-id="7:30"
+    >
+      {/* Top Heading Block */}
+      <div className="space-y-2">
+        <h1 className="text-2xl sm:text-3xl font-lilita text-[#001E2D] tracking-tight">
+          Set Up Your Academic Profile
         </h1>
-
-        {/* Subtitle */}
-        <p className="font-josefin text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-          Select your active curriculum so StudyBuddy Africa can customize notes, past revision papers, and AI quizzes according to your national syllabus.
+        <p className="font-josefin text-[#40484D] text-sm sm:text-base leading-relaxed max-w-2xl">
+          Tell us your curriculum and grade so we match you with the right educators.
         </p>
       </div>
 
-      {/* Global Alerts */}
       {errorMessage && (
         <AuthAlert
           variant="error"
@@ -224,32 +246,30 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
         />
       )}
 
-      {/* ========================================================================= */}
-      {/* Section 1: Choose Your Syllabus (3 Selectable Cards)                       */}
-      {/* ========================================================================= */}
+      {/* Section 1: Curriculum Cards (3 on row 1, University as same-size 4th card on row 2) */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <label className="font-josefin font-bold text-xs text-slate-700 tracking-wider uppercase">
-            1. Choose Your National or International Syllabus
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <label className={SECTION_HEADER_CLASS}>
+            1. Select Your Curriculum
           </label>
           <span className="font-josefin text-xs text-[#00658C]">
             You can modify this later in profile settings
           </span>
         </div>
 
-        {/* 3 Curriculum Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {/* Card A: Kenyan CBC */}
-          <div
+          <button
+            type="button"
             onClick={() => handleCurriculumSelect("cbc")}
-            className={`cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
+            className={`text-left cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
               curriculum === "cbc"
-                ? "bg-white border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/15"
+                ? "bg-[#EAF5FF]/60 border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/10"
                 : "bg-white border border-slate-200 hover:border-slate-300"
             }`}
           >
             <div>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-[#DEF0FF] text-[#00658C] flex items-center justify-center">
                   <FaGraduationCap className="w-5 h-5" />
                 </div>
@@ -260,148 +280,177 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
                   </span>
                 )}
               </div>
-
-              <h3 className="font-lilita text-slate-900 text-lg tracking-wide">
+              <h3 className="font-lilita text-[#001E2D] text-lg tracking-wide">
                 Kenyan CBC
               </h3>
               <p className="font-josefin text-xs text-slate-500 mt-1 leading-relaxed">
-                Competency Based Curriculum with strand-by-strand assessments, projects & formative grading.
+                Competency Based Curriculum
               </p>
             </div>
-
-            {/* Sub-tier Pills (Only for CBC) */}
-            <div className="mt-5 pt-3 border-t border-slate-100 space-y-2">
-              <span className="font-josefin font-bold text-[10px] text-slate-400 uppercase tracking-wider block">
-                Select Tier:
-              </span>
-              <div className="flex flex-col gap-1.5 font-josefin">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCbcTierSelect("primary");
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-left transition-all ${
-                    curriculum === "cbc" && cbcTier === "primary"
-                      ? "bg-[#003D55] text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                >
-                  Primary (Grades 1–6)
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCbcTierSelect("junior");
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-left transition-all ${
-                    curriculum === "cbc" && cbcTier === "junior"
-                      ? "bg-[#003D55] text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                >
-                  Junior Secondary (7–9)
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCbcTierSelect("senior");
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-left transition-all ${
-                    curriculum === "cbc" && cbcTier === "senior"
-                      ? "bg-[#003D55] text-white shadow-sm"
-                      : "bg-slate-100 text-slate-700 hover:bg-slate-200"
-                  }`}
-                >
-                  Senior School (10–12)
-                </button>
-              </div>
+            <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-josefin font-semibold text-slate-600">
+              <span>Grade 1 &ndash; Grade 12</span>
+              <FaArrowRight className="w-3 h-3 text-[#01B0F1]" />
             </div>
-          </div>
+          </button>
 
-          {/* Card B: 8-4-4 System */}
-          <div
+          {/* Card B: 8-4-4 System / KCSE */}
+          <button
+            type="button"
             onClick={() => handleCurriculumSelect("844")}
-            className={`cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
+            className={`text-left cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
               curriculum === "844"
-                ? "bg-white border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/15"
+                ? "bg-[#EAF5FF]/60 border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/10"
                 : "bg-white border border-slate-200 hover:border-slate-300"
             }`}
           >
             <div>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-[#FEF3C7] text-[#D97706] flex items-center justify-center">
                   <FaBook className="w-5 h-5" />
                 </div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold font-josefin">
-                  National Exam Focus
-                </span>
+                {curriculum === "844" ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#01B0F1] text-white text-[11px] font-bold font-josefin">
+                    <FaCheck className="w-2.5 h-2.5" />
+                    Selected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-[10px] font-bold font-josefin">
+                    National Exam Focus
+                  </span>
+                )}
               </div>
-
-              <h3 className="font-lilita text-slate-900 text-lg tracking-wide">
-                8–4–4 System
+              <h3 className="font-lilita text-[#001E2D] text-lg tracking-wide">
+                8&ndash;4&ndash;4 System / KCSE
               </h3>
               <p className="font-josefin text-xs text-slate-500 mt-1 leading-relaxed">
-                KCSE syllabus, KNEC past papers, marking schemes, and topic-by-topic breakdowns for Form 1 through Form 4.
+                National Secondary
               </p>
             </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-josefin font-semibold text-slate-500">
-              <span>Form 1 – Form 4</span>
+            <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-josefin font-semibold text-slate-600">
+              <span>Form 1 &ndash; Form 4</span>
               <FaArrowRight className="w-3 h-3 text-[#01B0F1]" />
             </div>
-          </div>
+          </button>
 
           {/* Card C: Cambridge & IGCSE */}
-          <div
+          <button
+            type="button"
             onClick={() => handleCurriculumSelect("cambridge")}
-            className={`cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
+            className={`text-left cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
               curriculum === "cambridge"
-                ? "bg-white border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/15"
+                ? "bg-[#EAF5FF]/60 border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/10"
                 : "bg-white border border-slate-200 hover:border-slate-300"
             }`}
           >
             <div>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center justify-between mb-4">
                 <div className="w-10 h-10 rounded-xl bg-[#DEF0FF] text-[#00658C] flex items-center justify-center">
                   <FaGlobe className="w-5 h-5" />
                 </div>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#DEF0FF] text-[#00658C] text-[10px] font-bold font-josefin">
-                  International
-                </span>
+                {curriculum === "cambridge" ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#01B0F1] text-white text-[11px] font-bold font-josefin">
+                    <FaCheck className="w-2.5 h-2.5" />
+                    Selected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#DEF0FF] text-[#00658C] text-[10px] font-bold font-josefin">
+                    International
+                  </span>
+                )}
               </div>
-
-              <h3 className="font-lilita text-slate-900 text-lg tracking-wide">
-                Cambridge & IGCSE
+              <h3 className="font-lilita text-[#001E2D] text-lg tracking-wide">
+                Cambridge &amp; IGCSE
               </h3>
               <p className="font-josefin text-xs text-slate-500 mt-1 leading-relaxed">
-                Edexcel & Cambridge International curriculum, Checkpoint, O-Level & A-Level revision modules.
+                International
               </p>
             </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-josefin font-semibold text-slate-500">
-              <span>Years 7 – 13</span>
+            <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-josefin font-semibold text-slate-600">
+              <span>Years 7 &ndash; 13</span>
               <FaArrowRight className="w-3 h-3 text-[#01B0F1]" />
             </div>
-          </div>
+          </button>
+
+          {/* Card D: University & Higher Education (same-size 4th card, Figma comment 2043156329) */}
+          <button
+            type="button"
+            onClick={() => handleCurriculumSelect("university")}
+            className={`text-left cursor-pointer rounded-2xl p-5 transition-all flex flex-col justify-between relative ${
+              curriculum === "university"
+                ? "bg-[#EAF5FF]/60 border-2 border-[#01B0F1] shadow-md ring-4 ring-[#01B0F1]/10"
+                : "bg-white border border-slate-200 hover:border-slate-300"
+            }`}
+          >
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-10 h-10 rounded-xl bg-[#DEF0FF] text-[#00658C] flex items-center justify-center">
+                  <FaUniversity className="w-5 h-5" />
+                </div>
+                {curriculum === "university" ? (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#01B0F1] text-white text-[11px] font-bold font-josefin">
+                    <FaCheck className="w-2.5 h-2.5" />
+                    Selected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#DEF0FF] text-[#00658C] text-[10px] font-bold font-josefin">
+                    Higher Ed &amp; TVET
+                  </span>
+                )}
+              </div>
+              <h3 className="font-lilita text-[#001E2D] text-lg tracking-wide">
+                University &amp; Higher Education
+              </h3>
+              <p className="font-josefin text-xs text-slate-500 mt-1 leading-relaxed">
+                Degrees, Diplomas &amp; TVET
+              </p>
+            </div>
+            <div className="mt-5 pt-3 border-t border-slate-200/70 flex items-center justify-between text-xs font-josefin font-semibold text-slate-600">
+              <span>Year 1 &ndash; Postgraduate</span>
+              <FaArrowRight className="w-3 h-3 text-[#01B0F1]" />
+            </div>
+          </button>
         </div>
       </div>
 
-      {/* ========================================================================= */}
-      {/* Section 2: Class, Institution & Target Year                               */}
-      {/* ========================================================================= */}
-      <div className="bg-white rounded-2xl p-6 sm:p-8 shadow-sm border border-slate-200/80 space-y-6">
-        <h2 className="font-lilita text-xl sm:text-2xl text-[#001E2D] tracking-wide">
-          2. Class, Institution & Target Year
+      {/* Section 2: Class, Institution & Target Year (consistent section styling) */}
+      <div className="space-y-5 pt-2 border-t border-slate-100">
+        <h2 className={SECTION_HEADER_CLASS}>
+          2. Class, Institution &amp; Target Year
         </h2>
+
+        {/* CBC Level Tier Selector when Kenyan CBC is active */}
+        {curriculum === "cbc" && (
+          <div className="space-y-2">
+            <span className={FIELD_LABEL_CLASS}>
+              CBC Education Tier
+            </span>
+            <div className="flex flex-wrap gap-2 font-josefin">
+              {[
+                { id: "primary", label: "Primary (Grades 1–6)" },
+                { id: "junior", label: "Junior Secondary (7–9)" },
+                { id: "senior", label: "Senior School (10–12)" },
+              ].map((tier) => (
+                <button
+                  key={tier.id}
+                  type="button"
+                  onClick={() => handleCbcTierSelect(tier.id)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                    cbcTier === tier.id
+                      ? "bg-[#003D55] text-white shadow-sm"
+                      : "bg-[#EAF5FF]/70 text-slate-700 border border-[#C4E7FF] hover:border-[#01B0F1]"
+                  }`}
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Row: Grade Level & Target National Exam Year */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Current Class / Grade Level */}
           <div className="space-y-2">
-            <label className="font-josefin font-bold text-xs text-slate-700 tracking-wider uppercase flex items-center gap-1.5">
+            <label className={FIELD_LABEL_CLASS}>
               <span>Current Class / Grade Level</span>
               <span className="text-red-500">*</span>
             </label>
@@ -409,7 +458,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
               <select
                 value={gradeLevel}
                 onChange={(e) => setGradeLevel(e.target.value)}
-                className="w-full pl-4 pr-10 py-3 bg-slate-50 border border-slate-300 rounded-xl font-josefin text-sm text-slate-900 font-semibold focus:outline-none focus:border-[#01B0F1] focus:bg-white appearance-none cursor-pointer"
+                className="w-full pl-4 pr-10 py-3 bg-[#EAF5FF]/60 border border-[#C4E7FF] rounded-xl font-josefin text-sm text-[#001E2D] font-semibold focus:outline-none focus:border-[#01B0F1] focus:bg-white appearance-none cursor-pointer"
               >
                 {getGradeOptions().map((opt) => (
                   <option key={opt} value={opt}>
@@ -417,27 +466,25 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
                   </option>
                 ))}
               </select>
-              <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+              <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-500">
                 <FaChevronDown className="w-3 h-3" />
               </div>
             </div>
-            <p className="text-[11px] text-slate-500 font-josefin">
+            <p className="text-[11px] text-slate-500 font-josefin leading-relaxed">
               Coursework and mock assessments will match this specific grade standard.
             </p>
           </div>
 
-          {/* Target National Exam Year */}
           <div className="space-y-2">
-            <label className="font-josefin font-bold text-xs text-slate-700 tracking-wider uppercase flex items-center gap-1.5">
-              <FaCalendarAlt className="w-3 h-3 text-[#00658C]" />
+            <label className={FIELD_LABEL_CLASS}>
               <span>Target National Exam Year</span>
               <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { year: "2024", label: "Immediate" },
-                { year: "2025", label: "Selected" },
-                { year: "2026+", label: "Future" },
+                { year: "2026", label: "Immediate" },
+                { year: "2027", label: "Selected" },
+                { year: "2028+", label: "Future" },
               ].map((item) => {
                 const isSelected = targetExamYear === item.year;
                 return (
@@ -445,7 +492,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
                     key={item.year}
                     type="button"
                     onClick={() => setTargetExamYear(item.year)}
-                    className={`py-2 px-3 rounded-xl border text-center transition-all font-josefin ${
+                    className={`py-2 px-3 rounded-xl border text-center transition-all font-josefin cursor-pointer ${
                       isSelected
                         ? "bg-[#DEF0FF] border-[#01B0F1] shadow-sm ring-2 ring-[#01B0F1]/20"
                         : "bg-slate-50 border-slate-200 hover:bg-slate-100"
@@ -459,7 +506,7 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
                       {item.year}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold block uppercase ${
+                      className={`text-[11px] font-semibold block ${
                         isSelected ? "text-[#00658C]" : "text-slate-400"
                       }`}
                     >
@@ -469,102 +516,155 @@ const Step2AcademicProfile: React.FC<Step2AcademicProfileProps> = ({
                 );
               })}
             </div>
-            <p className="text-[11px] text-slate-500 font-josefin">
-              SBA creates a custom countdown pacing calendar for your exam timetable.
+            <p className="text-[11px] text-slate-500 font-josefin leading-relaxed">
+              StudyBuddy creates a custom countdown pacing calendar for your exam timetable.
             </p>
           </div>
         </div>
 
         {/* School or Institution Name */}
-        <div className="space-y-2 pt-2">
-          <label className="font-josefin font-bold text-xs text-slate-700 tracking-wider uppercase flex items-center gap-1.5">
-            <FaSchool className="w-3.5 h-3.5 text-[#00658C]" />
+        <div className="space-y-2 pt-1">
+          <label className={FIELD_LABEL_CLASS}>
             <span>School or Institution Name (Optional)</span>
           </label>
-          <input
-            type="text"
-            value={schoolName}
-            onChange={(e) => setSchoolName(e.target.value)}
-            placeholder="e.g. Alliance High School, Nairobi"
-            className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-josefin text-sm text-slate-900 focus:outline-none focus:border-[#01B0F1] focus:bg-white"
-          />
+          <div className="relative">
+            <FaSchool className="w-4 h-4 text-[#00658C] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={schoolName}
+              onChange={(e) => setSchoolName(e.target.value)}
+              placeholder="e.g. Nairobi Academy – Karen Campus"
+              className="w-full pl-11 pr-4 py-3 bg-[#EAF5FF]/60 border border-[#C4E7FF] rounded-xl font-josefin text-sm text-[#001E2D] placeholder:text-slate-400 focus:outline-none focus:border-[#01B0F1] focus:bg-white"
+            />
+          </div>
 
-          {/* Popular Suggestions Chips */}
+          {/* Popular Suggestions */}
           <div className="flex flex-wrap items-center gap-2 pt-1 font-josefin text-xs">
-            <span className="text-slate-400">Popular suggestions:</span>
-            {popularSchools.map((school) => (
-              <button
-                key={school}
-                type="button"
-                onClick={() => setSchoolName(school)}
-                className="px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-[#DEF0FF] hover:text-[#00658C] text-slate-600 transition-colors text-[11px]"
-              >
-                {school}
-              </button>
+            <span className="font-semibold text-[#00658C]">Popular suggestions:</span>
+            {popularSchools.map((school, idx) => (
+              <React.Fragment key={school}>
+                <button
+                  type="button"
+                  onClick={() => setSchoolName(school)}
+                  className="underline underline-offset-2 text-slate-600 hover:text-[#00658C] transition-colors text-xs cursor-pointer"
+                >
+                  {school}
+                </button>
+                {idx < popularSchools.length - 1 && (
+                  <span className="text-slate-300">&bull;</span>
+                )}
+              </React.Fragment>
             ))}
           </div>
         </div>
+      </div>
 
-        {/* Curriculum Study Group Auto-Enrollment Card */}
-        <div className="bg-[#EAF5FF] rounded-xl p-4 sm:p-5 flex items-center justify-between gap-4 border border-[#01B0F1]/20">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#00658C]/10 text-[#00658C] flex items-center justify-center shrink-0">
-              <FaUsers className="w-5 h-5" />
+      {/* Section 3: Curriculum Study Group Auto-Enrollment Callout (Figma 7:30) */}
+      <div className="rounded-xl bg-[#EAF5FF]/70 border border-[#C4E7FF] px-4 py-3.5 flex items-center justify-between gap-4">
+        <div className="flex items-start sm:items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-[#DEF0FF] text-[#00658C] flex items-center justify-center shrink-0">
+            <FaUsers className="w-4 h-4" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-josefin font-bold text-xs sm:text-sm text-[#001E2D] leading-snug">
+              Curriculum Study Group Auto-Enrollment
+            </p>
+            <p className="font-josefin text-xs text-slate-600 mt-0.5 leading-relaxed">
+              Join peer study discussion channels matched to your selected curriculum and grade level.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={autoEnrollStudyGroup}
+          aria-label="Curriculum Study Group Auto-Enrollment"
+          onClick={() => setAutoEnrollStudyGroup((prev) => !prev)}
+          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#01B0F1]/40 ${
+            autoEnrollStudyGroup ? "bg-[#00658C]" : "bg-slate-300"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+              autoEnrollStudyGroup ? "translate-x-5" : "translate-x-0"
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Section 4: Have a Parent / Guardian? Card (Figma 7:30, honest contract handling) */}
+      <div className="rounded-xl bg-[#EAF5FF]/70 border border-[#C4E7FF] p-4 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-[#DEF0FF] text-[#00658C] flex items-center justify-center shrink-0">
+              <FaUserFriends className="w-4 h-4" />
             </div>
-            <div>
-              <p className="font-lilita text-slate-900 text-sm sm:text-base tracking-wide">
-                Curriculum Study Group Auto-Enrollment
+            <div className="min-w-0">
+              <p className="font-josefin font-bold text-xs sm:text-sm text-[#001E2D] leading-snug">
+                Have a Parent / Guardian?
               </p>
-              <p className="font-josefin text-xs text-slate-600 mt-0.5">
-                Over 1,420 Grade 8 CBC students are currently active in discussion channels.
+              <p className="font-josefin text-xs text-slate-600 mt-0.5 leading-relaxed">
+                Share a link code or enter parent email so parents can track attendance &amp; feedback.
               </p>
             </div>
           </div>
 
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#C4E7FF] text-xs font-josefin shrink-0 self-start">
+            <span className="text-slate-500">Link Code:</span>
+            <span className="font-bold text-slate-600">Available after setup</span>
+            <button
+              type="button"
+              disabled
+              title="Link code generation is not yet supported by the onboarding API"
+              aria-label="Copy parent link code (unavailable until backend support)"
+              className="text-slate-400 cursor-not-allowed p-0.5"
+            >
+              <FaRegCopy className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <input
+            type="email"
+            value={parentEmail}
+            onChange={(e) => {
+              setParentEmail(e.target.value);
+              if (parentNotice) setParentNotice("");
+            }}
+            placeholder="Optional: Enter parent or guardian email"
+            className="flex-1 px-3.5 py-2.5 bg-white border border-[#C4E7FF] rounded-lg font-josefin text-xs sm:text-sm text-[#001E2D] placeholder:text-slate-400 focus:outline-none focus:border-[#01B0F1]"
+          />
           <button
             type="button"
-            onClick={() => setAutoEnrollGroup(!autoEnrollGroup)}
-            className={`w-11 h-6 rounded-full transition-colors relative p-0.5 shrink-0 ${
-              autoEnrollGroup ? "bg-[#01B0F1]" : "bg-slate-300"
-            }`}
+            onClick={handleParentInviteClick}
+            className="px-4 py-2.5 rounded-lg bg-[#DEF0FF] hover:bg-[#C4E7FF] text-[#00658C] font-josefin font-bold text-xs transition-colors cursor-pointer shrink-0"
           >
-            <div
-              className={`w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
-                autoEnrollGroup ? "translate-x-5" : "translate-x-0"
-              }`}
-            />
+            Send Invite
           </button>
         </div>
+
+        {parentNotice && (
+          <p className="font-josefin text-xs text-[#00658C] bg-white/80 border border-[#C4E7FF] rounded-lg px-3 py-2">
+            {parentNotice}
+          </p>
+        )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* Navigation Action Footer                                                  */}
-      {/* ========================================================================= */}
-      <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200 font-josefin">
+      {/* Navigation Footer — No Back to Step 1 on Step 2 */}
+      <div className="pt-4 flex items-center justify-end border-t border-slate-100 font-josefin">
         <button
           type="button"
-          onClick={() => {
-            if (typeof onBack === "function") onBack();
-          }}
-          className="text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 flex items-center gap-2 transition-colors order-2 sm:order-1"
+          disabled={loading}
+          onClick={handleProceed}
+          className={`w-full sm:w-auto px-7 py-3.5 rounded-xl font-lilita text-base tracking-wide text-white bg-[#003D55] hover:bg-[#015575] hover:shadow-lg transition-all shadow-md flex items-center justify-center gap-2 ${
+            loading ? "opacity-75 cursor-wait" : "cursor-pointer"
+          }`}
         >
-          <FaArrowLeft className="w-3 h-3" />
-          Previous Step
+          <span>{loading ? "Saving Profile..." : "Next Step: Subjects & Goals"}</span>
+          <FaArrowRight className="w-3.5 h-3.5" />
         </button>
-
-        <div className="w-full sm:w-auto order-1 sm:order-2">
-          <button
-            type="button"
-            disabled={loading}
-            onClick={handleProceed}
-            className={`w-full sm:w-auto px-7 py-3.5 rounded-xl font-lilita text-base tracking-wide text-white bg-[#003D55] hover:bg-[#015575] hover:shadow-lg transition-all shadow-md flex items-center justify-center gap-2 ${
-              loading ? "opacity-75 cursor-wait" : "cursor-pointer"
-            }`}
-          >
-            <span>{loading ? "Saving Profile..." : "Next Step: Subjects & Goals"}</span>
-            <FaArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useNextLocation } from "@/utils/navigationCompat";
 import OnboardingLayout from "@/features/onboarding/components/OnboardingLayout";
-import Step1AccountOtp from "@/features/onboarding/components/Step1AccountOtp";
 import Step2AcademicProfile from "@/features/onboarding/components/Step2AcademicProfile";
 import Step3SubjectsGoals from "@/features/onboarding/components/Step3SubjectsGoals";
 import Step4DashboardLaunch from "@/features/onboarding/components/Step4DashboardLaunch";
-import Step1TeacherAccountOtp from "@/features/onboarding/components/Step1TeacherAccountOtp";
 import Step2TeacherProfile from "@/features/onboarding/components/Step2TeacherProfile";
 import Step3TeacherQualifications from "@/features/onboarding/components/Step3TeacherQualifications";
 import Step4TeacherDashboardLaunch from "@/features/onboarding/components/Step4TeacherDashboardLaunch";
@@ -17,7 +15,11 @@ import Step4ParentDashboardLaunch from "@/features/onboarding/components/Step4Pa
 import { FaGraduationCap } from "react-icons/fa";
 import { authStorage } from "@/lib/authStorage";
 import { onboardingService } from "@/services/onboardingService";
-import { getDashboardPath, stepNumberFromOnboardingStep } from "@/utils/onboardingRoutes";
+import {
+  clampOnboardingStep,
+  getDashboardPath,
+  stepNumberFromOnboardingStep,
+} from "@/utils/onboardingRoutes";
 
 export interface OnboardingWizardProps {
   initialStep?: number;
@@ -25,48 +27,37 @@ export interface OnboardingWizardProps {
 
 /**
  * OnboardingWizard: Master container for role-based onboarding (Student, Teacher, Parent).
- * Manages steps, role detection, state persistence, and seamless transitions.
+ * Enforces post-OTP entry at Step 2 for Student & Teacher (Step 1 is never re-opened inside onboarding).
  */
-const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) => {
+const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 2 }) => {
   const searchParams = useSearchParams();
   const location = useNextLocation();
   const router = useRouter();
-  const navigate = (to: string, opts?: { replace?: boolean }) => {
-    if (opts?.replace) router.replace(to);
-    else router.push(to);
-  };
-
-  // Read step from URL param if available (?step=1, ?step=2)
-  const rawStep = searchParams.get("step");
-  const stepParam = rawStep ? parseInt(rawStep, 10) : NaN;
-  const [currentStep, setCurrentStep] = useState(
-    stepParam >= 1 && stepParam <= 4 ? stepParam : initialStep,
+  const navigate = useCallback(
+    (to: string, opts?: { replace?: boolean }) => {
+      if (opts?.replace) router.replace(to);
+      else router.push(to);
+    },
+    [router],
   );
-
-  // Sync step if URL search param changes
-  useEffect(() => {
-    if (stepParam >= 1 && stepParam <= 4 && stepParam !== currentStep) {
-      setCurrentStep(stepParam);
-    }
-  }, [stepParam, currentStep]);
 
   // Retrieve staged registration data (from /signup or session storage)
   const [registrationData] = useState(() => {
     if (location.state?.registrationData) {
       return location.state.registrationData;
     }
-    const stored = sessionStorage.getItem("pendingRegistration");
+    const stored = typeof window !== "undefined" ? sessionStorage.getItem("pendingRegistration") : null;
     if (stored) {
       try {
         return JSON.parse(stored);
-      } catch (_e: any) {
+      } catch {
         return null;
       }
     }
     return null;
   });
 
-  // Determine active role: URL path (/onboarding/:role) > query param (?role=) > location state > registration data > session storage > student default
+  // Determine active role: URL path (/onboarding/:role) > query param (?role=) > state > session > student
   const pathRole = location.pathname.startsWith("/onboarding/")
     ? location.pathname.replace("/onboarding/", "").split("/")[0]
     : null;
@@ -76,27 +67,52 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
     roleParam ||
     location.state?.role ||
     registrationData?.role ||
-    sessionStorage.getItem("userRole") ||
+    (typeof window !== "undefined" ? sessionStorage.getItem("userRole") : null) ||
     "student"
   ).toLowerCase();
 
-  const email =
-    location.state?.email ||
-    registrationData?.email ||
-    "";
+  // Read and clamp step from URL param; Student/Teacher always clamp to [2..4].
+  const rawStep = searchParams.get("step");
+  const parsedStep = rawStep ? parseInt(rawStep, 10) : NaN;
+  const initialClamped = clampOnboardingStep(
+    role,
+    Number.isFinite(parsedStep) ? parsedStep : initialStep,
+  );
+  const [currentStep, setCurrentStep] = useState<number>(initialClamped);
 
+  const email = location.state?.email || registrationData?.email || "";
   const phone =
     location.state?.phone ||
     registrationData?.phone ||
     registrationData?.phone_number ||
     "";
 
-  // Keep URL in sync with step and role
-  const goToStep = (stepNumber: number) => {
-    setCurrentStep(stepNumber);
-    const base = `/onboarding/${role === "teacher" || role === "parent" ? role : "student"}`;
-    navigate(`${base}?step=${stepNumber}`, { replace: true });
-  };
+  // Keep URL in sync with step and role; never allow Student/Teacher back to ?step=1
+  const goToStep = useCallback(
+    (stepNumber: number) => {
+      const clamped = clampOnboardingStep(role, stepNumber);
+      setCurrentStep(clamped);
+      const base = `/onboarding/${role === "teacher" || role === "parent" ? role : "student"}`;
+      navigate(`${base}?step=${clamped}`, { replace: true });
+    },
+    [navigate, role],
+  );
+
+  // Sync step if URL search param changes (including browser back/forward attempts to ?step=1)
+  useEffect(() => {
+    if (role !== "parent" && rawStep === "1") {
+      goToStep(2);
+      return;
+    }
+    if (Number.isFinite(parsedStep)) {
+      const clamped = clampOnboardingStep(role, parsedStep);
+      if (clamped !== parsedStep) {
+        goToStep(clamped);
+      } else if (clamped !== currentStep) {
+        setCurrentStep(clamped);
+      }
+    }
+  }, [rawStep, parsedStep, role, currentStep, goToStep]);
 
   // Hydration & Resume Guard (SAD SBA-SAD-2026-006 §7 & PR #38)
   useEffect(() => {
@@ -123,7 +139,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
           return;
         }
 
-        // Hydrate draft data into sessionStorage if available (supports nested step keys or flat backend dictionary)
+        // Hydrate draft data into sessionStorage if available
         if (data.draft_data && typeof data.draft_data === "object") {
           try {
             const draft = data.draft_data;
@@ -135,36 +151,34 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 idNumber: draft.national_identity_number || "",
                 tscNumber: draft.tsc_number || "",
                 experienceYears:
-                  draft.experience != null
-                    ? `${draft.experience} yrs`
-                    : "1–3 yrs",
+                  draft.experience != null ? `${draft.experience} yrs` : "1–3 yrs",
                 institution: draft.institution_attended || "",
                 bio: draft.bio || "",
-                national_identity_card_url:
-                  draft.national_identity_card_url || null,
+                national_identity_card_url: draft.national_identity_card_url || null,
+                teacher_license_certificate_url: draft.teacher_license_certificate_url || null,
               };
               if (
                 draft.step_2 ||
                 draft.national_identity_number ||
                 draft.tsc_number ||
-                draft.experience != null
+                draft.experience != null ||
+                draft.national_identity_card_url ||
+                draft.teacher_license_certificate_url
               ) {
                 sessionStorage.setItem("teacherKycData", JSON.stringify(step2));
               }
 
               const step3 = draft.step_3 || {
                 highestQualification:
-                  draft.highest_qualification ||
-                  "Bachelor of Education (B.Ed)",
+                  draft.highest_qualification || "Bachelor of Education (B.Ed)",
                 institution: draft.institution_attended || "",
                 curriculums: Array.isArray(draft.curriculums_taught)
                   ? draft.curriculums_taught
                   : [],
                 subjects: Array.isArray(draft.subjects) ? draft.subjects : [],
-                hourlyRate: draft.hourly_rate || 1500,
+                hourlyRate: draft.hourly_rate || 1200,
                 bio: draft.bio || "",
-                academic_certificate_url:
-                  draft.academic_certificate_url || null,
+                academic_certificate_url: draft.academic_certificate_url || null,
               };
               if (
                 draft.step_3 ||
@@ -172,15 +186,11 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 draft.curriculums_taught ||
                 draft.hourly_rate != null
               ) {
-                sessionStorage.setItem(
-                  "teacherQualificationsData",
-                  JSON.stringify(step3),
-                );
+                sessionStorage.setItem("teacherQualificationsData", JSON.stringify(step3));
               }
             } else if (effectiveRole === "parent") {
               const primaryChild =
-                Array.isArray(draft.linked_children) &&
-                draft.linked_children.length > 0
+                Array.isArray(draft.linked_children) && draft.linked_children.length > 0
                   ? draft.linked_children[0]
                   : null;
               const childFullName = primaryChild
@@ -228,28 +238,28 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                   draft.weekly_spend_limit_kes != null
                     ? String(draft.weekly_spend_limit_kes)
                     : "5000",
-                notification_preferences:
-                  draft.notification_preferences || {},
+                notification_preferences: draft.notification_preferences || {},
               };
               if (
                 draft.step_3 ||
                 draft.mpesa_billing_phone ||
                 draft.weekly_spend_limit_kes != null
               ) {
-                sessionStorage.setItem(
-                  "parentCurriculumData",
-                  JSON.stringify(step3),
-                );
+                sessionStorage.setItem("parentCurriculumData", JSON.stringify(step3));
               }
             } else {
               // Student role (default)
               let curriculum = "cbc";
-              if (draft.curriculum_type) {
-                const ct = String(draft.curriculum_type).toUpperCase();
-                if (ct === "8_4_4" || ct === "844") curriculum = "844";
-                else if (ct === "IGCSE" || ct === "CAMBRIDGE")
-                  curriculum = "cambridge";
-                else curriculum = "cbc";
+              const levelName = String(draft.education_level_name || "").toLowerCase();
+              const ct = String(draft.curriculum_type || "").toUpperCase();
+              if (levelName.includes("university") || ct === "OTHER") {
+                curriculum = "university";
+              } else if (ct === "8_4_4" || ct === "844") {
+                curriculum = "844";
+              } else if (ct === "IGCSE" || ct === "CAMBRIDGE") {
+                curriculum = "cambridge";
+              } else {
+                curriculum = "cbc";
               }
 
               const step2 = draft.step_2 || {
@@ -257,9 +267,14 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 gradeLevel:
                   draft.grade_name ||
                   draft.grade_id ||
-                  "Junior Secondary - Grade 8 (JSS 2)",
-                schoolName:
-                  draft.school_name || "Nairobi Academy – Karen Campus",
+                  (curriculum === "university"
+                    ? "Undergraduate — Year 1"
+                    : curriculum === "844"
+                      ? "Secondary - Form 4 (KCSE Candidate)"
+                      : curriculum === "cambridge"
+                        ? "Year 11 (IGCSE Candidate)"
+                        : "Junior Secondary - Grade 8 (JSS 2)"),
+                schoolName: draft.school_name || "",
                 education_level_id: draft.education_level_id || null,
                 grade_id: draft.grade_id || null,
                 school_id: draft.school_id || null,
@@ -269,12 +284,10 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 draft.step_2 ||
                 draft.curriculum_type ||
                 draft.school_name ||
-                draft.grade_name
+                draft.grade_name ||
+                draft.education_level_name
               ) {
-                sessionStorage.setItem(
-                  "studentOnboardingStep2",
-                  JSON.stringify(step2),
-                );
+                sessionStorage.setItem("studentOnboardingStep2", JSON.stringify(step2));
               }
 
               const targetSubjects = Array.isArray(draft.target_subjects)
@@ -293,28 +306,25 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
                 targetSubjects.length > 0 ||
                 draft.primary_learning_goal
               ) {
-                sessionStorage.setItem(
-                  "studentOnboardingStep3",
-                  JSON.stringify(step3),
-                );
+                sessionStorage.setItem("studentOnboardingStep3", JSON.stringify(step3));
               }
             }
-          } catch (e: any) {
+          } catch (e) {
             console.warn("Failed to persist draft data to sessionStorage:", e);
           }
         }
 
-        // Determine resume step from current_step or resume_route
-        const rawStep = data.current_step || data.onboarding_step;
-        const targetStep = stepNumberFromOnboardingStep(rawStep);
+        // Determine resume step; Student/Teacher always clamp to >= 2 inside onboarding
+        const rawBackendStep = data.current_step || data.onboarding_step;
+        const targetStep = clampOnboardingStep(
+          role,
+          stepNumberFromOnboardingStep(rawBackendStep),
+        );
 
-        // If user arrived without explicit stepParam and backend indicates a more advanced step, route to it
-        if (!stepParam && targetStep && targetStep !== currentStep) {
+        if (!Number.isFinite(parsedStep) && targetStep !== currentStep) {
           goToStep(targetStep);
-        } else if (data.resume_route && !stepParam) {
-          navigate(data.resume_route, { replace: true });
         }
-      } catch (err: any) {
+      } catch (err) {
         console.warn("Onboarding status check skipped or failed:", err);
       }
     };
@@ -324,6 +334,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
     return () => {
       isMounted = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleStep1Success = () => {
@@ -343,8 +354,9 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
       currentStep={currentStep}
       role={role}
       onStepClick={(step: number) => {
-        // Only allow clicking completed or previous steps
-        if (step <= currentStep) {
+        // Student & Teacher may navigate back within onboarding (>= 2), never to Step 1.
+        const minStep = role === "parent" ? 1 : 2;
+        if (step >= minStep && step <= currentStep) {
           goToStep(step);
         }
       }}
@@ -353,24 +365,14 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
       }}
     >
       {/* ========================================================================= */}
-      {/* TEACHER ONBOARDING FLOW                                                    */}
+      {/* TEACHER ONBOARDING FLOW (Steps 2–4; Step 1 occurs outside onboarding)     */}
       {/* ========================================================================= */}
       {role === "teacher" && (
         <>
-          {currentStep === 1 && (
-            <Step1TeacherAccountOtp
-              email={email}
-              phone={phone}
-              registrationData={registrationData}
-              onVerificationSuccess={handleStep1Success}
-            />
-          )}
-
-          {currentStep === 2 && (
+          {currentStep <= 2 && (
             <Step2TeacherProfile
               registrationData={registrationData}
               onNext={handleStep2Success}
-              onBack={() => goToStep(1)}
             />
           )}
 
@@ -415,7 +417,7 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
       )}
 
       {/* ========================================================================= */}
-      {/* PARENT ONBOARDING FLOW                                                    */}
+      {/* PARENT ONBOARDING FLOW (Deferred)                                         */}
       {/* ========================================================================= */}
       {role === "parent" && (
         <>
@@ -454,23 +456,12 @@ const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ initialStep = 1 }) 
       )}
 
       {/* ========================================================================= */}
-      {/* STUDENT ONBOARDING FLOW (DEFAULT)                                          */}
+      {/* STUDENT ONBOARDING FLOW (Steps 2–4; Step 1 occurs outside onboarding)     */}
       {/* ========================================================================= */}
       {role !== "teacher" && role !== "parent" && (
         <>
-          {currentStep === 1 && (
-            <Step1AccountOtp
-              email={email}
-              registrationData={registrationData}
-              onVerificationSuccess={handleStep1Success}
-            />
-          )}
-
-          {currentStep === 2 && (
-            <Step2AcademicProfile
-              onNext={handleStep2Success}
-              onBack={() => goToStep(1)}
-            />
+          {currentStep <= 2 && (
+            <Step2AcademicProfile onNext={handleStep2Success} />
           )}
 
           {currentStep === 3 && (

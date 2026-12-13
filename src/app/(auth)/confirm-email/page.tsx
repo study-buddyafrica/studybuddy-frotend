@@ -3,7 +3,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FaCheckCircle, FaSpinner } from "react-icons/fa";
-import { FHOST } from "@/lib/authHelpers";
+import { authService } from "@/services/authService";
 import {
   AuthLayout,
   AuthAlert,
@@ -30,44 +30,23 @@ function ConfirmEmailContent() {
     let isMounted = true;
 
     const verifyToken = async () => {
-      try {
-        const response = await fetch(`${FHOST}/api/confirm-email/${token}/`, {
-          method: "GET",
-          headers: {
-            Accept: "application/json",
-          },
-        });
+      const res = await authService.confirmEmailToken(token);
+      if (!isMounted) return;
 
-        let data: any = null;
-        try {
-          data = await response.json();
-        } catch {
-          // Ignore non-json
-        }
-
-        if (!isMounted) return;
-
-        if (response.ok) {
-          setStatus("success");
-          setMessage(
-            data?.message ||
-              "Your email has been confirmed successfully! Redirecting to login...",
-          );
-          setTimeout(() => {
-            router.push("/login");
-          }, 2500);
-        } else {
-          setStatus("error");
-          setMessage(
-            data?.detail ||
-              data?.message ||
-              "Email confirmation link is invalid or has expired.",
-          );
-        }
-      } catch (err: any) {
-        if (!isMounted) return;
+      if (res.ok) {
+        setStatus("success");
+        setMessage(
+          res.data?.message ||
+            "Your email has been confirmed successfully! Redirecting to login...",
+        );
+        setTimeout(() => {
+          router.push("/login");
+        }, 2500);
+      } else {
         setStatus("error");
-        setMessage(err?.message || "Network error occurred while confirming email.");
+        setMessage(
+          res.error || "Email confirmation link is invalid or has expired.",
+        );
       }
     };
 

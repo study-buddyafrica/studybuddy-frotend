@@ -2,15 +2,12 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import {
   FaCheck,
   FaUser,
   FaGraduationCap,
   FaEnvelope,
-  FaRocket,
-  FaStar,
-  FaArrowLeft,
+  FaRocket
 } from "react-icons/fa";
 
 const ONBOARDING_STEPS = [
@@ -47,6 +44,7 @@ export interface AuthLayoutProps {
   onStepClick?: ((step: number) => void) | null;
   title?: string;
   subtitle?: string;
+  topRightAction?: React.ReactNode;
 }
 
 const AuthLayout = ({
@@ -56,36 +54,20 @@ const AuthLayout = ({
   onStepClick = null,
   title,
   subtitle,
+  topRightAction,
 }: AuthLayoutProps) => {
-  const router = useRouter();
   const isLoginMode = mode === "login";
   const isSignupMode = mode === "signup";
+  const isVerifyMode = mode === "verify";
   const isSimpleHero = isLoginMode || isSignupMode;
-  const isStepperMode = !isSimpleHero;
+  const isStepperMode = !isSimpleHero && !isVerifyMode;
   const currentStep = Math.max(1, Math.min(4, Number(activeStep) || 1));
 
-  const handleBack = () => {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/");
-    }
-  };
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-slate-50 text-slate-800 antialiased selection:bg-[#01B0F1]/20 selection:text-[#015575] md:flex-row">
+    <div className="flex min-h-screen w-full flex-col bg-[#F5FAFF] text-slate-800 antialiased selection:bg-[#01B0F1]/20 selection:text-[#015575] md:flex-row">
       {/* Mobile Top Brand Banner (md:hidden) */}
       <header className="sticky top-0 z-30 bg-gradient-to-r from-[#015575] via-[#01425c] to-[#01B0F1] px-5 py-4 text-white shadow-md md:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 font-josefin text-xs font-medium text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-white/20"
-          >
-            <FaArrowLeft className="text-[10px]" />
-            Back
-          </button>
-
           <Link
             href="/"
             className="flex items-center gap-2 transition-opacity hover:opacity-90"
@@ -102,16 +84,15 @@ const AuthLayout = ({
               />
             </div>
           </Link>
-        </div>
       </header>
 
       {/* Left Brand Panel (Desktop) */}
-      <aside className="relative hidden md:flex md:w-[45%] lg:w-[42%] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#015575] via-[#01425c] to-[#01B0F1] p-8 lg:p-12 text-white shadow-2xl">
+      <aside className="relative hidden md:flex md:sticky md:top-0 md:h-screen md:w-[45%] lg:w-[42%] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#015575] via-[#01425c] to-[#01B0F1] p-8 lg:p-12 text-white shadow-2xl">
         <div className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-[#01B0F1]/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-[#015575]/40 blur-3xl" />
 
         {/* Header / Brand */}
-        <div className="relative z-10">
+        <div className="relative z-10 flex items-center justify-end gap-4">
           <Link
             href="/"
             className="inline-flex items-center gap-3 transition-opacity hover:opacity-90"
@@ -209,70 +190,91 @@ const AuthLayout = ({
                 })}
               </ol>
             </div>
+          ) : isVerifyMode ? (
+            <div className="space-y-6">
+              <div>
+                <h2 className="mt-4 font-lilita text-3xl lg:text-4xl leading-tight text-white drop-shadow-sm">
+                  Empowering African Learners
+                </h2>
+                <p className="mt-3 font-josefin text-base text-slate-200/90 leading-relaxed">
+                  Complete your quick verification to unlock personalized study plans and peer mentorship.
+                </p>
+              </div>
+            </div>
+          ) : isLoginMode ? (
+            <div className="space-y-6">
+              <div>
+                <h2 className="mt-4 font-lilita text-3xl lg:text-4xl leading-tight text-white drop-shadow-sm">
+                  Welcome back to your Study Space
+                </h2>
+                <p className="mt-3 font-josefin text-base text-slate-200/90 leading-relaxed">
+                  Pick up right where you left off. Your courses, study groups, and verified tutors are waiting.
+                </p>
+              </div>
+            </div>
           ) : (
             <div className="space-y-8">
               <div>
-                <span className="inline-block rounded-full bg-[#01B0F1]/25 px-3.5 py-1 font-josefin text-xs font-semibold tracking-wider text-sky-200 uppercase ring-1 ring-sky-300/30">
-                  Africa&apos;s #1 Collaborative Study Hub
-                </span>
                 <h2 className="mt-4 font-lilita text-3xl lg:text-4xl leading-tight text-white drop-shadow-sm">
-                  {isLoginMode
-                    ? "Welcome back to your Study Space"
-                    : "Supercharge your grades with real-time peer tutoring"}
+                  Join Africa&apos;s Leading Learning Network
                 </h2>
                 <p className="mt-3 font-josefin text-base text-slate-200/90 leading-relaxed">
-                  Connect with verified subject experts, CBC & Cambridge tutors, and thousands of ambitious learners across Africa.
+                  Join students, parents, and verified tutors across Kenya &amp; East Africa.
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-5 backdrop-blur-md shadow-xl">
-                <div className="flex items-center gap-1 text-amber-300 text-sm mb-2.5">
-                  {[...Array(5)].map((_, i) => (
-                    <FaStar key={i} />
-                  ))}
-                  <span className="ml-2 font-josefin text-xs font-semibold text-white/90">
-                    4.9 / 5.0 (2,400+ reviews)
-                  </span>
-                </div>
-                <p className="font-josefin text-sm italic text-slate-100/95 leading-relaxed">
-                  &ldquo;StudyBuddy transformed how my daughter prepares for her junior secondary exams. Her confidence in Math shot up within 3 weeks.&rdquo;
-                </p>
-                <div className="mt-3 flex items-center gap-3 pt-3 border-t border-white/10">
-                  <div className="h-9 w-9 rounded-full bg-gradient-to-tr from-[#01B0F1] to-emerald-400 font-lilita text-sm text-slate-900 flex items-center justify-center font-bold shadow-md">
-                    WN
-                  </div>
-                  <div>
-                    <h4 className="font-josefin text-xs font-bold text-white">
-                      Wanjiku N.
-                    </h4>
-                    <p className="font-josefin text-[11px] text-sky-200/80">
-                      Parent • Nairobi, Kenya
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <ul className="space-y-3">
+                {[
+                  "100% Verified Tutors",
+                  "Interactive Whiteboard & Video",
+                  "KCSE, CBC & IGCSE Aligned",
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-3 font-josefin text-sm text-slate-100">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#01B0F1]/25 text-sky-200 ring-1 ring-sky-300/30">
+                      <FaCheck className="h-3 w-3" />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
 
         {/* Left Footer */}
         <div className="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between font-josefin text-xs text-slate-200/80">
-          <span>&copy; 2026 StudyBuddy Africa</span>
-          <div className="flex items-center gap-4">
-            <Link href="/privacy-policy" className="hover:text-white transition">
-              Privacy
-            </Link>
-            <span>•</span>
-            <Link href="/terms-and-conditions" className="hover:text-white transition">
-              Terms
-            </Link>
-          </div>
+          <span>{isVerifyMode ? "Trusted by 45,000+ students" : <>&copy; 2026 StudyBuddy Africa</>}</span>
+          {isVerifyMode ? (
+            <a
+              href="https://wa.me/254700000000"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-white hover:text-sky-200 transition"
+            >
+              Need Help?
+            </a>
+          ) : (
+            <div className="flex items-center gap-4">
+              <Link href="/privacy-policy" className="hover:text-white transition">
+                Privacy
+              </Link>
+              <span>•</span>
+              <Link href="/terms-and-conditions" className="hover:text-white transition">
+                Terms
+              </Link>
+            </div>
+          )}
         </div>
       </aside>
 
       {/* Right Content Area */}
-      <main className="flex flex-1 flex-col justify-center px-4 py-8 sm:px-8 md:px-12 lg:px-16">
-        <div className="mx-auto w-full max-w-xl">
+      <main className="flex flex-1 flex-col px-4 py-6 sm:px-8 md:px-12 lg:px-16">
+        {topRightAction && (
+          <div className="mx-auto w-full max-w-xl flex justify-end pb-4">
+            {topRightAction}
+          </div>
+        )}
+        <div className="mx-auto my-auto w-full max-w-xl">
           {(title || subtitle) && (
             <div className="mb-6 text-center md:text-left">
               {title && (
