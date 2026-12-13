@@ -16,6 +16,7 @@ import { AuthAlert } from "@/components/auth";
 import {
   authStorage,
   buildSanitizedTeacherOnboardingMarker,
+  clearTeacherOnboardingSessionData,
   TEACHER_ONBOARDING_STORAGE_KEY,
 } from "@/lib/authStorage";
 import { onboardingService, getErrorMessage } from "@/services/onboardingService";
@@ -87,10 +88,7 @@ const Step4TeacherDashboardLaunch = ({
         TEACHER_ONBOARDING_STORAGE_KEY,
         JSON.stringify(buildSanitizedTeacherOnboardingMarker()),
       );
-      sessionStorage.removeItem("pendingRegistration");
-      sessionStorage.removeItem("teacherKycData");
-      sessionStorage.removeItem("teacherQualificationsData");
-      sessionStorage.removeItem("teacherAccountData");
+      clearTeacherOnboardingSessionData();
     } catch (err) {
       console.warn("Could not save teacher onboarding completion:", err);
     }

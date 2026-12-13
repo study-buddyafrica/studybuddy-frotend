@@ -12,6 +12,8 @@ export const ONBOARDING_SESSION_STORAGE_KEYS = [
   "teacherKycData",
   "teacherQualificationsData",
   "teacherAccountData",
+  "teacherVerifiedEmail",
+  "teacherVerifiedPhone",
   "studentOnboardingStep1",
   "studentOnboardingStep2",
   "studentOnboardingStep3",
@@ -40,6 +42,16 @@ export function buildSanitizedTeacherOnboardingMarker(
     completedAt,
     status: "pending_verification",
   };
+}
+
+export function clearTeacherOnboardingSessionData(): void {
+  if (!isBrowser) return;
+  sessionStorage.removeItem("pendingRegistration");
+  sessionStorage.removeItem("teacherKycData");
+  sessionStorage.removeItem("teacherQualificationsData");
+  sessionStorage.removeItem("teacherAccountData");
+  sessionStorage.removeItem("teacherVerifiedEmail");
+  sessionStorage.removeItem("teacherVerifiedPhone");
 }
 
 export const authStorage = {

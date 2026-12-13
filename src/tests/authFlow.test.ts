@@ -45,6 +45,7 @@ const { authService } = await import("../services/authService.ts");
 const {
   authStorage,
   buildSanitizedTeacherOnboardingMarker,
+  clearTeacherOnboardingSessionData,
   ONBOARDING_SESSION_STORAGE_KEYS,
   TEACHER_ONBOARDING_STORAGE_KEY,
 } = await import("../lib/authStorage.ts");
@@ -396,6 +397,8 @@ describe("authService", () => {
     }
     sessionStorage.setItem("teacherKycData", JSON.stringify({ idNumber: "12345678", tscNumber: "TSC/123" }));
     sessionStorage.setItem("teacherQualificationsData", JSON.stringify({ hourlyRate: 1200 }));
+    sessionStorage.setItem("teacherVerifiedEmail", "teacher@example.com");
+    sessionStorage.setItem("teacherVerifiedPhone", "+254700000000");
     sessionStorage.setItem("unrelated_ui_pref", "compact");
     localStorage.setItem("cookieConsent", "accepted");
     localStorage.setItem(TEACHER_ONBOARDING_STORAGE_KEY, JSON.stringify(buildSanitizedTeacherOnboardingMarker()));
@@ -411,9 +414,31 @@ describe("authService", () => {
     for (const key of ONBOARDING_SESSION_STORAGE_KEYS) {
       assert.equal(sessionStorage.getItem(key), null, `Expected sessionStorage key ${key} to be cleared`);
     }
+    assert.equal(sessionStorage.getItem("teacherVerifiedEmail"), null);
+    assert.equal(sessionStorage.getItem("teacherVerifiedPhone"), null);
     assert.equal(sessionStorage.getItem("refresh_token"), null);
     assert.equal(localStorage.getItem(TEACHER_ONBOARDING_STORAGE_KEY), null);
     assert.equal(sessionStorage.getItem("unrelated_ui_pref"), "compact");
     assert.equal(localStorage.getItem("cookieConsent"), "accepted");
+  });
+
+  it("clearTeacherOnboardingSessionData clears teacher verification PII and KYC keys on completion while preserving unrelated state", () => {
+    sessionStorage.setItem("pendingRegistration", "{}");
+    sessionStorage.setItem("teacherKycData", "{}");
+    sessionStorage.setItem("teacherQualificationsData", "{}");
+    sessionStorage.setItem("teacherAccountData", "{}");
+    sessionStorage.setItem("teacherVerifiedEmail", "teacher@example.com");
+    sessionStorage.setItem("teacherVerifiedPhone", "+254700000000");
+    sessionStorage.setItem("unrelated_ui_pref", "compact");
+
+    clearTeacherOnboardingSessionData();
+
+    assert.equal(sessionStorage.getItem("pendingRegistration"), null);
+    assert.equal(sessionStorage.getItem("teacherKycData"), null);
+    assert.equal(sessionStorage.getItem("teacherQualificationsData"), null);
+    assert.equal(sessionStorage.getItem("teacherAccountData"), null);
+    assert.equal(sessionStorage.getItem("teacherVerifiedEmail"), null);
+    assert.equal(sessionStorage.getItem("teacherVerifiedPhone"), null);
+    assert.equal(sessionStorage.getItem("unrelated_ui_pref"), "compact");
   });
 });
