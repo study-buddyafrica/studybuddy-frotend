@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { authStorage } from "@/lib/authStorage";
 import { LANDING_PROGRAMS_DROPDOWN } from "./landingData";
@@ -24,8 +24,16 @@ function getAuthServerSnapshot(): boolean {
   return false;
 }
 
-export default function LandingHeader() {
+export interface LandingHeaderProps {
+  activeHref?: string;
+}
+
+export default function LandingHeader({ activeHref }: LandingHeaderProps = {}) {
+  const pathname = usePathname();
   const router = useRouter();
+  const currentPath = activeHref ?? pathname ?? "/";
+  const isHomeActive = currentPath === "/";
+  const isAboutActive = currentPath === "/about-us";
   const [programsOpen, setProgramsOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -68,6 +76,8 @@ export default function LandingHeader() {
 
   const navLinkClass =
     "text-sm font-semibold text-[#40484d] hover:text-[#003d55] transition-colors py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015575] rounded";
+  const activeNavLinkClass =
+    "text-sm font-semibold text-[#003d55] border-b-2 border-[#003d55] py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015575]";
 
   return (
     <header className="sticky top-0 z-50 h-[72px] w-full bg-[#f5faff]/95 backdrop-blur-sm border-b border-[#c0c7ce]/40">
@@ -92,7 +102,8 @@ export default function LandingHeader() {
         >
           <Link
             href="/"
-            className="text-sm font-semibold text-[#003d55] border-b-2 border-[#003d55] py-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#015575]"
+            aria-current={isHomeActive ? "page" : undefined}
+            className={isHomeActive ? activeNavLinkClass : navLinkClass}
           >
             Home
           </Link>
@@ -139,7 +150,11 @@ export default function LandingHeader() {
           <Link href="/pricing" className={navLinkClass}>
             Pricing
           </Link>
-          <Link href="/about-us" className={navLinkClass}>
+          <Link
+            href="/about-us"
+            aria-current={isAboutActive ? "page" : undefined}
+            className={isAboutActive ? activeNavLinkClass : navLinkClass}
+          >
             About Us
           </Link>
           <Link href="/faq" className={navLinkClass}>
@@ -193,7 +208,12 @@ export default function LandingHeader() {
             <Link
               href="/"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#003d55] bg-[#eaf5ff]"
+              aria-current={isHomeActive ? "page" : undefined}
+              className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
+                isHomeActive
+                  ? "text-[#003d55] bg-[#eaf5ff]"
+                  : "text-[#40484d] hover:bg-[#eaf5ff] hover:text-[#003d55]"
+              }`}
             >
               Home
             </Link>
@@ -229,7 +249,12 @@ export default function LandingHeader() {
             <Link
               href="/about-us"
               onClick={() => setMobileOpen(false)}
-              className="rounded-lg px-3 py-2.5 text-sm font-semibold text-[#40484d] hover:bg-[#eaf5ff] hover:text-[#003d55]"
+              aria-current={isAboutActive ? "page" : undefined}
+              className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
+                isAboutActive
+                  ? "text-[#003d55] bg-[#eaf5ff]"
+                  : "text-[#40484d] hover:bg-[#eaf5ff] hover:text-[#003d55]"
+              }`}
             >
               About Us
             </Link>
