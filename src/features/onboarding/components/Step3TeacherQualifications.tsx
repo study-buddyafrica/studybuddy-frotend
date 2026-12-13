@@ -668,7 +668,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     <span className="text-red-500 font-bold ml-1">*</span>
                   </label>
                   <span className="text-[11px] font-bold text-[#00658C] bg-[#EAF5FF] px-2 py-0.5 rounded-md">
-                    Recommended: KES 800 &ndash; 2,500
+                    Accepted: KES {TEACHER_MIN_HOURLY_RATE_KES.toLocaleString()} &ndash; {TEACHER_MAX_HOURLY_RATE_KES.toLocaleString()}
                   </span>
                 </div>
 

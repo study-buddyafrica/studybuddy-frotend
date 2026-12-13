@@ -32,6 +32,7 @@ const initialSession = createMemoryStorage();
 const {
   authSessionState,
   buildUserFromDecodedToken,
+  completePostOtpRegistration,
   extractAuthErrorMessage,
   isValidOtpCode,
   resolvePostLoginRedirect,
@@ -41,7 +42,11 @@ const {
   validateSignupInput,
 } = await import("../lib/authFlowUtils.ts");
 const { authService } = await import("../services/authService.ts");
-const { authStorage } = await import("../lib/authStorage.ts");
+const {
+  authStorage,
+  buildSanitizedTeacherOnboardingMarker,
+  TEACHER_ONBOARDING_STORAGE_KEY,
+} = await import("../lib/authStorage.ts");
 
 function makeJwt(payload: Record<string, unknown>): string {
   const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
@@ -320,5 +325,64 @@ describe("authService", () => {
     assert.ok(calls[4].url.endsWith("/api/password/reset/verify/"));
     assert.ok(calls[5].url.endsWith("/api/password/reset/confirm/"));
     assert.ok(calls[6].url.endsWith("/api/confirm-email/tok-1/"));
+  });
+
+  it("completePostOtpRegistration preserves recovery state and returns error when loginWithPassword fails", async () => {
+    const pending = {
+      email: "student@example.com",
+      password: "StrongPass1!",
+      first_name: "Ada",
+      last_name: "Lovelace",
+      role: "student" as const,
+    };
+    authSessionState.setPendingRegistration(pending);
+    authSessionState.setNavState({ email: pending.email, role: pending.role });
+
+    const result = await completePostOtpRegistration(pending, pending.email, pending.role, {
+      registerUser: async () => ({ ok: true }),
+      loginWithPassword: async () => ({ ok: false, error: "Too many login attempts." }),
+    });
+
+    assert.equal(result.ok, false);
+    if (!result.ok) {
+      assert.equal(result.error, "Too many login attempts.");
+    }
+    assert.equal(authSessionState.getPendingRegistration()?.email, pending.email);
+    assert.equal(authSessionState.getNavState()?.email, pending.email);
+  });
+
+  it("completePostOtpRegistration clears recovery state and returns step-2 path when loginWithPassword succeeds", async () => {
+    const pending = {
+      email: "teacher@example.com",
+      password: "StrongPass1!",
+      first_name: "Grace",
+      last_name: "Hopper",
+      role: "teacher" as const,
+    };
+    authSessionState.setPendingRegistration(pending);
+    authSessionState.setNavState({ email: pending.email, role: pending.role });
+
+    const result = await completePostOtpRegistration(pending, pending.email, pending.role, {
+      registerUser: async () => ({ ok: true }),
+      loginWithPassword: async () => ({ ok: true }),
+    });
+
+    assert.deepEqual(result, { ok: true, redirectPath: "/onboarding/teacher?step=2" });
+    assert.equal(authSessionState.getPendingRegistration(), null);
+    assert.equal(authSessionState.getNavState(), null);
+  });
+
+  it("buildSanitizedTeacherOnboardingMarker excludes KYC/PII and clearTokens removes teacherOnboardingComplete", () => {
+    const marker = buildSanitizedTeacherOnboardingMarker("2026-12-13T10:00:00.000Z");
+    assert.deepEqual(marker, {
+      completedAt: "2026-12-13T10:00:00.000Z",
+      status: "pending_verification",
+    });
+    assert.equal("kycData" in marker, false);
+    assert.equal("qualificationsData" in marker, false);
+
+    localStorage.setItem(TEACHER_ONBOARDING_STORAGE_KEY, JSON.stringify({ status: "under_review" }));
+    authStorage.clearTokens();
+    assert.equal(localStorage.getItem(TEACHER_ONBOARDING_STORAGE_KEY), null);
   });
 });

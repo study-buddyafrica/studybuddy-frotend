@@ -6,6 +6,22 @@ export type { UserInfo };
 let accessToken: string | null = null;
 const isBrowser = typeof window !== "undefined";
 
+export const TEACHER_ONBOARDING_STORAGE_KEY = "teacherOnboardingComplete";
+
+export interface SanitizedTeacherOnboardingMarker {
+  completedAt: string;
+  status: "pending_verification";
+}
+
+export function buildSanitizedTeacherOnboardingMarker(
+  completedAt: string = new Date().toISOString(),
+): SanitizedTeacherOnboardingMarker {
+  return {
+    completedAt,
+    status: "pending_verification",
+  };
+}
+
 export const authStorage = {
   setTokens(access: string | null, refresh: string | null): void {
     accessToken = access || null;
@@ -68,6 +84,7 @@ export const authStorage = {
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("userInfo");
+    localStorage.removeItem(TEACHER_ONBOARDING_STORAGE_KEY);
   },
 
   isAuthenticated(): boolean {

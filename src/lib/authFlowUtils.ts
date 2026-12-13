@@ -1,4 +1,4 @@
-import { getPostAuthRedirect, normalizeRole, type OnboardingRole, type StoredUser } from "@/utils/onboardingRoutes";
+import { getOnboardingPath, getPostAuthRedirect, normalizeRole, type OnboardingRole, type StoredUser } from "@/utils/onboardingRoutes";
 import type { DecodedToken } from "@/types/auth";
 
 export interface PendingRegistration {
@@ -274,4 +274,48 @@ export function resolvePostLoginRedirect(userInfo: StoredUser): {
     };
   }
   return { path };
+}
+
+export interface PostOtpRegistrationDeps {
+  registerUser: (payload: PendingRegistration) => Promise<{ ok: boolean; error?: string }>;
+  loginWithPassword: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+}
+
+export async function completePostOtpRegistration(
+  pendingReg: PendingRegistration,
+  fallbackEmail: string,
+  fallbackRole: string,
+  deps: PostOtpRegistrationDeps,
+): Promise<{ ok: true; redirectPath: string } | { ok: false; error: string }> {
+  const safeRole = normalizeRole(pendingReg.role || fallbackRole);
+  const email = pendingReg.email || fallbackEmail;
+  const regRes = await deps.registerUser({
+    ...pendingReg,
+    email,
+    role: safeRole,
+  });
+  if (!regRes.ok) {
+    return {
+      ok: false,
+      error: regRes.error || "Account registration failed after verification.",
+    };
+  }
+
+  const loginRes = await deps.loginWithPassword(email, pendingReg.password);
+  if (!loginRes.ok) {
+    return {
+      ok: false,
+      error:
+        loginRes.error ||
+        "Your email was verified and account was created, but automatic sign-in failed. Please sign in to continue.",
+    };
+  }
+
+  authSessionState.clearPendingRegistration();
+  authSessionState.clearNavState();
+
+  return {
+    ok: true,
+    redirectPath: getOnboardingPath(safeRole, 2),
+  };
 }

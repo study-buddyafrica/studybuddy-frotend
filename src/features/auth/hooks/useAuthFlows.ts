@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   authSessionState,
   buildUserFromDecodedToken,
+  completePostOtpRegistration,
   resolvePostLoginRedirect,
   validateLoginCredentials,
   validateSignupInput,
@@ -267,32 +268,32 @@ export function useVerifyCodeFlow() {
       const pendingReg = authSessionState.getPendingRegistration();
 
       if (pendingReg?.password) {
-        const regRes = await authService.registerUser({
-          ...pendingReg,
-          email: pendingReg.email || email,
-          role: normalizeRole(pendingReg.role || role),
+        const result = await completePostOtpRegistration(pendingReg, email, role, {
+          registerUser: authService.registerUser,
+          loginWithPassword: authService.loginWithPassword,
         });
-        if (!regRes.ok) {
-          setErrorMessage(regRes.error || "Account registration failed after verification.");
+        if (!result.ok) {
+          setErrorMessage(result.error);
           return false;
         }
 
-        await authService.loginWithPassword(
-          pendingReg.email || email,
-          pendingReg.password,
-        );
-        authSessionState.clearPendingRegistration();
-        authSessionState.clearNavState();
+        setSuccessMessage("Email verified! Continuing to onboarding...");
+        setTimeout(() => {
+          router.push(result.redirectPath);
+        }, 1000);
+        return true;
       } else if (confirmRes.data?.access) {
         authStorage.setTokens(confirmRes.data.access, confirmRes.data.refresh || null);
+        setSuccessMessage("Email verified! Continuing to onboarding...");
+        const targetPath = getOnboardingPath(normalizeRole(role), 2);
+        setTimeout(() => {
+          router.push(targetPath);
+        }, 1000);
+        return true;
       }
 
-      setSuccessMessage("Email verified! Continuing to onboarding...");
-      const targetPath = getOnboardingPath(normalizeRole(pendingReg?.role || role), 2);
-      setTimeout(() => {
-        router.push(targetPath);
-      }, 1000);
-      return true;
+      setErrorMessage("Email verified! Please sign in to continue.");
+      return false;
     } catch (err: any) {
       console.error("OTP verify error:", err);
       setErrorMessage(err?.message || "An unexpected error occurred.");

@@ -13,7 +13,11 @@ import {
   FaShieldAlt,
 } from "react-icons/fa";
 import { AuthAlert } from "@/components/auth";
-import { authStorage } from "@/lib/authStorage";
+import {
+  authStorage,
+  buildSanitizedTeacherOnboardingMarker,
+  TEACHER_ONBOARDING_STORAGE_KEY,
+} from "@/lib/authStorage";
 import { onboardingService, getErrorMessage } from "@/services/onboardingService";
 
 /**
@@ -32,15 +36,6 @@ const Step4TeacherDashboardLaunch = ({
   const kycData = useMemo(() => {
     try {
       const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherKycData") : null;
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  }, []);
-
-  const qualificationsData = useMemo(() => {
-    try {
-      const stored = typeof window !== "undefined" ? sessionStorage.getItem("teacherQualificationsData") : null;
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -89,13 +84,8 @@ const Step4TeacherDashboardLaunch = ({
 
     try {
       localStorage.setItem(
-        "teacherOnboardingComplete",
-        JSON.stringify({
-          completedAt: new Date().toISOString(),
-          status: "under_review",
-          kycData,
-          qualificationsData,
-        }),
+        TEACHER_ONBOARDING_STORAGE_KEY,
+        JSON.stringify(buildSanitizedTeacherOnboardingMarker()),
       );
       sessionStorage.removeItem("pendingRegistration");
     } catch (err) {
