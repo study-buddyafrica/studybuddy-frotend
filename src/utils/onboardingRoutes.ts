@@ -106,8 +106,8 @@ export function isOnboardingComplete(user?: StoredUser | null): boolean {
   return step === ONBOARDING_STEPS.COMPLETED;
 }
 
-export const TEACHER_MIN_HOURLY_RATE_KES = 150;
-export const TEACHER_MAX_HOURLY_RATE_KES = 5000;
+export const TEACHER_MIN_HOURLY_RATE_KES = 500;
+export const TEACHER_MAX_HOURLY_RATE_KES = 2000;
 
 export function calculateTeacherPayout(hourlyRate: number) {
   const gross = Math.max(0, Number(hourlyRate) || 0);

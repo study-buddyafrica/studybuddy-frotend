@@ -32,7 +32,7 @@ export interface Step3TeacherQualificationsProps {
 
 /**
  * Step 3 — Teacher Qualifications, Specializations & Rates (Figma 39:1134).
- * Accurate 30% platform / 70% teacher net payout split; KES 150–5,000 validation.
+ * Accurate 30% platform / 70% teacher net payout split; KES 500–2,000 validation.
  */
 const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
   registrationData = null,
@@ -715,7 +715,7 @@ const Step3TeacherQualifications: React.FC<Step3TeacherQualificationsProps> = ({
                     <span className="font-bold text-sm text-[#00658C]">KES {teacherNetKes.toLocaleString()} / hr</span>
                   </div>
                   <p className="text-[11px] text-slate-500 pt-0.5">
-                    Payment wallet is auto-created after verification with M-Pesa withdrawal upon &ge;80% attendance.
+                    Payment wallet is auto-created after verification with M-Pesa withdrawal upon 80% attendance.
                   </p>
                 </div>
               </div>
