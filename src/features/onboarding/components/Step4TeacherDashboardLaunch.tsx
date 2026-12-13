@@ -88,6 +88,9 @@ const Step4TeacherDashboardLaunch = ({
         JSON.stringify(buildSanitizedTeacherOnboardingMarker()),
       );
       sessionStorage.removeItem("pendingRegistration");
+      sessionStorage.removeItem("teacherKycData");
+      sessionStorage.removeItem("teacherQualificationsData");
+      sessionStorage.removeItem("teacherAccountData");
     } catch (err) {
       console.warn("Could not save teacher onboarding completion:", err);
     }

@@ -45,6 +45,7 @@ const { authService } = await import("../services/authService.ts");
 const {
   authStorage,
   buildSanitizedTeacherOnboardingMarker,
+  ONBOARDING_SESSION_STORAGE_KEYS,
   TEACHER_ONBOARDING_STORAGE_KEY,
 } = await import("../lib/authStorage.ts");
 
@@ -384,5 +385,35 @@ describe("authService", () => {
     localStorage.setItem(TEACHER_ONBOARDING_STORAGE_KEY, JSON.stringify({ status: "under_review" }));
     authStorage.clearTokens();
     assert.equal(localStorage.getItem(TEACHER_ONBOARDING_STORAGE_KEY), null);
+  });
+
+  it("logout and clearTokens remove teacher KYC/qualification and onboarding draft sessionStorage keys while preserving unrelated state", async () => {
+    authStorage.setTokens("acc-tok", "ref-tok");
+    authStorage.setUserInfo({ id: 5, email: "teacher@example.com", role: "teacher" });
+
+    for (const key of ONBOARDING_SESSION_STORAGE_KEYS) {
+      sessionStorage.setItem(key, JSON.stringify({ sample: key }));
+    }
+    sessionStorage.setItem("teacherKycData", JSON.stringify({ idNumber: "12345678", tscNumber: "TSC/123" }));
+    sessionStorage.setItem("teacherQualificationsData", JSON.stringify({ hourlyRate: 1200 }));
+    sessionStorage.setItem("unrelated_ui_pref", "compact");
+    localStorage.setItem("cookieConsent", "accepted");
+    localStorage.setItem(TEACHER_ONBOARDING_STORAGE_KEY, JSON.stringify(buildSanitizedTeacherOnboardingMarker()));
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => new Response(null, { status: 200 })) as typeof fetch;
+    try {
+      await authService.logout();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    for (const key of ONBOARDING_SESSION_STORAGE_KEYS) {
+      assert.equal(sessionStorage.getItem(key), null, `Expected sessionStorage key ${key} to be cleared`);
+    }
+    assert.equal(sessionStorage.getItem("refresh_token"), null);
+    assert.equal(localStorage.getItem(TEACHER_ONBOARDING_STORAGE_KEY), null);
+    assert.equal(sessionStorage.getItem("unrelated_ui_pref"), "compact");
+    assert.equal(localStorage.getItem("cookieConsent"), "accepted");
   });
 });
