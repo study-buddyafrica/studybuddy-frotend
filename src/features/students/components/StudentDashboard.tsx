@@ -22,6 +22,7 @@ import StudentViewProfile from "@/features/students/components/StudentViewProfil
 import axios from "axios";
 import { FHOST } from "@/lib/authHelpers";
 import DashboardHeader from "@/components/layout/DashboardHeader";
+import DashboardUpgradeBanner from "@/components/dashboard/DashboardUpgradeBanner";
 import { authStorage } from "@/lib/authStorage";
 import { authService } from "@/services/authService";
 import { getUserDashboardData } from "@/services/onboardingService";
@@ -737,6 +738,7 @@ const DashboardHome = () => {
               : "flex-1 space-y-6 overflow-y-auto bg-[#F8FAFC] p-4 transition-all duration-300 md:p-6 lg:p-8"
           }
         >
+          {!focusMode && <DashboardUpgradeBanner />}
           {successMessage && (
             <div className="rounded-lg bg-emerald-50 px-4 py-2 font-josefin text-sm text-emerald-700">
               {successMessage}
