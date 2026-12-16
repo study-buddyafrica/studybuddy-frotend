@@ -110,21 +110,8 @@ const fetchGrades = async () => {
     console.log("Admin grades endpoint failed, using fallback");
   }
 
-  // Fallback: Provide default grades
-  setAvailableGrades([
-    { id: "grade_1", name: "Grade 1", level: "Grade 1" },
-    { id: "grade_2", name: "Grade 2", level: "Grade 2" },
-    { id: "grade_3", name: "Grade 3", level: "Grade 3" },
-    { id: "grade_4", name: "Grade 4", level: "Grade 4" },
-    { id: "grade_5", name: "Grade 5", level: "Grade 5" },
-    { id: "grade_6", name: "Grade 6", level: "Grade 6" },
-    { id: "grade_7", name: "Grade 7", level: "Grade 7" },
-    { id: "grade_8", name: "Grade 8", level: "Grade 8" },
-    { id: "grade_9", name: "Grade 9", level: "Grade 9" },
-    { id: "grade_10", name: "Grade 10", level: "Grade 10" },
-    { id: "grade_11", name: "Grade 11", level: "Grade 11" },
-    { id: "grade_12", name: "Grade 12", level: "Grade 12" },
-  ]);
+  // Do not offer invented choices when the grades service is unavailable.
+  setAvailableGrades([]);
 };
 
 const fetchSchools = async () => {

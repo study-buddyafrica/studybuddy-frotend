@@ -6,12 +6,13 @@ import {
   FaSchool,
   FaBullseye,
 } from "react-icons/fa";
+import { Pencil } from "lucide-react";
 
 /**
  * Read-only student profile overview (SBA-SPEC-2026-007 §3.1.C).
  * Hydrated from GET /api/v1/onboarding/status/ via dashProfile.
  */
-const StudentViewProfile = ({ userInfo, dashProfile }: any) => {
+const StudentViewProfile = ({ userInfo, dashProfile, onEditProfile }: any) => {
   const profile = dashProfile || userInfo?.profile || {};
   const fullName =
     [userInfo?.first_name, userInfo?.last_name].filter(Boolean).join(" ") ||
@@ -34,32 +35,31 @@ const StudentViewProfile = ({ userInfo, dashProfile }: any) => {
   );
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:p-8">
-        <h2 className="mb-2 font-lilita text-2xl text-[#015575]">My account</h2>
-        <p className="mb-6 font-josefin text-sm text-slate-500">
-          Profile from onboarding (read-only). To update your core academic
-          curriculum or institution, contact your school administrator or
-          StudyBuddy support.
-        </p>
-
-        <div className="mb-8 flex flex-col items-center">
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+        <div className="flex min-w-0 items-center gap-4">
           <div className="flex h-24 w-24 items-center justify-center rounded-full bg-[#01B0F1]/15">
             <FaUser className="text-3xl text-[#015575]" />
           </div>
-          <p className="mt-3 font-lilita text-xl text-[#015575]">{fullName}</p>
-          {userInfo?.email && (
-            <p className="mt-1 flex items-center gap-2 font-josefin text-sm text-slate-500">
+          <div className="min-w-0">
+            <h2 className="font-lilita text-2xl text-[#0B2635]">{fullName}</h2>
+            <p className="mt-1 font-josefin text-sm text-slate-600">
+              {[profile.curriculum_type, profile.grade_name, profile.school_name].filter(Boolean).join(" · ") || "Student profile"}
+            </p>
+            {userInfo?.email && <p className="mt-1 flex items-center gap-2 font-josefin text-sm text-slate-500">
               <FaEnvelope className="text-[#01B0F1]" />
               {userInfo.email}
-              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-                Verified
-              </span>
-            </p>
-          )}
+            </p>}
+          </div>
         </div>
+        {onEditProfile && <button type="button" onClick={onEditProfile} className="inline-flex items-center gap-2 rounded-md bg-[#006082] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#007398]"><Pencil size={16} />Edit profile</button>}
+      </div>
 
-        <div className="grid gap-6 rounded-xl bg-[#F8FAFC] p-6 sm:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_.8fr]">
+        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+          <h3 className="font-lilita text-xl text-[#0B2635]">Personal &amp; Academic Details</h3>
+          <p className="mb-6 mt-1 text-sm text-slate-500">Your student details and learning preferences</p>
+          <div className="grid gap-6 rounded-lg bg-slate-50 p-5 sm:grid-cols-2">
           <Row label="Full name" value={fullName} icon={FaUser} />
           <Row
             label="Registered email"
@@ -119,7 +119,14 @@ const StudentViewProfile = ({ userInfo, dashProfile }: any) => {
               )}
             </div>
           </div>
-        </div>
+          </div>
+        </section>
+        <aside className="space-y-6">
+          <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <h3 className="font-lilita text-lg text-[#0B2635]">Profile information</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">This information comes from your saved student profile. Use Edit profile to update fields supported by your account.</p>
+          </section>
+        </aside>
       </div>
     </div>
   );

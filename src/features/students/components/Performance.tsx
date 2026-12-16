@@ -4,16 +4,11 @@ import { FHOST } from "@/lib/authHelpers";
 import axios from "axios";
 import { formatSubjects, normalizeSubjectList } from "@/lib/subjectUtils";
 
-const Performance = ({ userInfo, darkMode }: any) => {
+const Performance = ({ userInfo }: any) => {
   const [activeTab, setActiveTab] = useState("academic");
   const [teachers, setTeachers] = useState<any[]>([]);
-  const [academicData, setAcademicData] = useState({
-    subjects: [] as any[],
-    overallProgress: 0,
-    totalStudyTime: 0,
-    completedLessons: 0,
-    averageRating: 0
-  });
+  const [academicData, setAcademicData] = useState<any>(null);
+  const [academicError, setAcademicError] = useState("");
   const [selectedTeacher, setSelectedTeacher] = useState<any>(null);
   const [ratingForm, setRatingForm] = useState({
     rating: 5,
@@ -81,12 +76,18 @@ const Performance = ({ userInfo, darkMode }: any) => {
 
   const fetchAcademicData = async () => {
     try {
+      setAcademicError("");
       const response = await axios.get(`${FHOST}/performance/api/student-performance/${userInfo?.id}`);
       if (response.data.success) {
         setAcademicData(response.data.performance);
+      } else {
+        setAcademicData(null);
+        setAcademicError(response.data?.message || "Performance data is not available yet.");
       }
     } catch (error: any) {
       console.error('Error fetching academic data:', error);
+      setAcademicData(null);
+      setAcademicError(error.response?.data?.detail || "Could not load performance data.");
     } finally {
       setLoading(false);
     }
@@ -157,8 +158,8 @@ const Performance = ({ userInfo, darkMode }: any) => {
 
   if (loading) {
     return (
-      <div className={`min-h-screen flex items-center justify-center ${darkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500"></div>
+      <div className="flex min-h-64 items-center justify-center">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-sky-600 border-t-transparent" aria-label="Loading performance" />
       </div>
     );
   }
@@ -168,7 +169,7 @@ const Performance = ({ userInfo, darkMode }: any) => {
       <div className="max-w-7xl mx-auto p-6">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="mb-2 font-lilita text-2xl text-[#015575] sm:text-3xl">Performance & Teacher Feedback</h1>
+          <h1 className="mb-2 font-lilita text-2xl text-[#015575] sm:text-3xl">Performance &amp; Attendance</h1>
           <p className="text-sm text-slate-600 sm:text-base">
             Track your academic progress and provide feedback to teachers you&apos;ve worked with
           </p>
@@ -206,108 +207,63 @@ const Performance = ({ userInfo, darkMode }: any) => {
 
         {/* Academic Performance Tab */}
         {activeTab === "academic" && (
-          <div className="space-y-6">
-            {/* Overall Progress */}
-            <div className="p-6 rounded-xl shadow-lg bg-white">
-              <h2 className="text-2xl font-bold mb-6">Overall Academic Progress</h2>
-              <div className="flex items-center justify-center mb-8">
-                <div className="relative w-40 h-40">
-                  <svg className="w-full h-full" viewBox="0 0 36 36">
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="#e2e8f0"
-                      strokeWidth="3"
-                    />
-                    <path
-                      d="M18 2.0845
-                        a 15.9155 15.9155 0 0 1 0 31.831
-                        a 15.9155 15.9155 0 0 1 0 -31.831"
-                      fill="none"
-                      stroke="url(#progressGradient)"
-                      strokeWidth="3"
-                      strokeDasharray={`${academicData.overallProgress}, 100`}
-                    />
-                    <defs>
-                      <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#01B0F1" />
-                        <stop offset="100%" stopColor="#015575" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-2xl font-bold">{academicData.overallProgress}%</span>
-                  </div>
-                </div>
+          <section className="space-y-5">
+            {academicError && !academicData ? (
+              <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">
+                <p>{academicError}</p>
+                <button type="button" onClick={() => void fetchAcademicData()} className="mt-3 font-semibold underline">Try again</button>
               </div>
-              
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-                <div className="rounded-xl border border-[#cdeafd] bg-[#f2f9fe] p-6 shadow-sm">
-                  <div className="text-3xl font-bold text-blue-700 mb-2">{academicData.completedLessons || 0}</div>
-                  <div className="text-sm font-medium text-blue-600">Lessons Completed</div>
+            ) : !academicData ? (
+              <div className="rounded-lg border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Performance information is not available yet.</div>
+            ) : (
+              <>
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "OVERALL ATTENDANCE", value: academicData.attendance_rate ?? academicData.attendanceRate },
+                    { label: "AVERAGE QUIZ SCORE", value: academicData.average_quiz_score ?? academicData.averageQuizScore },
+                    { label: "STUDY STREAK", value: academicData.study_streak ?? academicData.studyStreak, suffix: " days" },
+                    { label: "SESSIONS ATTENDED", value: academicData.sessions_attended ?? academicData.sessionsAttended },
+                  ].map((metric) => (
+                    <article key={metric.label} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+                      <p className="text-xs font-semibold tracking-wide text-slate-500">{metric.label}</p>
+                      <p className="mt-2 text-3xl font-bold text-[#092A3A]">{metric.value == null ? "—" : `${metric.value}${metric.suffix || (metric.label.includes("ATTENDANCE") || metric.label.includes("SCORE") ? "%" : "")}`}</p>
+                    </article>
+                  ))}
                 </div>
-                <div className="rounded-xl border border-[#cdeafd] bg-[#f2f9fe] p-6 shadow-sm">
-                  <div className="mb-2 text-3xl font-bold text-[#015575]">{academicData.totalStudyTime || 0}h</div>
-                  <div className="text-sm font-medium text-[#015575]">Total Study Time</div>
-                </div>
-                <div className="rounded-xl border border-[#cdeafd] bg-[#f2f9fe] p-6 shadow-sm">
-                  <div className="mb-2 text-3xl font-bold text-[#015575]">{academicData.averageRating || 0}★</div>
-                  <div className="text-sm font-medium text-[#015575]">Avg. Teacher Rating</div>
-                </div>
-              </div>
-            </div>
 
-            {/* Subject Performance */}
-            <div className="p-6 rounded-xl shadow-lg bg-white">
-              <h3 className="text-xl font-semibold mb-4">Subject Performance</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {academicData.subjects.map((subject) => {
-                  const colorScheme = {
-                    bg: "from-[#f2f9fe] to-[#eaf6fc]",
-                    border: "border-[#cdeafd]",
-                    text: "text-[#015575]",
-                    progress: "bg-[#01B0F1]",
-                  };
+                <div className="grid gap-5 xl:grid-cols-[1.35fr_.9fr]">
+                  <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                    <div className="mb-5"><h2 className="text-lg font-bold text-[#0B2635]">Subject Mastery &amp; Progress</h2><p className="mt-1 text-sm text-slate-500">Progress reported for your subjects</p></div>
+                    {Array.isArray(academicData.subjects) && academicData.subjects.length > 0 ? <div className="space-y-5">{academicData.subjects.map((subject: any) => {
+                      const score = Number(subject.progress ?? subject.score ?? subject.mastery);
+                      const hasScore = Number.isFinite(score);
+                      return <div key={subject.id || subject.name || subject.subject}>
+                        <div className="mb-2 flex justify-between gap-3 text-sm"><span className="font-semibold">{subject.name || subject.subject || "Subject"}</span><span className="font-semibold text-[#006082]">{hasScore ? `${score}%` : "—"}</span></div>
+                        <div className="h-2.5 overflow-hidden rounded-full bg-sky-100"><div className="h-full rounded-full bg-[#006082]" style={{ width: `${hasScore ? Math.max(0, Math.min(100, score)) : 0}%` }} /></div>
+                      </div>;
+                    })}</div> : <p className="rounded-md bg-slate-50 p-6 text-center text-sm text-slate-500">No subject progress has been recorded.</p>}
+                  </section>
 
-                  return (
-                    <div
-                      key={subject.name}
-                      className={`p-5 rounded-xl bg-gradient-to-br ${colorScheme.bg} border ${colorScheme.border} shadow-lg transition-all hover:shadow-xl hover:scale-105`}
-                    >
-                      <div className="flex justify-between items-center mb-4">
-                        <h4 className={`text-lg font-bold ${colorScheme.text}`}>{subject.name}</h4>
-                        <span className={`px-3 py-1 rounded-full font-bold bg-white ${colorScheme.text} shadow-sm`}>
-                          {subject.progress}%
-                        </span>
-                      </div>
-                      <div className="w-full bg-white/60 rounded-full h-3 mb-4 shadow-inner">
-                        <div
-                          className={`h-3 rounded-full ${colorScheme.progress} shadow-sm`}
-                          style={{ width: `${subject.progress}%` }}
-                        ></div>
-                      </div>
-                      <div className="grid grid-cols-3 gap-3 text-sm">
-                        <div className="text-center p-2 bg-white/40 rounded-lg">
-                          <div className={`font-bold ${colorScheme.text}`}>{subject.tests}</div>
-                          <div className="text-xs opacity-75">tests</div>
-                        </div>
-                        <div className="text-center p-2 bg-white/40 rounded-lg">
-                          <div className={`font-bold ${colorScheme.text}`}>{subject.assignments}</div>
-                          <div className="text-xs opacity-75">assignments</div>
-                        </div>
-                        <div className="text-center p-2 bg-white/40 rounded-lg">
-                          <div className={`font-bold ${colorScheme.text}`}>{subject.lastScore}%</div>
-                          <div className="text-xs opacity-75">last score</div>
-                        </div>
-                      </div>
+                  <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                    <h2 className="text-lg font-bold text-[#0B2635]">Learning summary</h2>
+                    <div className="mt-5 divide-y divide-slate-100">
+                      {[
+                        ["Overall progress", academicData.overallProgress],
+                        ["Completed lessons", academicData.completedLessons],
+                        ["Study time", academicData.totalStudyTime == null ? null : `${academicData.totalStudyTime} hrs`],
+                        ["Average tutor rating", academicData.averageRating == null ? null : `${academicData.averageRating} ★`],
+                      ].map(([label, value]) => <div key={String(label)} className="flex justify-between gap-4 py-3 text-sm"><span className="text-slate-600">{label}</span><span className="font-semibold text-[#0B2635]">{value == null ? "—" : `${value}${label === "Overall progress" ? "%" : ""}`}</span></div>)}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+                  </section>
+                </div>
+
+                {Array.isArray(academicData.assessments) && academicData.assessments.length > 0 && <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                  <div className="border-b border-slate-200 p-5"><h2 className="font-bold text-[#0B2635]">Recent Assessments</h2></div>
+                  <div className="divide-y divide-slate-100">{academicData.assessments.map((assessment: any, index: number) => <div key={assessment.id || index} className="grid gap-1 px-5 py-4 sm:grid-cols-[1fr_1fr_auto] sm:items-center"><span className="font-medium">{assessment.subject || assessment.title || "Assessment"}</span><span className="text-sm text-slate-500">{assessment.date || assessment.created_at || ""}</span><span className="text-sm font-semibold text-[#006082]">{assessment.score ?? assessment.grade ?? "—"}</span></div>)}</div>
+                </section>}
+              </>
+            )}
+          </section>
         )}
 
         {/* Rate & Report Teachers Tab */}

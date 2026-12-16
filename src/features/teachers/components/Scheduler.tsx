@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, startOfWeek, addMonths, subMonths, isSameDay } from 'date-fns';
+import { format, eachDayOfInterval, startOfWeek, addDays, addWeeks, subWeeks } from 'date-fns';
 import axios from 'axios';
 import { FHOST } from '@/lib/authHelpers';
 import { 
   FaCalendarAlt, 
   FaClock, 
   FaPlus, 
-  FaTrash, 
   FaBookOpen,
   FaUsers,
   FaTimes
@@ -15,15 +14,14 @@ import { authStorage } from "@/lib/authStorage";
 import { formatEATDate, formatEATDateTime } from "@/utils/dateUtils";
 
 const Scheduler = ({ userInfo }: any) => {
-  const [currentDate, setCurrentDate] = useState(() => new Date(2026, 0, 1));
+  const [currentDate, setCurrentDate] = useState(() => new Date());
 
   useEffect(() => {
     setCurrentDate(new Date());
   }, []);
   const [selectedDay, setSelectedDay] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState('availability');
+  const [activeTab, setActiveTab] = useState('upcoming');
   const [availableTimes, setAvailableTimes] = useState<Record<string, any>>({});
-  const [filteredTimes, setFilteredTimes] = useState<any[]>([]);
   const [timeRange, setTimeRange] = useState({ start: "", end: "" });
   const [plannedLessons, setPlannedLessons] = useState<any[]>([]);
   const [showAddTimeModal, setShowAddTimeModal] = useState(false);
@@ -73,31 +71,26 @@ const Scheduler = ({ userInfo }: any) => {
   const _lessonTypes = ['online', 'in-person', 'hybrid'];
 
   // Days of the week
-  const daysOfWeek = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-  // Generate days for the current month
+  // Generate the six day columns shown by the weekly class manager.
   const generateDays = () => {
-    const start = startOfMonth(currentDate);
-    const end = endOfMonth(currentDate);
-    const days = eachDayOfInterval({ start, end });
-
-    // Include padding for the start of the month
-    const startPadding = startOfWeek(start);
-    while (startPadding < start) {
-      days.unshift(new Date(startPadding));
-      startPadding.setDate(startPadding.getDate() + 1);
-    }
-    return days;
+    const monday = startOfWeek(currentDate, { weekStartsOn: 1 });
+    return eachDayOfInterval({ start: monday, end: addDays(monday, 5) });
   };
 
   // Fetch available times and planned lessons from the backend
   const fetchData = async () => {
     try {
       setLoading(true);
+      setErrorMessage("");
+      const token = authStorage.getAccessToken();
+      if (!userInfo?.id || !token) {
+        throw new Error("A signed-in teacher profile is required to load schedule data.");
+      }
+      const headers = { Authorization: `Bearer ${token}` };
 
       // Fetch available times
       try {
-        const timesResponse = await axios.get(`${FHOST}/lessons/api/get-available-times/${userInfo?.id || 9}`);
+        const timesResponse = await axios.get(`${FHOST}/lessons/api/get-available-times/${userInfo.id}`, { headers });
         if (timesResponse.status === 200 && Array.isArray(timesResponse.data)) {
           const data = timesResponse.data;
           const timesByDate: Record<string, any[]> = {};
@@ -124,7 +117,7 @@ const Scheduler = ({ userInfo }: any) => {
 
       // Fetch planned lessons
       try {
-        const lessonsResponse = await axios.get(`${FHOST}/lessons/api/teacher-planned-lessons/${userInfo?.id || 9}`);
+        const lessonsResponse = await axios.get(`${FHOST}/lessons/api/teacher-planned-lessons/${userInfo.id}`, { headers });
         // Server currently returns an array or 404
         if (Array.isArray(lessonsResponse.data)) {
           setPlannedLessons(lessonsResponse.data);
@@ -140,6 +133,8 @@ const Scheduler = ({ userInfo }: any) => {
           console.error('Error fetching planned lessons:', err);
         }
       }
+    } catch (error: any) {
+      setErrorMessage(error?.response?.data?.detail || error?.message || "Could not load your schedule.");
     } finally {
       setLoading(false);
     }
@@ -200,13 +195,6 @@ const fetchPeerToPeerSessions = async () => {
   }
 };
 
-  const handleDayClick = (day: any) => {
-    setSelectedDay(day);
-    const dateKey = format(day, "yyyy-MM-dd");
-    const filtered = availableTimes[dateKey] || [];
-    setFilteredTimes(filtered);
-  };
-
   const addTimeRange = async () => {
     const { start, end } = timeRange;
 
@@ -230,7 +218,11 @@ const fetchPeerToPeerSessions = async () => {
     };
 
     try {
-      const response = await axios.post(`${FHOST}/lessons/api/submit-time-range/${userInfo?.id || 9}`, payload);
+      const token = authStorage.getAccessToken();
+      if (!token || !userInfo?.id) throw new Error("A signed-in teacher profile is required to add availability.");
+      const response = await axios.post(`${FHOST}/lessons/api/submit-time-range/${userInfo.id}`, payload, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
       if (response.status === 200) {
         setSuccessMessage("Time range added successfully!");
@@ -242,8 +234,6 @@ const fetchPeerToPeerSessions = async () => {
         updatedAvailableTimes[dateKey].push({ start_time: start, end_time: end });
 
         setAvailableTimes(updatedAvailableTimes);
-        const filtered = updatedAvailableTimes[dateKey] || [];
-        setFilteredTimes(filtered);
         setTimeRange({ start: "", end: "" });
         setShowAddTimeModal(false);
       }
@@ -368,8 +358,8 @@ const handleCreateLesson = async (e: any) => {
   }
 };
 
-  const changeMonth = (direction: any) => {
-    setCurrentDate(direction === "prev" ? subMonths(currentDate, 1) : addMonths(currentDate, 1));
+  const changeWeek = (direction: any) => {
+    setCurrentDate(direction === "prev" ? subWeeks(currentDate, 1) : addWeeks(currentDate, 1));
     setSelectedDay(null);
   };
 
@@ -533,29 +523,10 @@ const handleDeletePeerSession = async (sessionId: any) => {
     }
   };
 
-  const getDayClasses = (day: any) => {
-    const dateKey = format(day, "yyyy-MM-dd");
-    const hasAvailability = availableTimes[dateKey] && availableTimes[dateKey].length > 0;
-    const hasLessons = plannedLessons.some(lesson => format(new Date(lesson.date), "yyyy-MM-dd") === dateKey);
-    const isSelected = selectedDay && isSameDay(day, selectedDay);
-    
-    let baseClasses = "p-4 rounded text-sm font-medium transition-colors";
-    
-    if (isSelected) {
-      baseClasses += " bg-[#01B0F1] text-white";
-    } else if (hasLessons) {
-      baseClasses += " bg-green-100 text-green-800 hover:bg-green-200";
-    } else if (hasAvailability) {
-      baseClasses += " bg-blue-100 text-blue-800 hover:bg-blue-200";
-    } else {
-      baseClasses += " bg-gray-200 hover:bg-gray-300";
-    }
-    
-    return baseClasses;
-  };
-
   const tabs = [
-    { id: 'availability', name: 'Manage Availability', icon: <FaClock /> },
+    { id: 'upcoming', name: 'Upcoming Classes', icon: <FaCalendarAlt /> },
+    { id: 'availability', name: 'Weekly Availability', icon: <FaClock /> },
+    { id: 'past', name: 'Past Sessions', icon: <FaBookOpen /> },
     { id: 'peerToPeer', name: 'Peer-to-Peer', icon: <FaUsers /> }
   ];
 
@@ -564,31 +535,36 @@ const handleDeletePeerSession = async (sessionId: any) => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Schedule Management</h1>
-          <p className="text-gray-600">Manage your availability and peer-to-peer sessions</p>
+          <h1 className="text-2xl font-bold text-[#0B2635]">Classes &amp; Schedule</h1>
+          <p className="text-gray-600">Manage your weekly availability and planned sessions</p>
         </div>
-        {activeTab === 'peerToPeer' && (
+        {activeTab !== 'peerToPeer' && activeTab !== 'past' && (
           <button
-            onClick={() => setShowCreatePeerModal(true)}
-            className="bg-[#01B0F1] hover:bg-[#0199d4] text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"
+            onClick={() => {
+              const day = selectedDay || generateDays()[0];
+              setSelectedDay(day);
+              setShowAddTimeModal(true);
+            }}
+            className="flex items-center gap-2 rounded-md bg-[#006082] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#007398]"
           >
             <FaPlus />
-            Create Session
+            Set Availability Slot
           </button>
         )}
+        {activeTab === 'peerToPeer' && <button onClick={() => setShowCreatePeerModal(true)} className="flex items-center gap-2 rounded-md bg-[#006082] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#007398]"><FaPlus />Create Session</button>}
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-gray-200">
-        <nav className="-mb-px flex space-x-8">
+      <div className="rounded-lg border border-slate-200 bg-white p-2 shadow-sm">
+        <nav className="flex flex-wrap gap-1">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`py-2 px-1 border-b-2 font-medium text-sm flex items-center gap-2 ${
+              className={`rounded-md px-4 py-2.5 font-medium text-sm flex items-center gap-2 ${
                 activeTab === tab.id
-                  ? 'border-[#01B0F1] text-[#01B0F1]'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  ? 'bg-[#006082] text-white'
+                  : 'text-gray-600 hover:bg-slate-100'
               }`}
             >
               {tab.icon}
@@ -599,124 +575,44 @@ const handleDeletePeerSession = async (sessionId: any) => {
       </div>
 
       {/* Tab Content */}
-      {activeTab === 'availability' && (
-        <div className="space-y-6">
-          {/* Calendar Header */}
-          <div className="flex justify-between items-center">
-            <button
-              onClick={() => changeMonth("prev")}
-              className="bg-[#01B0F1] text-white px-4 py-2 rounded-lg hover:bg-[#0199d4] transition-colors"
-            >
-              Previous
-            </button>
-            <h2 className="text-xl font-semibold text-gray-800">{format(currentDate, "MMMM yyyy")}</h2>
-            <button
-              onClick={() => changeMonth("next")}
-              className="bg-[#01B0F1] text-white px-4 py-2 rounded-lg hover:bg-[#0199d4] transition-colors"
-            >
-              Next
-            </button>
+      {(activeTab === "upcoming" || activeTab === "availability") && (
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-center gap-4">
+              <button type="button" aria-label="Previous week" onClick={() => changeWeek("prev")} className="rounded-md p-2 text-slate-600 hover:bg-slate-100">‹</button>
+              <h2 className="font-semibold text-[#0B2635]">{format(generateDays()[0], "MMM d")} – {format(generateDays()[5], "MMM d, yyyy")}</h2>
+              <button type="button" aria-label="Next week" onClick={() => changeWeek("next")} className="rounded-md p-2 text-slate-600 hover:bg-slate-100">›</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-600"><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#006082]" />Booked 1-on-1</span><span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-sky-400" />Open for booking</span></div>
           </div>
 
-          {/* Days of the Week */}
-          <div className="grid grid-cols-7 gap-2 text-center text-gray-700 mb-2">
-            {daysOfWeek.map((day: any) => (
-              <div key={day} className="font-semibold p-2">
-                {day}
-              </div>
-            ))}
-          </div>
-
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-2">
-            {generateDays().map((day, index) => (
-              <button
-                key={index}
-                onClick={() => handleDayClick(day)}
-                className={getDayClasses(day)}
-              >
-                <div className="text-center">
-                  <div className="font-medium">{format(day, "d")}</div>
-                  <div className="text-xs mt-1">
-                    {availableTimes[format(day, "yyyy-MM-dd")]?.length > 0 && (
-                      <span className="text-blue-600">●</span>
-                    )}
-                    {plannedLessons.some(lesson => format(new Date(lesson.date), "yyyy-MM-dd") === format(day, "yyyy-MM-dd")) && (
-                      <span className="text-green-600">●</span>
-                    )}
+          {errorMessage && <div role="alert" className="rounded-md bg-rose-50 p-3 text-sm text-rose-700">{errorMessage}<button type="button" onClick={() => void fetchData()} className="ml-2 font-semibold underline">Retry</button></div>}
+          {loading ? <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">{generateDays().map((day) => <div key={day.toISOString()} className="h-56 animate-pulse rounded-lg bg-slate-100" />)}</div> : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {generateDays().map((day) => {
+                const dateKey = format(day, "yyyy-MM-dd");
+                const dayLessons = plannedLessons.filter((lesson: any) => lesson.date && format(new Date(lesson.date), "yyyy-MM-dd") === dateKey);
+                const dayTimes = availableTimes[dateKey] || [];
+                const isToday = format(day, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd");
+                return <section key={dateKey} className={`min-h-60 overflow-hidden rounded-lg border bg-white ${isToday ? "border-[#006082]" : "border-slate-200"}`}>
+                  <header className={`border-b p-3 text-center ${isToday ? "bg-sky-50" : "bg-slate-50"}`}><p className="text-xs text-slate-500">{format(day, "EEE")}</p><p className="font-semibold text-[#0B2635]">{format(day, "d")}</p></header>
+                  <div className="space-y-2 p-2">
+                    {dayLessons.map((lesson: any) => <article key={lesson.id} className="rounded-md border border-sky-200 bg-sky-100 p-2 text-xs text-[#0B2635]"><p className="font-semibold">{lesson.title || lesson.subject || "Scheduled class"}</p><p className="mt-1 text-slate-600">{lesson.student_name || lesson.student?.name || lesson.subject || ""}</p><p className="mt-1 text-slate-500">{lesson.start_time || ""}{lesson.end_time ? `–${lesson.end_time}` : ""}</p></article>)}
+                    {dayTimes.map((slot: any, index: number) => <div key={`${slot.start_time}-${index}`} className="w-full rounded-md border border-sky-300 bg-sky-50 p-2 text-xs text-[#0B2635]"><span className="block font-semibold">Open for Booking</span><span className="text-slate-500">{slot.start_time}–{slot.end_time}</span></div>)}
+                    {dayLessons.length === 0 && dayTimes.length === 0 && <p className="py-5 text-center text-xs text-slate-400">No schedule</p>}
                   </div>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Selected Day & Time Management */}
-          {selectedDay && (
-            <div className="bg-white p-6 rounded-lg shadow-sm border">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-800">
-                  {format(selectedDay, "EEEE, MMMM d, yyyy")}
-                </h3>
-                <button
-                  onClick={() => setShowAddTimeModal(true)}
-                  className="bg-[#01B0F1] text-white px-4 py-2 rounded-lg hover:bg-[#0199d4] transition-colors flex items-center gap-2"
-                >
-                  <FaPlus />
-                  Add Availability
-                </button>
-              </div>
-
-              {/* Available Times */}
-              <div className="mb-6">
-                <h4 className="font-semibold mb-3 text-gray-700">Available Time Ranges:</h4>
-                {filteredTimes.length === 0 ? (
-                  <p className="text-gray-500">No availability set for this day</p>
-                ) : (
-                  <div className="grid gap-2">
-                    {filteredTimes.map((time, idx) => (
-                      <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <span className="font-medium">
-                          {time.start_time} - {time.end_time}
-                        </span>
-                        <button className="text-red-500 hover:text-red-700">
-                          <FaTrash />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Planned Lessons for this day */}
-              <div>
-                <h4 className="font-semibold mb-3 text-gray-700">Planned Lessons:</h4>
-                {plannedLessons.filter(lesson => format(new Date(lesson.date), "yyyy-MM-dd") === format(selectedDay, "yyyy-MM-dd")).length === 0 ? (
-                  <p className="text-gray-500">No lessons planned for this day</p>
-                ) : (
-                  <div className="grid gap-2">
-                    {plannedLessons
-                      .filter(lesson => format(new Date(lesson.date), "yyyy-MM-dd") === format(selectedDay, "yyyy-MM-dd"))
-                      .map((lesson) => (
-                        <div key={lesson.id} className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                          <div>
-                            <div className="font-medium text-green-800">{lesson.title}</div>
-                            <div className="text-sm text-green-600">
-                              {lesson.start_time} - {lesson.end_time} • {lesson.subject} • Grade {lesson.grade}
-                            </div>
-                          </div>
-                          <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                            lesson.status === 'scheduled' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                          }`}>
-                            {lesson.status}
-                          </span>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </div>
+                </section>;
+              })}
             </div>
           )}
-        </div>
+        </section>
+      )}
+
+      {activeTab === "past" && (
+        <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 p-5"><h2 className="font-semibold text-[#0B2635]">Past Sessions</h2></div>
+          {loading ? <p className="p-8 text-center text-sm text-slate-500">Loading sessions…</p> : plannedLessons.filter((lesson: any) => lesson.date && new Date(lesson.date).getTime() < Date.now()).length === 0 ? <p className="p-10 text-center text-sm text-slate-500">No past sessions are available.</p> : <div className="divide-y divide-slate-100">{plannedLessons.filter((lesson: any) => lesson.date && new Date(lesson.date).getTime() < Date.now()).map((lesson: any) => <article key={lesson.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold">{lesson.title || lesson.subject || "Session"}</p><p className="mt-1 text-sm text-slate-500">{lesson.subject || ""}{lesson.grade ? ` · Grade ${lesson.grade}` : ""}</p></div><span className="text-sm text-slate-600">{formatEATDateTime(lesson.date)}</span></article>)}</div>}
+        </section>
       )}
 
       {activeTab === 'peerToPeer' && (

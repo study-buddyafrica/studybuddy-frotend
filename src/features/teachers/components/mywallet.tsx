@@ -3,50 +3,24 @@ import axios from "axios";
 import { FHOST } from "@/lib/authHelpers";
 import { formatEATDate } from "@/utils/dateUtils";
 import { XMarkIcon } from '@heroicons/react/24/outline';
-import { Line } from 'react-chartjs-2';
 import { 
-  FaMoneyBillWave, 
   FaMobileAlt, 
-  FaChartLine, 
   FaDownload, 
   FaTimes
 } from 'react-icons/fa';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend,
-} from 'chart.js';
 import { authStorage } from "@/lib/authStorage";
-
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Title,
-  Tooltip,
-  Legend
-);
 
 const MyWallet = ({ userInfo }: any) => {
   const [showPopup, setShowPopup] = useState(false);
   const [showWithdrawalModal, setShowWithdrawalModal] = useState(false);
   const [topupHistory, setTopupHistory] = useState<any[]>([]);
   const [withdrawalHistory, setWithdrawalHistory] = useState<any[]>([]);
-  const [lessonPayments, setLessonPayments] = useState<any[]>([]);
   const [amount, setAmount] = useState(0);
-  const [teacherEarnings, setTeacherEarnings] = useState(0);
-  const [pendingEarnings, setPendingEarnings] = useState(0);
   const [withdrawalAmount, setWithdrawalAmount] = useState('');
   const [mpesaNumber, setMpesaNumber] = useState('');
   const [depositAmount, setDepositAmount] = useState('');
   const [depositLoading, setDepositLoading] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [depositInfo, setDepositInfo] = useState<any>(null);
@@ -62,30 +36,6 @@ const MyWallet = ({ userInfo }: any) => {
     } catch {
       return { raw: details };
     }
-  };
-
-  const chartData = {
-    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
-    datasets: [
-      {
-        label: 'Teacher Earnings (70%)',
-        data: [3500, 10500, 5600, 8400, 7000, 12600],
-        borderColor: '#015575',
-        tension: 0.4,
-        fill: false,
-        pointBackgroundColor: '#fff',
-        pointBorderColor: '#015575',
-      },
-      {
-        label: 'Total Lesson Payments',
-        data: [5000, 15000, 8000, 12000, 10000, 18000],
-        borderColor: '#01B0F1',
-        tension: 0.4,
-        fill: false,
-        pointBackgroundColor: '#fff',
-        pointBorderColor: '#01B0F1',
-      },
-    ],
   };
 
  const fetchTransactionHistory = async () => {
@@ -125,8 +75,6 @@ const MyWallet = ({ userInfo }: any) => {
            userWallet,
          );
          setAmount(currentBalance);
-         setTeacherEarnings(currentBalance);
-         setPendingEarnings(0);
        } else {
          console.warn(
            "No wallet found in response. Creating wallet might be needed.",
@@ -178,8 +126,6 @@ const MyWallet = ({ userInfo }: any) => {
        setWithdrawalHistory([]);
      }
 
-     // Lesson payments feed (optional; keep empty until backend provides)
-     setLessonPayments([]);
    } catch (err: any) {
      console.error("Error fetching transaction history:", err);
      const errorMsg =
@@ -190,7 +136,6 @@ const MyWallet = ({ userInfo }: any) => {
      setErrorMessage(`Error: ${errorMsg}`);
      setTopupHistory([]);
      setWithdrawalHistory([]);
-     setLessonPayments([]);
    } finally {
      setLoading(false);
    }
@@ -316,178 +261,27 @@ const handleDeposit = async (e: any) => {
   }, [userInfo?.id]);
 
   return (
-    <div className="min-h-screen bg-gray-50 font-josefin">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-lilita text-[#015575]">
-            My Wallet
-          </h1>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-6 font-josefin text-[#0B2635]">
+      <header className="flex items-center justify-between gap-4"><h1 className="font-lilita text-2xl sm:text-3xl">Wallet &amp; Escrow</h1><span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-[#015575]">Teacher</span></header>
 
-        {/* Wallet Summary Grid */}
-        <div className="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Total Balance Card */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-[#015575]">
-            <h2 className="text-gray-500 text-sm">Total Balance</h2>
-            <p className="text-3xl font-bold text-[#015575] mt-2">
-              Ksh {amount.toLocaleString()}
-            </p>
-            <p className="text-gray-500 text-sm mt-2">Available funds</p>
-          </div>
+      <section className="grid gap-5 lg:grid-cols-[1fr_.8fr_.9fr]">
+        <article className="flex min-h-48 flex-col justify-between rounded-lg bg-[#006082] p-6 text-white shadow-sm"><div><p className="text-sm text-sky-100">Available Payout</p><p className="mt-2 text-4xl font-bold">{loading ? "—" : `KES ${amount.toLocaleString("en-KE")}`}</p></div><p className="text-sm text-sky-100">Balance reported by your wallet</p></article>
+        <article className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm"><p className="text-sm text-slate-500">Held in Escrow</p><p className="mt-3 text-3xl font-bold text-[#0B2635]">—</p><p className="mt-2 text-xs text-slate-500">Escrow balance is not provided by the current wallet response.</p></article>
+        <article className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm"><h2 className="font-bold">Wallet actions</h2><div className="mt-4 grid gap-3"><button type="button" onClick={() => setShowPopup(true)} className="w-full rounded-md border border-slate-300 px-4 py-3 text-sm font-semibold text-[#015575] hover:bg-slate-50">Fund wallet</button><button type="button" onClick={() => setShowWithdrawalModal(true)} disabled={amount <= 0} className="w-full rounded-md bg-[#19B7EF] px-4 py-3 text-sm font-bold text-[#062B3A] hover:bg-sky-300 disabled:cursor-not-allowed disabled:opacity-50"><FaDownload className="mr-2 inline" />Withdraw to M-Pesa</button></div></article>
+      </section>
 
-          {/* Teacher Earnings Card */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-green-500">
-            <h2 className="text-gray-500 text-sm">Teacher Earnings (70%)</h2>
-            <p className="text-3xl font-bold text-green-600 mt-2">
-              Ksh {teacherEarnings.toLocaleString()}
-            </p>
-            <p className="text-gray-500 text-sm mt-2">From lesson payments</p>
-          </div>
+      {errorMessage && <div role="alert" className="rounded-md bg-rose-50 p-4 text-sm text-rose-700">{errorMessage}<button type="button" onClick={() => setErrorMessage("")} className="ml-3 underline">Dismiss</button></div>}
 
-          {/* Pending Earnings Card */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm border-l-4 border-yellow-500">
-            <h2 className="text-gray-500 text-sm">Pending Earnings</h2>
-            <p className="text-3xl font-bold text-yellow-600 mt-2">
-              Ksh {pendingEarnings.toLocaleString()}
-            </p>
-            <p className="text-gray-500 text-sm mt-2">From completed lessons</p>
-          </div>
-
-          {/* Wallet Actions */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <h2 className="text-gray-500 text-sm">Wallet Actions</h2>
-            <div className="mt-4 grid grid-cols-1 gap-3">
-              <button 
-                onClick={() => setShowPopup(true)}
-                className="w-full border border-[#01B0F1] text-[#015575] py-3 rounded-xl hover:bg-[#f0f9ff] transition flex items-center justify-center"
-              >
-                <span className="text-sm">Fund Wallet</span>
-              </button>
-              <button 
-                onClick={() => setShowWithdrawalModal(true)}
-                disabled={amount <= 0}
-                className="w-full bg-[#01B0F1] text-white py-3 rounded-xl hover:bg-[#0199d4] transition flex items-center justify-center disabled:bg-gray-300 disabled:cursor-not-allowed"
-              >
-                <FaDownload className="mr-2" />
-                <span className="text-sm">Withdraw Funds</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Chart Section */}
-        <div className="mt-8 bg-white p-6 rounded-2xl shadow-sm">
-          <h3 className="text-xl font-semibold text-[#015575] mb-4 flex items-center">
-            <FaChartLine className="mr-2" />
-            Earnings Overview
-          </h3>
-          <div className="h-80">
-            <Line 
-              data={chartData} 
-              options={{
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                  legend: { position: 'top' },
-                },
-                scales: {
-                  y: {
-                    grid: { color: '#e5e7eb' },
-                    ticks: { callback: value => `Ksh ${value}` }
-                  },
-                  x: { grid: { display: false } }
-                }
-              }} 
-            />
-          </div>
-        </div>
-
-        {/* Transaction History Section */}
-        <div className="mt-8 grid gap-6 grid-cols-1 lg:grid-cols-2">
-          {/* Lesson Payments */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <h3 className="text-xl font-semibold text-[#015575] mb-4 flex items-center">
-              <FaMoneyBillWave className="mr-2" />
-              Recent Lesson Payments
-            </h3>
-            <div className="space-y-4">
-              {lessonPayments.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No lesson payments yet</p>
-              ) : (
-                lessonPayments.slice(0, 5).map((payment) => (
-                  <div key={payment.id} className="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
-                    <div>
-                      <p className="font-medium text-sm">{payment.lesson_title}</p>
-                      <p className="text-xs text-gray-500">{payment.student_name}</p>
-                      <p className="text-xs text-gray-500">
-                        {formatEATDate(payment.date)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-green-600 font-semibold text-sm">
-                        Ksh {payment.teacher_earnings.toLocaleString()}
-                      </span>
-                      <div className="text-xs text-gray-500">
-                        (70% of Ksh {payment.amount.toLocaleString()})
-                      </div>
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${
-                        payment.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
-                      }`}>
-                        {payment.status}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {/* Withdrawal History */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm">
-            <h3 className="text-xl font-semibold text-[#015575] mb-4 flex items-center">
-              <FaDownload className="mr-2" />
-              Withdrawal History
-            </h3>
-            <div className="space-y-4">
-              {withdrawalHistory.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No withdrawals yet</p>
-              ) : (
-                withdrawalHistory.slice(0, 5).map((transaction, index) => {
-                  const details = transaction.details || {};
-                  const accountDisplay = details.mpesa_number || details.account_number || transaction.account_number || 'N/A';
-                  const method = transaction.payment_method || details.payment_method || 'M-Pesa';
-                  const status = (transaction.status || details.status || 'processing').toUpperCase();
-                  const reference = transaction.transaction_identifier || details.reference || transaction.id || `REF-${index + 1}`;
-                  return (
-                    <div key={index} className="p-4 bg-gray-50 rounded-xl space-y-1 border border-gray-100">
-                      <div className="flex justify-between text-sm font-medium text-gray-800">
-                        <span>{formatEATDate(transaction.timestamp || transaction.created_at || Date.now())}</span>
-                        <span className="text-red-600">
-                          -{transaction.amount_currency || "Ksh"} {parseFloat(transaction.amount || 0).toLocaleString()}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500">Method: {method}</p>
-                      <p className="text-xs text-gray-500">Account: {accountDisplay}</p>
-                      <p className="text-xs text-gray-500">Reference: {reference}</p>
-                      <p className="text-xs">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          status === 'COMPLETED'
-                            ? 'bg-green-100 text-green-700'
-                            : status === 'FAILED'
-                            ? 'bg-red-100 text-red-700'
-                            : 'bg-yellow-100 text-yellow-700'
-                        }`}>
-                          {status}
-                        </span>
-                      </p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 p-5"><h2 className="font-bold">Withdrawal History</h2><p className="mt-1 text-xs text-slate-500">Past payout requests and their current status</p></div>
+        {loading ? <p className="p-8 text-center text-sm text-slate-500">Loading transaction history…</p> : withdrawalHistory.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">No withdrawals found.</p> : <div className="divide-y divide-slate-100">{withdrawalHistory.slice(0, 20).map((transaction, index) => {
+          const details = transaction.details || {};
+          const method = transaction.payment_method || details.payment_method || "M-Pesa";
+          const status = String(transaction.status || details.status || "—").toUpperCase();
+          const reference = transaction.transaction_identifier || details.reference || transaction.id || "—";
+          return <article key={transaction.id || index} className="grid gap-2 px-5 py-4 text-sm sm:grid-cols-[1fr_1.2fr_1fr_auto] sm:items-center"><div><p className="font-medium">{formatEATDate(transaction.timestamp || transaction.created_at)}</p><p className="mt-1 text-xs text-slate-500">{method}</p></div><p className="text-xs text-slate-500">Reference: {reference}</p><p className="font-semibold">−{transaction.amount_currency || "KES"} {Number(transaction.amount || 0).toLocaleString("en-KE")}</p><span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${status === "COMPLETED" ? "bg-emerald-100 text-emerald-800" : status === "FAILED" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>{status}</span></article>;
+        })}</div>}
+      </section>
 
         {/* Add Funds Modal */}
         {showPopup && (
@@ -573,7 +367,7 @@ const handleDeposit = async (e: any) => {
                   <div className="text-2xl font-bold text-green-600">
                     Ksh {amount.toLocaleString()}
                   </div>
-                  <p className="text-xs text-gray-500">70% of your lesson payments</p>
+                  <p className="text-xs text-gray-500">Current wallet balance</p>
                 </div>
                 
                 <div>
@@ -715,7 +509,6 @@ const handleDeposit = async (e: any) => {
             <p><strong>Withdrawals:</strong> {withdrawalHistory.length}</p>
           </div>
         )}
-      </div>
     </div>
   );
 };

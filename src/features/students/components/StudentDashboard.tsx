@@ -26,6 +26,9 @@ import DashboardUpgradeBanner from "@/components/dashboard/DashboardUpgradeBanne
 import { authStorage } from "@/lib/authStorage";
 import { authService } from "@/services/authService";
 import { getUserDashboardData } from "@/services/onboardingService";
+import StudentOverview from "@/features/students/components/StudentOverview";
+import StudentLiveClass from "@/features/students/components/StudentLiveClass";
+import StudentProfileUpdate from "@/features/students/components/StudentProfileUpdate";
 
 const DashboardHome = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -41,7 +44,6 @@ const DashboardHome = () => {
     balance: "0.00",
     currency: "KES",
   });
-  const [profileLoading, setProfileLoading] = useState(true);
 
   const _getProfileId = (user: any) => {
     if (user?.profile_id) return user.profile_id;
@@ -119,12 +121,10 @@ const DashboardHome = () => {
         });
       } finally {
         setIsLoading(false);
-        setProfileLoading(false);
       }
     };
 
     const hydrateDashboard = async () => {
-      setProfileLoading(true);
       try {
         let token = authStorage.getAccessToken();
         if (!token && authStorage.getRefreshToken()) {
@@ -149,7 +149,6 @@ const DashboardHome = () => {
       } catch (err: any) {
         console.warn("Dashboard hydration failed:", err);
       } finally {
-        setProfileLoading(false);
       }
     };
 
@@ -200,24 +199,24 @@ const DashboardHome = () => {
 
   const navigation = [
     {
-      name: "Dashboard",
+      name: "Overview",
       key: "dashboard",
       icon: <FaHome className="text-lg" />,
     },
     {
-      name: "Teachers Profile",
+      name: "My Lessons",
+      key: "lessons",
+      icon: <FaBookOpen className="text-lg" />,
+    },
+    {
+      name: "Find Tutors",
       key: "teachers",
       icon: <FaGraduationCap className="text-lg" />,
     },
     {
-      name: "Payments",
-      key: "mywallet",
-      icon: <FaWallet className="text-lg" />,
-    },
-    {
-      name: "Lessons",
-      key: "lessons",
-      icon: <FaBookOpen className="text-lg" />,
+      name: "Live Class",
+      key: "liveclass",
+      icon: <FaCalendarAlt className="text-lg" />,
     },
     {
       name: "Performance",
@@ -225,287 +224,49 @@ const DashboardHome = () => {
       icon: <FaChartLine className="text-lg" />,
     },
     {
-      name: "History",
-      key: "history",
+      name: "Wallet",
+      key: "mywallet",
+      icon: <FaWallet className="text-lg" />,
+    },
+    {
+      name: "Video Library",
+      key: "videofeed",
       icon: <FaHistory className="text-lg" />,
     },
+    {
+      name: "Profile & Settings",
+      key: "myaccount",
+      icon: <FaUserCircle className="text-lg" />,
+    },
   ];
-
-  const formatKes = (n: any) =>
-    `KES ${Number(n || 0).toLocaleString(undefined, {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
 
   const renderActiveComponent = () => {
     if (isLoading) {
       return (
-        <div className="flex h-64 items-center justify-center">
-          <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#01B0F1]" />
-        </div>
+        <>
+          <StudentOverview
+            userInfo={userInfo}
+            dashProfile={dashProfile}
+            dashWallet={dashWallet}
+            onNavigate={setActiveComponent}
+          />
+          <div className="flex h-64 items-center justify-center">
+            <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#01B0F1]" />
+          </div>
+        </>
       );
     }
 
     switch (activeComponent) {
-      case "dashboard": {
-        const firstName =
-          userInfo?.first_name ||
-          userInfo?.full_name?.split?.(" ")?.[0] ||
-          userInfo?.username ||
-          "Student";
-        const curriculum = dashProfile?.curriculum_type || "";
-        const grade = dashProfile?.grade_name || "";
-        const school = dashProfile?.school_name || "";
-        const subjects = dashProfile?.target_subjects || [];
-        const walletLabel = formatKes(dashWallet?.balance);
-
+      case "dashboard":
         return (
-          <div className="space-y-6">
-            {/* Greeting — SBA-SPEC-2026-007 §3.1.A */}
-            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <p className="font-josefin text-sm font-semibold uppercase tracking-wide text-[#01B0F1]">
-                Student portal
-              </p>
-              <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">
-                Welcome back, {firstName}!
-              </h1>
-              {(curriculum || grade) && (
-                <p className="mt-2 inline-flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#01B0F1]/10 px-3 py-1 font-josefin text-xs font-semibold text-[#015575]">
-                    {[curriculum, grade].filter(Boolean).join(" · ")}
-                  </span>
-                  {school && (
-                    <span className="font-josefin text-sm text-slate-500">
-                      {school}
-                    </span>
-                  )}
-                </p>
-              )}
-              {profileLoading && (
-                <p className="mt-2 font-josefin text-sm text-slate-400">
-                  Loading your profile…
-                </p>
-              )}
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 md:gap-6">
-              {[
-                {
-                  label: "Active Lessons",
-                  value: "0",
-                  icon: <FaBookOpen className="text-xl" />,
-                  accent: "border-[#01B0F1]",
-                  bg: "bg-[#01B0F1]/10 text-[#01B0F1]",
-                },
-                {
-                  label: "Completed Lessons",
-                  value: "0",
-                  icon: <FaGraduationCap className="text-xl" />,
-                  accent: "border-emerald-500",
-                  bg: "bg-emerald-500/10 text-emerald-600",
-                },
-                {
-                  label: "Wallet Balance",
-                  value: walletLabel,
-                  icon: <FaWallet className="text-xl" />,
-                  accent: "border-[#015575]",
-                  bg: "bg-[#015575]/10 text-[#015575]",
-                },
-                {
-                  label: "Upcoming Sessions",
-                  value: "0",
-                  icon: <FaCalendarAlt className="text-xl" />,
-                  accent: "border-violet-500",
-                  bg: "bg-violet-500/10 text-violet-600",
-                },
-              ].map((card) => (
-                <div
-                  key={card.label}
-                  className={`rounded-xl border-l-4 bg-white p-4 shadow-sm md:p-6 ${card.accent}`}
-                >
-                  <div className="flex items-center">
-                    <div className={`mr-4 rounded-lg p-3 ${card.bg}`}>
-                      {card.icon}
-                    </div>
-                    <div>
-                      <p className="font-josefin text-xs text-gray-500 md:text-sm">
-                        {card.label}
-                      </p>
-                      <h3 className="font-lilita text-xl text-[#015575] md:text-2xl">
-                        {card.value}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Focus subjects — §3.1.B */}
-            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 font-lilita text-xl text-[#015575]">
-                Your focus subjects
-              </h2>
-              {profileLoading ? (
-                <p className="font-josefin text-sm text-slate-400">
-                  Loading subjects…
-                </p>
-              ) : subjects.length === 0 ? (
-                <p className="font-josefin text-sm text-slate-500">
-                  No subjects on file yet. They appear here after onboarding
-                  Step 3.
-                </p>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {subjects.map((sub: any) => {
-                    const label =
-                      typeof sub === "string"
-                        ? sub
-                        : sub.name || sub.subject || String(sub);
-                    return (
-                      <div
-                        key={label}
-                        className="rounded-xl border border-slate-100 bg-[#F8FAFC] p-4"
-                      >
-                        <p className="font-lilita text-lg text-[#015575]">
-                          {label}
-                        </p>
-                        <p className="mt-1 font-josefin text-xs text-slate-500">
-                          0% completed · AI diagnostic ready
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setActiveComponent("lessons")}
-                          className="mt-3 rounded-lg bg-[#015575] px-3 py-1.5 font-josefin text-xs font-semibold text-white hover:bg-[#01B0F1]"
-                        >
-                          Explore topics
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Quick actions */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 md:gap-6">
-              <div
-                className="cursor-pointer rounded-xl bg-gradient-to-r from-[#01B0F1] to-[#015575] p-6 text-white shadow-lg transition hover:shadow-xl"
-                onClick={() => setActiveComponent("lessons")}
-              >
-                <div className="mb-4 flex items-center">
-                  <div className="mr-4 rounded-full bg-white/20 p-3">
-                    <FaBookOpen className="text-xl" />
-                  </div>
-                  <h2 className="font-lilita text-xl">Book a lesson</h2>
-                </div>
-                <p className="mb-6 text-white/90">
-                  Schedule your next learning session
-                </p>
-                <button
-                  type="button"
-                  className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-[#015575] hover:bg-gray-100 md:px-6"
-                >
-                  Book now
-                </button>
-              </div>
-
-              <div
-                className="cursor-pointer rounded-xl border border-gray-100 bg-white p-6 shadow-sm transition hover:shadow-md"
-                onClick={() => setActiveComponent("teachers")}
-              >
-                <div className="mb-4 flex items-center">
-                  <div className="mr-4 rounded-full bg-[#01B0F1]/10 p-3 text-[#01B0F1]">
-                    <FaGraduationCap className="text-xl" />
-                  </div>
-                  <h2 className="font-lilita text-xl text-[#015575]">
-                    Browse teachers
-                  </h2>
-                </div>
-                <p className="mb-6 text-gray-600">
-                  Find and connect with qualified tutors
-                </p>
-                <button
-                  type="button"
-                  className="rounded-lg bg-[#01B0F1] px-4 py-2 text-sm font-bold text-white hover:bg-[#015575] md:px-6"
-                >
-                  View teachers
-                </button>
-              </div>
-
-              <div
-                className="cursor-pointer rounded-xl border border-gray-100 bg-white p-6 shadow-sm transition hover:shadow-md"
-                onClick={() => setActiveComponent("mywallet")}
-                title="Manage wallet and deposits"
-              >
-                <div className="mb-4 flex items-center">
-                  <div className="mr-4 rounded-full bg-[#01B0F1]/10 p-3 text-[#01B0F1]">
-                    <FaWallet className="text-xl" />
-                  </div>
-                  <h2 className="font-lilita text-xl text-[#015575]">Wallet</h2>
-                </div>
-                <p className="mb-2 font-josefin text-sm text-gray-600">
-                  Balance {walletLabel}. Manage your funds and deposits.
-                </p>
-                <button
-                  type="button"
-                  className="rounded-lg bg-[#01B0F1] px-4 py-2 text-sm font-bold text-white hover:bg-[#015575] md:px-6"
-                >
-                  View wallet
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-                <div className="border-b border-gray-100 p-4 md:p-6">
-                  <h2 className="flex items-center font-lilita text-lg text-[#015575] md:text-xl">
-                    <FaGraduationCap className="mr-2 text-[#01B0F1]" />
-                    Recent teachers
-                  </h2>
-                </div>
-                <div className="p-4 md:p-6">
-                  <div className="py-6 text-center font-josefin text-gray-500">
-                    No recent teachers
-                  </div>
-                  <div className="mt-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => setActiveComponent("teachers")}
-                      className="font-josefin text-sm font-semibold text-[#01B0F1] hover:text-[#015575]"
-                    >
-                      View all teachers
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-                <div className="border-b border-gray-100 p-4 md:p-6">
-                  <h2 className="flex items-center font-lilita text-lg text-[#015575] md:text-xl">
-                    <FaCalendarAlt className="mr-2 text-[#01B0F1]" />
-                    Upcoming lessons
-                  </h2>
-                </div>
-                <div className="p-4 md:p-6">
-                  <div className="py-6 text-center font-josefin text-gray-500">
-                    No upcoming lessons
-                  </div>
-                  <div className="mt-2 text-center">
-                    <button
-                      type="button"
-                      onClick={() => setActiveComponent("lessons")}
-                      className="font-josefin text-sm font-semibold text-[#01B0F1] hover:text-[#015575]"
-                    >
-                      View all lessons
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <StudentOverview
+            userInfo={userInfo}
+            dashProfile={dashProfile}
+            dashWallet={dashWallet}
+            onNavigate={setActiveComponent}
+          />
         );
-      }
 
       case "mywallet":
         return <MyWallet userInfo={userInfo} darkMode={darkMode} />;
@@ -515,6 +276,7 @@ const DashboardHome = () => {
           <MyLessons
             userInfo={userInfo}
             darkMode={darkMode}
+            onFindTutors={() => setActiveComponent("teachers")}
             onEnterRoom={() => setFocusMode(true)}
             onLeaveRoom={() => setFocusMode(false)}
           />
@@ -526,10 +288,24 @@ const DashboardHome = () => {
       case "videofeed":
         return <VideoApp userInfo={userInfo} darkMode={darkMode} />;
 
+      case "liveclass":
+        return (
+          <StudentLiveClass
+            onEnterRoom={() => setFocusMode(true)}
+            onLeaveRoom={() => setFocusMode(false)}
+          />
+        );
+
       case "profileupdate":
+        return <StudentProfileUpdate userInfo={userInfo} />;
+
       case "myaccount":
         return (
-          <StudentViewProfile userInfo={userInfo} dashProfile={dashProfile} />
+          <StudentViewProfile
+            userInfo={userInfo}
+            dashProfile={dashProfile}
+            onEditProfile={() => setActiveComponent("profileupdate")}
+          />
         );
 
       case "performance":
@@ -613,7 +389,7 @@ const DashboardHome = () => {
       } flex min-h-screen bg-[#F8FAFC] font-josefin transition-colors duration-300`}
     >
       <aside
-        className={`fixed inset-y-0 z-50 w-[280px] transform bg-[#013349] shadow-2xl transition-transform duration-300 ease-in-out ${
+        className={`fixed inset-y-0 z-50 w-[256px] transform border-r border-slate-200 bg-white shadow-sm transition-transform duration-300 ease-in-out ${
           focusMode
             ? "-translate-x-full pointer-events-none"
             : sidebarOpen
@@ -622,11 +398,11 @@ const DashboardHome = () => {
         }`}
       >
         <div
-          className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#01B0F1]/15 blur-3xl"
+          className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-[#01B0F1]/5 blur-3xl"
           aria-hidden
         />
         <div
-          className="pointer-events-none absolute -right-10 bottom-24 h-48 w-48 rounded-full bg-[#01B0F1]/10 blur-3xl"
+          className="pointer-events-none absolute -right-10 bottom-24 h-48 w-48 rounded-full bg-[#01B0F1]/5 blur-3xl"
           aria-hidden
         />
 
@@ -639,11 +415,11 @@ const DashboardHome = () => {
                 className="h-8 w-auto object-contain"
               />
             </div>
-            <h2 className="font-lilita text-xl text-white">
-              Student <span className="text-[#81CFFF]">Dashboard</span>
+            <h2 className="font-lilita text-xl text-[#092A3A]">
+              StudyBuddy Africa
             </h2>
-            <p className="mt-1 font-josefin text-[11px] uppercase tracking-wider text-white/50">
-              Learning portal
+            <p className="mt-1 font-josefin text-[11px] tracking-wide text-slate-500">
+              Student Portal
             </p>
           </div>
 
@@ -660,8 +436,8 @@ const DashboardHome = () => {
                   }}
                   className={`flex w-full items-center rounded-xl px-4 py-3 text-left font-josefin text-sm transition-all ${
                     active
-                      ? "bg-[#01B0F1] text-white shadow-lg shadow-[#01B0F1]/30"
-                      : "text-[#B4C8DC] hover:bg-white/10 hover:text-white"
+                      ? "bg-[#006082] text-white"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-[#015575]"
                   }`}
                 >
                   <span className="mr-3 flex h-6 w-6 shrink-0 items-center justify-center">
@@ -672,30 +448,12 @@ const DashboardHome = () => {
               );
             })}
 
-            <button
-              type="button"
-              className={`flex w-full items-center rounded-xl px-4 py-3 text-left font-josefin text-sm transition-all ${
-                activeComponent === "myaccount" ||
-                activeComponent === "profileupdate"
-                  ? "bg-[#01B0F1] text-white shadow-lg shadow-[#01B0F1]/30"
-                  : "text-[#B4C8DC] hover:bg-white/10 hover:text-white"
-              }`}
-              onClick={() => {
-                setActiveComponent("myaccount");
-                setSidebarOpen(false);
-              }}
-            >
-              <span className="mr-3 flex h-6 w-6 shrink-0 items-center justify-center">
-                <FaUserCircle />
-              </span>
-              <span className="truncate">My Account</span>
-            </button>
           </nav>
 
           <button
             type="button"
             onClick={handleLogout}
-            className="mt-4 flex w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 font-josefin text-sm text-white/80 transition hover:bg-white/10 hover:text-white"
+            className="mt-4 flex w-full items-center gap-2 border-t border-slate-200 px-4 py-4 font-josefin text-sm text-slate-600 transition hover:bg-slate-50 hover:text-[#015575]"
           >
             <FaSignOutAlt />
             Log out
@@ -712,7 +470,7 @@ const DashboardHome = () => {
 
       <div
         className={`flex flex-1 flex-col ${
-          focusMode ? "lg:pl-0" : "lg:pl-[280px]"
+          focusMode ? "lg:pl-0" : "lg:pl-[256px]"
         }`}
       >
         {!focusMode && (

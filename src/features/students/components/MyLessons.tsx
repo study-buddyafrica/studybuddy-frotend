@@ -38,9 +38,12 @@ const openJitsiMeeting = async () => {
   }
 };
 
-const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
+const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom, onFindTutors }: any) => {
   const router = useRouter();
-  const [activeTab, setActiveComponent] = useState("liveClasses");
+  const [activeTab, setActiveComponent] = useState("schedule");
+  const [scheduleStatus, setScheduleStatus] = useState("upcoming");
+  const [scheduleLoading, setScheduleLoading] = useState(true);
+  const [scheduleError, setScheduleError] = useState("");
   const [enrollmentModal, setEnrollmentModal] = useState<{
     open: boolean;
     course: any;
@@ -81,10 +84,12 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
   }, []);
 
   const fetchScheduledLessons = async () => {
+    setScheduleLoading(true);
+    setScheduleError("");
     try {
       const token = authStorage.getAccessToken(); // ← changed
       if (!token) {
-        console.error("No access token available");
+        setScheduleError("Your session has expired. Please sign in again.");
         return;
       }
 
@@ -132,6 +137,9 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
     } catch (error: any) {
       console.error("Error fetching lessons:", error);
       setScheduledLessons([]);
+      setScheduleError(error.response?.data?.detail || "Could not load your lessons. Please try again.");
+    } finally {
+      setScheduleLoading(false);
     }
   };
 
@@ -479,6 +487,19 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
     }
   };
 
+  const getBookingCategory = (booking: any) => {
+    const status = String(booking.status || "").toLowerCase();
+    if (["cancelled", "canceled", "rejected"].includes(status)) return "cancelled";
+    if (["completed", "attended", "finished"].includes(status)) return "completed";
+    return "upcoming";
+  };
+  const categoryCounts = {
+    upcoming: scheduledLessons.filter((lesson) => getBookingCategory(lesson) === "upcoming").length,
+    completed: scheduledLessons.filter((lesson) => getBookingCategory(lesson) === "completed").length,
+    cancelled: scheduledLessons.filter((lesson) => getBookingCategory(lesson) === "cancelled").length,
+  };
+  const visibleLessons = scheduledLessons.filter((lesson) => getBookingCategory(lesson) === scheduleStatus);
+
   return (
     <div
       className={
@@ -490,48 +511,29 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
       {!roomFocus && (
         <header className="mb-6">
           <h1 className="font-lilita text-2xl text-[#015575] sm:text-3xl">My lessons</h1>
-          <p className="mt-1 text-sm text-slate-600 sm:text-base">
-            Manage your live classes, courses, and peer sessions.
-          </p>
+          <p className="mt-1 text-sm text-slate-600 sm:text-base">Your lessons, schedules, and learning sessions.</p>
         </header>
       )}
       {/* Navigation Buttons */}
       {!roomFocus && (
-        <nav className="mb-6 rounded-2xl border border-slate-100 bg-white px-4 py-4 text-slate-700 shadow-sm">
-          <div className="flex flex-wrap justify-center gap-4">
+        <nav className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm">
+          <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 p-1">
             <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "liveClasses"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
+              className={`rounded-md px-4 py-2 text-sm transition-all ${activeTab === "schedule" ? "bg-[#006082] text-white" : "text-slate-700 hover:bg-slate-100"}`}
+              onClick={() => setActiveComponent("schedule")}
+            >My Schedule</button>
+            <button
+              className={`rounded-md px-4 py-2 text-sm transition-all ${activeTab === "liveClasses" ? "bg-[#006082] text-white" : "text-slate-700 hover:bg-slate-100"}`}
               onClick={() => setActiveComponent("liveClasses")}
-            >
-              <FaVideo className="mr-2 inline" />
-              Live Classes
-            </button>
+            ><FaVideo className="mr-2 inline" />Live Class</button>
             <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "enrolledCourses"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
+              className={`rounded-md px-4 py-2 text-sm transition-all ${activeTab === "enrolledCourses" ? "bg-[#006082] text-white" : "text-slate-700 hover:bg-slate-100"}`}
               onClick={() => setActiveComponent("enrolledCourses")}
-            >
-              <FaBookOpen className="mr-2 inline" />
-              My Courses
-            </button>
+            ><FaBookOpen className="mr-2 inline" />Courses</button>
             <button
-              className={`rounded-lg px-6 py-2 text-white transition-all ${
-                activeTab === "peerToPeer"
-                  ? "bg-blue-800 shadow-lg"
-                  : "bg-blue-500 hover:bg-blue-700"
-              }`}
+              className={`rounded-md px-4 py-2 text-sm transition-all ${activeTab === "peerToPeer" ? "bg-[#006082] text-white" : "text-slate-700 hover:bg-slate-100"}`}
               onClick={() => setActiveComponent("peerToPeer")}
-            >
-              <FaUsers className="mr-2 inline" />
-              Peer-to-Peer
-            </button>
+            ><FaUsers className="mr-2 inline" />Peer sessions</button>
             {showCourseDetailsTab && (
               <button
                 className={`rounded-lg px-6 py-2 text-white transition-all ${
@@ -557,6 +559,44 @@ const MyLessons = ({ userInfo, darkMode, onEnterRoom, onLeaveRoom }: any) => {
             : "rounded-2xl border border-slate-100 bg-white p-6 shadow-sm"
         }
       >
+        {activeTab === "schedule" && (
+          <section aria-label="Lesson schedule">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1 rounded-lg border border-slate-200 p-1">
+                {(["upcoming", "completed", "cancelled"] as const).map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    onClick={() => setScheduleStatus(status)}
+                    className={`rounded-md px-3 py-2 text-sm capitalize transition ${scheduleStatus === status ? "bg-[#006082] text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                  >{status} ({categoryCounts[status]})</button>
+                ))}
+              </div>
+              {onFindTutors && <button type="button" onClick={onFindTutors} className="rounded-md bg-[#006082] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#007398]">+ Book a new lesson</button>}
+            </div>
+            <div className="overflow-hidden rounded-lg border border-slate-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-4">
+                <h2 className="font-semibold text-[#0B2635]">Scheduled &amp; past lessons</h2>
+                <span className="text-xs text-slate-500">Showing {visibleLessons.length} {scheduleStatus} {visibleLessons.length === 1 ? "lesson" : "lessons"}</span>
+              </div>
+              {scheduleLoading ? <div className="space-y-3 p-4" aria-label="Loading lessons">{[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-md bg-slate-100" />)}</div> : scheduleError ? (
+                <div role="alert" className="p-6 text-center text-sm text-rose-700"><p>{scheduleError}</p><button type="button" onClick={() => void fetchScheduledLessons()} className="mt-3 font-semibold underline">Try again</button></div>
+              ) : visibleLessons.length === 0 ? <div className="p-10 text-center text-sm text-slate-500">No {scheduleStatus} lessons found.</div> : (
+                <div className="divide-y divide-slate-200">
+                  {visibleLessons.map((lesson) => (
+                    <article key={lesson.id} className="grid gap-3 px-4 py-4 sm:grid-cols-[minmax(0,1.4fr)_minmax(120px,.8fr)_minmax(150px,1fr)_auto] sm:items-center">
+                      <div className="min-w-0"><p className="font-semibold text-[#0B2635]">{lesson.subject || "Lesson"}</p><p className="mt-1 text-xs text-slate-500">{lesson.course || ""}</p></div>
+                      <p className="text-sm text-slate-700">{lesson.teacher_name || "Tutor"}</p>
+                      <p className="text-sm text-slate-600">{lesson.scheduled_start || lesson.date ? formatEATDateTime(lesson.scheduled_start || lesson.date) : "Time not provided"}</p>
+                      <div className="flex items-center gap-2 sm:justify-end"><span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-medium capitalize text-[#015575]">{lesson.status || "Scheduled"}</span>{scheduleStatus === "upcoming" && <button type="button" onClick={() => setActiveComponent("liveClasses")} className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-[#015575] hover:bg-slate-50">Open</button>}</div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         {activeTab === "liveClasses" && (
           <div className={roomFocus ? "h-full min-h-0 overflow-hidden" : ""}>
             <StudentLiveClass

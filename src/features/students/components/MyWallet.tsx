@@ -3,23 +3,22 @@ import axios from "axios";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { FHOST } from "@/lib/authHelpers";
 import { authStorage } from "@/lib/authStorage";
-import { formatEATDate, formatEATDateTime } from "@/utils/dateUtils";
+import { formatEATDateTime } from "@/utils/dateUtils";
 
 /** Payments active */
 const _PAYMENTS_ENABLED = true;
 
 const MyWallet = ({ userInfo }: any) => {
-  const [showPopup, setShowPopup] = useState(false);
-  const [topupHistory, setTopupHistory] = useState<any[]>([]);
-  const [expenditureHistory, setExpenditureHistory] = useState<any[]>([]);
+  const [transactions, setTransactions] = useState<any[]>([]);
+  const [historyFilter, setHistoryFilter] = useState("all");
   const [amount, setAmount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
   const [depositLoading, setDepositLoading] = useState(false);
   const [depositInfo, setDepositInfo] = useState<any>(null);
   const [showCheckoutModal, setShowCheckoutModal] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [walletError, setWalletError] = useState("");
 
   const formatKes = (n: any) =>
     `KES ${Number(n || 0).toLocaleString(undefined, {
@@ -30,6 +29,7 @@ const MyWallet = ({ userInfo }: any) => {
   const fetchWalletData = async () => {
     try {
       setLoading(true);
+      setWalletError("");
       const token = authStorage.getAccessToken();
       const headers = {
         Authorization: `Bearer ${token}`,
@@ -49,15 +49,11 @@ const MyWallet = ({ userInfo }: any) => {
         { headers },
       );
       const transactions = transactionsResponse.data?.results || [];
+      setTransactions(transactions);
 
-      setTopupHistory(
-        transactions.filter((t: any) => t.transaction_type === "deposit"),
-      );
-      setExpenditureHistory(
-        transactions.filter((t: any) => t.transaction_type === "withdrawal"),
-      );
     } catch (error: any) {
       console.error("Error fetching wallet data:", error);
+      setWalletError(error.response?.data?.detail || "Could not load wallet information.");
     } finally {
       setLoading(false);
     }
@@ -73,7 +69,6 @@ const MyWallet = ({ userInfo }: any) => {
     try {
       setDepositLoading(true);
       setErrorMessage("");
-      setSuccessMessage("");
       const token = authStorage.getAccessToken();
       if (!token) {
         setErrorMessage("Authentication required. Please login again.");
@@ -102,7 +97,6 @@ const MyWallet = ({ userInfo }: any) => {
         const checkoutUrl = respData.authorization_url || respData.checkout_url || respData.url;
         setDepositInfo({ ...respData, checkout_url: checkoutUrl });
         setShowCheckoutModal(true);
-        setShowPopup(false);
         setDepositAmount("");
         fetchWalletData();
         if (checkoutUrl) {
@@ -127,187 +121,59 @@ const MyWallet = ({ userInfo }: any) => {
     }
   }, [userInfo?.id]);
 
+  const visibleTransactions = transactions.filter((transaction) => {
+    if (historyFilter === "all") return true;
+    if (historyFilter === "topups") return transaction.transaction_type === "deposit";
+    if (historyFilter === "bookings") return transaction.transaction_type !== "deposit" && transaction.transaction_type !== "refund";
+    return transaction.transaction_type === "refund";
+  });
+
   return (
-    <div className="mx-auto max-w-6xl font-josefin">
-      <header className="mb-6 rounded-2xl bg-[#015575] px-6 py-5 text-white shadow-sm">
-        <h1 className="font-lilita text-2xl sm:text-3xl">My wallet</h1>
-        <p className="mt-1 text-sm text-white/90">
-          View balance and history. Manage deposits and lessons.
-        </p>
+    <div className="mx-auto max-w-6xl space-y-6 font-josefin text-[#0B2635]">
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="font-lilita text-2xl sm:text-3xl">My Wallet</h1>
+        <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-[#015575]">Student</span>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-slate-700">Balance</h2>
-          <p className="mb-4 font-lilita text-2xl text-[#015575]">
-            {formatKes(amount)}
-          </p>
-          <button
-            type="button"
-            className="w-full rounded-xl bg-[#015575] py-2.5 text-white shadow transition hover:bg-[#01B0F1]"
-            onClick={() => setShowPopup(true)}
-          >
-            Add funds
-          </button>
-        </section>
-
-        <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-slate-700">
-            Monthly expenditure
-          </h2>
-          {loading ? (
-            <div className="py-8 text-center text-slate-500">Loading...</div>
-          ) : expenditureHistory.length === 0 ? (
-            <div className="py-8 text-center text-slate-500">
-              No expenditure data yet.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {expenditureHistory.slice(0, 5).map((transaction) => (
-                <div
-                  key={transaction.id}
-                  className="flex items-center justify-between border-b border-slate-100 py-2"
-                >
-                  <div>
-                    <p className="text-sm text-slate-700">
-                      {transaction.description || "Expenditure"}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {formatEATDate(transaction.timestamp)}
-                    </p>
-                  </div>
-                  <span className="font-semibold text-red-600">
-                    -{formatKes(transaction.amount)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-slate-700">
-            Top-up history
-          </h2>
-          {loading ? (
-            <div className="py-8 text-center text-slate-500">Loading...</div>
-          ) : topupHistory.length === 0 ? (
-            <div className="py-8 text-center text-slate-500">
-              No top-up history yet.
-            </div>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {topupHistory.map((transaction) => (
-                <li
-                  key={transaction.id}
-                  className="flex justify-between py-2 text-slate-700"
-                >
-                  <span>
-                    {formatEATDateTime(transaction.timestamp)}
-                  </span>
-                  <span className="font-semibold text-green-600">
-                    +{formatKes(transaction.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-lg font-semibold text-slate-700">
-            Expenditure history
-          </h2>
-          {loading ? (
-            <div className="py-8 text-center text-slate-500">Loading...</div>
-          ) : expenditureHistory.length === 0 ? (
-            <div className="py-8 text-center text-slate-500">
-              No expenditure history yet.
-            </div>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {expenditureHistory.map((transaction) => (
-                <li
-                  key={transaction.id}
-                  className="flex justify-between py-2 text-slate-700"
-                >
-                  <div>
-                    <span className="block">
-                      {formatEATDateTime(transaction.timestamp)}
-                    </span>
-                    <span className="text-xs text-slate-500">
-                      {transaction.description || "Expenditure"}
-                    </span>
-                  </div>
-                  <span className="font-semibold text-red-600">
-                    -{formatKes(transaction.amount)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      {showPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="text-xl font-semibold text-slate-700">
-                Deposit funds
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowPopup(false)}
-                className="p-2 text-slate-500 hover:text-slate-700"
-              >
-                <XMarkIcon className="h-6 w-6" />
-              </button>
-            </div>
-            <form onSubmit={handleDeposit} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Amount (KES) *
-                </label>
-                <input
-                  type="number"
-                  min="50"
-                  step="1"
-                  required
-                  value={depositAmount}
-                  onChange={(e: any) => setDepositAmount(e.target.value)}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-[#01B0F1]"
-                  placeholder="e.g. 500"
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!depositLoading) {
-                      setShowPopup(false);
-                      setDepositAmount("");
-                    }
-                  }}
-                  className="rounded-lg border border-gray-300 px-4 py-2 text-slate-700"
-                  disabled={depositLoading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={depositLoading}
-                  className="rounded-lg bg-[#015575] px-4 py-2 text-white disabled:opacity-70"
-                >
-                  {depositLoading ? "Processing..." : "Deposit"}
-                </button>
-              </div>
-            </form>
+      <div className="grid gap-5 lg:grid-cols-[1.25fr_.9fr]">
+        <section className="flex min-h-64 flex-col justify-between rounded-lg bg-[#006082] p-7 text-white shadow-sm sm:p-8">
+          <div><p className="text-sm text-sky-100">Available Balance</p>
+            {loading ? <div className="mt-3 h-12 w-48 animate-pulse rounded bg-white/20" /> : <p className="mt-2 text-4xl font-bold sm:text-5xl">KES {amount.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
           </div>
+          <div className="mt-10 border-t border-white/20 pt-4">
+            <p className="text-sm text-sky-100">Transactions</p>
+            <p className="mt-1 text-xl font-semibold">{loading ? "—" : transactions.length}</p>
+          </div>
+          {walletError && <div role="alert" className="mt-4 rounded-md bg-white/10 p-3 text-sm">{walletError}<button type="button" onClick={() => void fetchWalletData()} className="ml-2 underline">Retry</button></div>}
+        </section>
+
+        <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-bold">Top Up Wallet</h2>
+          <form className="mt-5 space-y-4" onSubmit={handleDeposit}>
+            <div>
+              <label className="mb-2 block text-xs font-medium text-slate-600" htmlFor="wallet-topup-amount">Amount (KES)</label>
+              <div className="grid grid-cols-4 gap-2">
+                {[1000, 2500, 5000].map((preset) => <button key={preset} type="button" onClick={() => setDepositAmount(String(preset))} className={`rounded-md border px-2 py-3 text-xs font-semibold ${depositAmount === String(preset) ? "border-[#006082] bg-[#006082] text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}>KES {preset.toLocaleString("en-KE")}</button>)}
+                <label htmlFor="wallet-topup-amount" className="flex cursor-pointer items-center justify-center rounded-md border border-slate-300 px-2 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-50">Custom</label>
+              </div>
+              <input id="wallet-topup-amount" type="number" min="50" step="1" required value={depositAmount} onChange={(event) => setDepositAmount(event.target.value)} className="mt-3 w-full rounded-md border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none" placeholder="Enter amount (minimum KES 50)" />
+            </div>
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm"><p className="font-semibold">Payment method</p><p className="mt-1 text-slate-600">Paystack secure checkout</p></div>
+            <button type="submit" disabled={depositLoading} className="w-full rounded-md bg-[#19B7EF] px-4 py-3 text-sm font-bold text-[#062B3A] hover:bg-sky-400 disabled:opacity-60">{depositLoading ? "Starting checkout…" : "Top up via Paystack"}</button>
+            {errorMessage && <p role="alert" className="text-sm text-rose-700">{errorMessage}</p>}
+          </form>
+        </section>
+      </div>
+
+      <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 p-5">
+          <div><h2 className="text-lg font-bold">Transaction History</h2><p className="mt-1 text-xs text-slate-500">Wallet deposits and lesson transactions</p></div>
+          <div className="flex flex-wrap gap-2">{[["all", "All"], ["topups", "Top-ups"], ["bookings", "Lesson Bookings"], ["refunds", "Refunds"]].map(([value, label]) => <button key={value} type="button" onClick={() => setHistoryFilter(value)} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${historyFilter === value ? "bg-[#006082] text-white" : "bg-sky-50 text-slate-700 hover:bg-sky-100"}`}>{label}</button>)}</div>
         </div>
-      )}
+        {loading ? <div className="space-y-3 p-5" aria-label="Loading transactions">{[0, 1, 2].map((item) => <div key={item} className="h-12 animate-pulse rounded bg-slate-100" />)}</div> : visibleTransactions.length === 0 ? <p className="p-10 text-center text-sm text-slate-500">No transactions found.</p> : (
+          <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-sky-50 text-xs text-slate-600"><tr>{["Date", "Description", "Reference", "Amount", "Status"].map((heading) => <th key={heading} className="px-4 py-3 font-semibold">{heading}</th>)}</tr></thead><tbody className="divide-y divide-slate-100">{visibleTransactions.map((transaction) => { const isDeposit = transaction.transaction_type === "deposit" || transaction.transaction_type === "refund"; return <tr key={transaction.id} className="text-slate-700"><td className="whitespace-nowrap px-4 py-4">{transaction.timestamp ? formatEATDateTime(transaction.timestamp) : "—"}</td><td className="px-4 py-4 font-medium">{transaction.description || (isDeposit ? "Wallet deposit" : "Lesson transaction")}</td><td className="px-4 py-4 text-xs text-slate-500">{transaction.reference || transaction.reference_id || "—"}</td><td className={`whitespace-nowrap px-4 py-4 font-semibold ${isDeposit ? "text-sky-700" : "text-slate-800"}`}>{isDeposit ? "+" : "−"}{formatKes(Math.abs(Number(transaction.amount || 0)))}</td><td className="px-4 py-4"><span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs capitalize text-[#015575]">{transaction.status || "—"}</span></td></tr>; })}</tbody></table></div>
+        )}
+      </section>
 
       {showCheckoutModal && depositInfo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -337,11 +203,6 @@ const MyWallet = ({ userInfo }: any) => {
         </div>
       )}
 
-      {successMessage && (
-        <div className="fixed right-4 top-4 z-50 max-w-md rounded-lg bg-green-500 px-6 py-3 text-white shadow-lg">
-          {successMessage}
-        </div>
-      )}
       {errorMessage && (
         <div className="fixed right-4 top-4 z-50 max-w-md rounded-lg bg-red-500 px-6 py-3 text-white shadow-lg">
           <div className="flex items-center justify-between gap-4">
