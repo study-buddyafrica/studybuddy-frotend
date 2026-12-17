@@ -2,12 +2,12 @@
 
 import React from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import TeacherDashboard from "@/features/teachers/components/TeacherDashboard";
+import TeacherWorkspace from "@/features/teachers/workspace/TeacherWorkspace";
 
 export default function TeacherDashboardPage() {
   return (
     <ProtectedRoute requiredRole="teacher">
-      <TeacherDashboard />
+      <TeacherWorkspace section="overview" />
     </ProtectedRoute>
   );
 }
