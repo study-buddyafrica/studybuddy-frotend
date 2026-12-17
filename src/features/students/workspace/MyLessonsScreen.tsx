@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useMemo, useState } from "react";
 import { CalendarPlus, Clock, ShieldCheck } from "lucide-react";
 import { studentApi } from "./api";
@@ -193,6 +194,14 @@ export default function MyLessonsScreen() {
                   <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   Escrow protected
                 </span>
+                {booking.live_session_id && (
+                  <Link
+                    href="/student-dashboard/live-class"
+                    className={primaryButtonClass}
+                  >
+                    Join live class
+                  </Link>
+                )}
                 <button type="button" onClick={() => setCancelTarget(booking)} className={secondaryButtonClass}>
                   Cancel lesson
                 </button>

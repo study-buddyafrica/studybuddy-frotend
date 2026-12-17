@@ -4,19 +4,23 @@ import { FHOST } from "@/lib/authHelpers";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import {
   FaArrowLeft,
-  FaCamera,
   FaDesktop,
   FaExternalLinkAlt,
-  FaMicrophone,
   FaPhoneSlash,
-  FaShareAlt,
-  FaVideoSlash,
 } from "react-icons/fa";
 import { authStorage } from "@/lib/authStorage";
 import {
   conferencingService,
   getErrorMessage as confErr,
 } from "@/services/conferencingService";
+import {
+  ClassroomControls,
+  ClassroomLayoutToggle,
+  ClassroomRoomLayout,
+  JAAS_TOOLBAR_BUTTONS,
+  assertAuthorizedClassroomAccess,
+  type ClassroomLayoutMode,
+} from "@/components/conferencing/classroomLayout";
 import { formatEATDateTime } from "@/utils/dateUtils";
 
 /** Block only unusable / mock providers — allow 8x8 / real Jitsi hosts from backend */
@@ -118,9 +122,12 @@ const LiveClass = ({ userInfo }: any) => {
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
   const [shareOn, setShareOn] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<ClassroomLayoutMode>("whiteboard");
+  const [pendingEndSessionId, setPendingEndSessionId] = useState<any>(null);
 
   const jitsiApiRef = useRef<any>(null);
   const jitsiContainerRef = useRef<any>(null);
+  const bookingByLiveSessionRef = useRef<Record<string, string>>({});
 
   const disposeJitsi = useCallback(() => {
     if (jitsiApiRef.current) {
@@ -149,6 +156,7 @@ const LiveClass = ({ userInfo }: any) => {
     }
     disposeJitsi();
     setView("list");
+    setLayoutMode("whiteboard");
     setRoomSession(null);
     setMeetingUrl(null);
     setMeetingToken(null);
@@ -220,6 +228,13 @@ const LiveClass = ({ userInfo }: any) => {
     const allBookings = Array.isArray(refreshBookingsResponse.data?.results)
       ? refreshBookingsResponse.data.results
       : [];
+    const liveBookingMap: Record<string, string> = {};
+    allBookings.forEach((booking: any) => {
+      if (booking?.live_session_id && booking?.id) {
+        liveBookingMap[String(booking.live_session_id)] = String(booking.id);
+      }
+    });
+    bookingByLiveSessionRef.current = liveBookingMap;
     setBookings(
       allBookings.filter((booking: any) => booking.is_allowed && !booking.attended),
     );
@@ -236,6 +251,13 @@ const LiveClass = ({ userInfo }: any) => {
         const allBookings = Array.isArray(response.data?.results)
           ? response.data.results
           : [];
+        const liveBookingMap: Record<string, string> = {};
+        allBookings.forEach((booking: any) => {
+          if (booking?.live_session_id && booking?.id) {
+            liveBookingMap[String(booking.live_session_id)] = String(booking.id);
+          }
+        });
+        bookingByLiveSessionRef.current = liveBookingMap;
         setBookings(
           allBookings.filter(
             (booking: any) => booking.is_allowed && !booking.attended,
@@ -311,6 +333,13 @@ const LiveClass = ({ userInfo }: any) => {
           setError("Invalid meeting link for this class.");
           return;
         }
+        if (!token) {
+          setMeetingLoading(false);
+          setError(
+            "Classroom requires a valid conferencing token to join. Please contact support.",
+          );
+          return;
+        }
 
         await loadJitsiScript(domain);
         if (cancelled || !jitsiContainerRef.current) return;
@@ -335,14 +364,7 @@ const LiveClass = ({ userInfo }: any) => {
             prejoinPageEnabled: false,
           },
           interfaceConfigOverwrite: {
-            TOOLBAR_BUTTONS: [
-              "microphone",
-              "camera",
-              "desktop",
-              "hangup",
-              "chat",
-              "tileview",
-            ],
+            TOOLBAR_BUTTONS: [...JAAS_TOOLBAR_BUTTONS],
           },
         };
         if (token) options.jwt = token;
@@ -381,7 +403,22 @@ const LiveClass = ({ userInfo }: any) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meetingUrl, meetingToken, meetingRoomName, meetingDomain, view]);
 
-  const openInAppRoom = async (session: any, preferredUrl: any) => {
+  const resolveBookingIdForSession = (session: any): string | null => {
+    if (!session) return null;
+    const explicit =
+      session.session_booking_id ||
+      session.booking_id ||
+      session.session?.id ||
+      session.session_reference;
+    if (explicit) return String(explicit);
+    const liveSessionId = session.live_session_id || session.id;
+    if (liveSessionId && bookingByLiveSessionRef.current[String(liveSessionId)]) {
+      return bookingByLiveSessionRef.current[String(liveSessionId)];
+    }
+    return null;
+  };
+
+  const openInAppRoom = async (session: any) => {
     setError(null);
     setShowPopup(false);
     setRoomSession(session);
@@ -394,56 +431,67 @@ const LiveClass = ({ userInfo }: any) => {
     setMeetingLoading(true);
 
     try {
-      let url = preferredUrl || getMeetingUrl(session);
-      let token = null;
-      let domain = "8x8.vc";
-      let roomName = null;
-      let nextSession = session;
-
-      if (conferencingService.enabled && session?.id) {
-        try {
-          const joined = await conferencingService.join(session.id);
-          if (joined?.room_url && isUsableMeetingUrl(joined.room_url)) {
-            url = joined.room_url;
-            token = joined.token || null;
-            domain = joined.domain || domain;
-            roomName = joined.jaas_room_name || joined.room_name || null;
-            if (joined.whiteboard_link) {
-              nextSession = {
-                ...session,
-                whiteboard_link:
-                  session.whiteboard_link || joined.whiteboard_link,
-              };
-              setRoomSession(nextSession);
-            }
-          }
-        } catch (joinErr: any) {
-          console.warn("Teacher join API fallback to stored link:", joinErr);
-        }
+      if (!conferencingService.enabled) {
+        throw new Error(
+          "Classroom is currently unavailable. Conferencing service is disabled.",
+        );
+      }
+      const bookingId = resolveBookingIdForSession(session);
+      if (!bookingId) {
+        throw new Error(
+          "Classroom is currently unavailable. Could not resolve the booking for this live session.",
+        );
       }
 
-      if (!url || !isUsableMeetingUrl(url)) {
-        throw new Error("No valid meeting link for this session.");
+      // Teachers authorize through the teacher-only initialize endpoint
+      // (idempotent re-entry). /join/ is student-only in the control plane.
+      const joined = await conferencingService.initialize(bookingId, {
+        title: session.title || undefined,
+        description: session.description || undefined,
+      });
+      const { roomUrl, token } = assertAuthorizedClassroomAccess(
+        joined?.room_url,
+        joined?.token,
+        isUsableMeetingUrl,
+      );
+      const domain = joined.domain || "8x8.vc";
+      const roomName = joined.jaas_room_name || joined.room_name || null;
+      if (!roomName) {
+        throw new Error("Invalid meeting link for this class.");
       }
 
-      const parsed = parseJitsiRoom(url);
-      if (!token) token = parsed.tokenFromHash;
-      if (!roomName) roomName = parsed.roomName;
-      domain = domain || parsed.domain || "8x8.vc";
-
-      if (token && !url.includes("#jwt=")) {
+      let url = roomUrl;
+      if (!url.includes("#jwt=")) {
         url = `${url}#jwt=${token}`;
       }
 
+      const nextRoomSession = {
+        ...session,
+        id: joined.live_session_id || session.id,
+        title: session.title || joined.subject || "Live class",
+        whiteboard_link: session.whiteboard_link || joined.whiteboard_link || null,
+      };
+      setRoomSession(nextRoomSession);
       setMeetingUrl(url);
       setMeetingToken(token);
       setMeetingRoomName(roomName);
       setMeetingDomain(domain);
     } catch (err: any) {
+      disposeJitsi();
+      setMeetingUrl(null);
+      setMeetingToken(null);
+      setMeetingRoomName(null);
+      setMeetingDomain("8x8.vc");
+      setRoomSession(null);
       setMeetingLoading(false);
       setError(confErr(err, err.message || "Could not open classroom."));
       setView("list");
     }
+  };
+
+  const requestEndClass = (sessionId: any) => {
+    if (!sessionId) return;
+    setPendingEndSessionId(sessionId);
   };
 
   const handleEndClass = async (sessionId: any) => {
@@ -606,7 +654,7 @@ const LiveClass = ({ userInfo }: any) => {
     const wb = roomSession.whiteboard_link;
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[#f7f8fa] font-josefin">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-start gap-3">
             <button
               type="button"
@@ -625,12 +673,13 @@ const LiveClass = ({ userInfo }: any) => {
               </h1>
             </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ClassroomLayoutToggle mode={layoutMode} onChange={setLayoutMode} />
             {roomSession.id && (
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => handleEndClass(roomSession.id)}
+                onClick={() => requestEndClass(roomSession.id)}
                 className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 End class
@@ -652,8 +701,9 @@ const LiveClass = ({ userInfo }: any) => {
           </div>
         )}
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-          <section className="flex min-h-0 flex-col overflow-hidden p-2 sm:p-3">
+        <ClassroomRoomLayout
+          mode={layoutMode}
+          whiteboard={
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
               <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-3 py-2">
                 <div className="flex items-center gap-2">
@@ -697,9 +747,8 @@ const LiveClass = ({ userInfo }: any) => {
                 )}
               </div>
             </div>
-          </section>
-
-          <aside className="flex min-h-0 flex-col overflow-hidden border-t border-gray-200 bg-white lg:border-l lg:border-t-0">
+          }
+          stage={
             <div className="relative shrink-0 bg-[#0f2744] px-3 pb-3 pt-3 text-white">
               <div className="relative aspect-video min-h-[220px] w-full overflow-hidden rounded-xl bg-black/40 sm:min-h-[260px]">
                 {meetingLoading && !jitsiReady && (
@@ -739,55 +788,18 @@ const LiveClass = ({ userInfo }: any) => {
                 )}
               </div>
             </div>
-          </aside>
-        </div>
+          }
+        />
 
-        <footer className="flex shrink-0 items-center justify-center gap-2 border-t border-gray-200 bg-white px-4 py-3">
-          <button
-            type="button"
-            onClick={toggleMic}
-            className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-              micOn
-                ? "border-gray-200 bg-gray-50 text-gray-700"
-                : "border-red-500 bg-red-500 text-white"
-            }`}
-            aria-label="Microphone"
-          >
-            <FaMicrophone />
-          </button>
-          <button
-            type="button"
-            onClick={toggleCamera}
-            className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-              cameraOn
-                ? "border-gray-200 bg-gray-50 text-gray-700"
-                : "border-red-500 bg-red-500 text-white"
-            }`}
-            aria-label="Camera"
-          >
-            {cameraOn ? <FaCamera /> : <FaVideoSlash />}
-          </button>
-          <button
-            type="button"
-            onClick={toggleShare}
-            className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-              shareOn
-                ? "border-[#01B0F1] bg-[#01B0F1] text-white"
-                : "border-gray-200 bg-gray-50 text-gray-700"
-            }`}
-            aria-label="Share screen"
-          >
-            <FaShareAlt />
-          </button>
-          <button
-            type="button"
-            onClick={leaveRoom}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
-            aria-label="Leave"
-          >
-            <FaPhoneSlash />
-          </button>
-        </footer>
+        <ClassroomControls
+          micOn={micOn}
+          cameraOn={cameraOn}
+          shareOn={shareOn}
+          onToggleMic={toggleMic}
+          onToggleCamera={toggleCamera}
+          onToggleShare={toggleShare}
+          onLeave={leaveRoom}
+        />
       </div>
     );
   }
@@ -939,7 +951,6 @@ const LiveClass = ({ userInfo }: any) => {
               ) : (
                 <div className="space-y-4">
                   {liveSessions.map((session: any) => {
-                    const usableLink = getMeetingUrl(session);
                     return (
                       <div
                         key={session.id}
@@ -951,7 +962,7 @@ const LiveClass = ({ userInfo }: any) => {
                           </h3>
                           <button
                             type="button"
-                            onClick={() => handleEndClass(session.id)}
+                            onClick={() => requestEndClass(session.id)}
                             className="rounded-lg bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
                             disabled={loading}
                           >
@@ -964,7 +975,7 @@ const LiveClass = ({ userInfo }: any) => {
                         <div className="mb-2 flex flex-wrap gap-2">
                           <button
                             type="button"
-                            onClick={() => openInAppRoom(session, usableLink)}
+                            onClick={() => openInAppRoom(session)}
                             className="rounded-lg bg-green-500 px-4 py-2 text-sm text-white hover:bg-green-600"
                           >
                             Open classroom
@@ -1004,6 +1015,52 @@ const LiveClass = ({ userInfo }: any) => {
         </div>
       </div>
 
+      {pendingEndSessionId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="end-class-confirm-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 font-josefin">
+            <h2
+              id="end-class-confirm-title"
+              className="font-lilita text-xl text-[#015575]"
+            >
+              End this live class?
+            </h2>
+            <p className="mt-2 text-sm text-gray-600">
+              Ending the class completes the live session and triggers the
+              attendance check and escrow settlement (70% educator / 30%
+              platform) when attendance reaches the 80% threshold. This action
+              cannot be undone from the classroom.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingEndSessionId(null)}
+                disabled={loading}
+                className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = pendingEndSessionId;
+                  setPendingEndSessionId(null);
+                  handleEndClass(id);
+                }}
+                disabled={loading}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {loading ? "Ending…" : "Confirm end class"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showPopup && meetingData && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center font-josefin">
@@ -1018,7 +1075,7 @@ const LiveClass = ({ userInfo }: any) => {
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={() => openInAppRoom(meetingData, meetingData.meetLink)}
+                onClick={() => openInAppRoom(meetingData)}
                 className="w-full rounded-xl bg-[#015575] py-2 text-white hover:bg-[#01415e]"
               >
                 Open classroom
@@ -1026,7 +1083,7 @@ const LiveClass = ({ userInfo }: any) => {
               {meetingData.id && (
                 <button
                   type="button"
-                  onClick={() => handleEndClass(meetingData.id)}
+                  onClick={() => requestEndClass(meetingData.id)}
                   className="w-full rounded-xl bg-red-600 py-2 text-white hover:bg-red-700"
                 >
                   End class

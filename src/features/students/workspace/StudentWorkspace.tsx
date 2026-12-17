@@ -9,6 +9,7 @@ import PerformanceScreen from "./PerformanceScreen";
 import WalletScreen from "./WalletScreen";
 import ProfileScreen from "./ProfileScreen";
 import DeferredScreen from "./DeferredScreen";
+import StudentLiveClass from "@/features/students/components/StudentLiveClass";
 
 export const SECTION_BY_SLUG: Record<string, StudentSection> = {
   "": "overview",
@@ -40,12 +41,7 @@ function SectionContent({ section }: { section: StudentSection }) {
     case "profile":
       return <ProfileScreen />;
     case "live-class":
-      return (
-        <DeferredScreen
-          title="Live Class room is deferred"
-          description="The full JaaS live classroom is outside this Student Dashboard delivery slice. Join links from confirmed lessons will be wired once the live-class screen is implemented."
-        />
-      );
+      return null;
     case "videos":
       return (
         <DeferredScreen
@@ -60,6 +56,16 @@ function SectionContent({ section }: { section: StudentSection }) {
 }
 
 export default function StudentWorkspace({ section }: { section: StudentSection }) {
+  // The live classroom is a full-viewport room experience; mount it outside the
+  // dashboard shell (it is still wrapped by ProtectedRoute requiredRole=student).
+  if (section === "live-class") {
+    return (
+      <div className="app-dashboard min-h-screen bg-[#F5FAFF]">
+        <StudentLiveClass />
+      </div>
+    );
+  }
+
   return (
     <StudentShell section={section}>
       <SectionContent section={section} />

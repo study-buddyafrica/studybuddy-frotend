@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { AlertCircle, CalendarClock, CheckCircle2, Info, XCircle } from "lucide-react";
 import { Modal, FieldLabel, inputClass, primaryButtonClass, secondaryButtonClass } from "@/features/students/workspace/ui";
 import { teacherApi } from "./api";
+import { isTeacherReviewActionAllowed } from "@/components/conferencing/classroomLayout";
 import {
   bookingAmount,
   bookingDisplayTitle,
@@ -265,7 +266,13 @@ export default function ReviewRequestModal({
                 type="button"
                 onClick={() => submit(panel === "suggest" ? "suggest_time" : "decline")}
                 className={primaryButtonClass}
-                disabled={Boolean(submitting)}
+                disabled={
+                  Boolean(submitting) ||
+                  !isTeacherReviewActionAllowed(
+                    status,
+                    panel === "suggest" ? "suggest_time" : "decline",
+                  )
+                }
               >
                 {submitting ? "Submitting…" : panel === "decline" ? "Confirm decline" : "Send new time"}
               </button>
@@ -276,7 +283,10 @@ export default function ReviewRequestModal({
                 type="button"
                 onClick={() => setPanel("decline")}
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-4 py-2.5 font-josefin text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                disabled={Boolean(submitting) || status === "declined"}
+                disabled={
+                  Boolean(submitting) ||
+                  !isTeacherReviewActionAllowed(status, "decline")
+                }
               >
                 <XCircle className="h-4 w-4" aria-hidden="true" />
                 Decline
@@ -285,7 +295,10 @@ export default function ReviewRequestModal({
                 type="button"
                 onClick={() => setPanel("suggest")}
                 className={secondaryButtonClass}
-                disabled={Boolean(submitting) || !["pending", "accepted"].includes(status)}
+                disabled={
+                  Boolean(submitting) ||
+                  !isTeacherReviewActionAllowed(status, "suggest_time")
+                }
               >
                 Suggest New Time
               </button>
@@ -293,7 +306,10 @@ export default function ReviewRequestModal({
                 type="button"
                 onClick={() => submit("accept")}
                 className={primaryButtonClass}
-                disabled={Boolean(submitting) || !isPending}
+                disabled={
+                  Boolean(submitting) ||
+                  !isTeacherReviewActionAllowed(status, "accept")
+                }
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 {submitting === "accept" ? "Accepting…" : "Accept Booking"}
