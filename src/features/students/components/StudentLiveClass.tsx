@@ -9,17 +9,12 @@ import {
   FaArrowLeft,
   FaBookOpen,
   FaCalendarAlt,
-  FaCamera,
   FaDesktop,
   FaExternalLinkAlt,
-  FaMicrophone,
-  FaPaperPlane,
   FaPhoneSlash,
   FaRegClock,
   FaRedo,
-  FaShareAlt,
   FaUsers,
-  FaVideoSlash,
 } from "react-icons/fa";
 import axios from "axios";
 import { FHOST } from "@/lib/authHelpers";
@@ -31,6 +26,15 @@ import {
 } from "@/services/conferencingService";
 import { formatEATDateTime } from "@/utils/dateUtils";
 import { getApiErrorMessage } from "@/utils/errorMessages";
+import {
+  ClassroomControls,
+  ClassroomLayoutToggle,
+  ClassroomRoomLayout,
+  JAAS_TOOLBAR_BUTTONS,
+  canLearnerJoinLiveClass,
+  isLearnerClassEligible,
+  type ClassroomLayoutMode,
+} from "@/components/conferencing/classroomLayout";
 
 const getSessionStartValue = (session: any) =>
   session?.started_at || session?.scheduled_start || session?.scheduled_time || null;
@@ -253,8 +257,7 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
   const jitsiContainerRef = useRef<any>(null);
   const heartbeatRef = useRef<any>(null);
   const [jitsiReady, setJitsiReady] = useState(false);
-  const [chatMessages, setChatMessages] = useState<any[]>([]);
-  const [chatInput, setChatInput] = useState("");
+  const [layoutMode, setLayoutMode] = useState<ClassroomLayoutMode>("whiteboard");
 
   const disposeJitsi = useCallback(() => {
     if (jitsiApiRef.current) {
@@ -285,6 +288,7 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
     }
     disposeJitsi();
     setView("list");
+    setLayoutMode("whiteboard");
     setMeetingUrl(null);
     setMeetingToken(null);
     setMeetingRoomName(null);
@@ -383,14 +387,7 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
             prejoinPageEnabled: false,
           },
           interfaceConfigOverwrite: {
-            TOOLBAR_BUTTONS: [
-              "microphone",
-              "camera",
-              "desktop",
-              "hangup",
-              "chat",
-              "tileview",
-            ],
+            TOOLBAR_BUTTONS: [...JAAS_TOOLBAR_BUTTONS],
           },
         });
 
@@ -519,7 +516,11 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
         byId.set(String(s.id), { ...s, _source: "live" });
       });
 
-      (Array.isArray(bookingList) ? bookingList : []).forEach((b) => {
+      (Array.isArray(bookingList) ? bookingList : [])
+        // Only paid/confirmed bookings may appear as joinable live classes.
+        // Pending/accepted requests have no escrow and are not joinable.
+        .filter((b: any) => isLearnerClassEligible(b?.status))
+        .forEach((b: any) => {
         const key = String(b.live_session_id || b.session_id || b.id);
         if (!byId.has(key)) {
           byId.set(key, {
@@ -530,22 +531,37 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
             title: b.topic || b.title || b.course_title || "Booked class",
             teacher_name: b.teacher_name || b.teacher?.full_name,
             _source: "booking",
+            _has_live_session: Boolean(b.live_session_id),
           });
         } else {
           const existing = byId.get(key);
           byId.set(key, {
             ...existing,
             session_booking_id: b.id,
+            status: b.status ?? existing.status,
+            scheduled_start: b.scheduled_start ?? existing.scheduled_start,
+            scheduled_end: b.scheduled_end ?? existing.scheduled_end,
+            subject_name: existing.subject_name || b.subject_name,
+            teacher_name:
+              existing.teacher_name || b.teacher_name || b.teacher?.full_name,
             is_allowed: b.is_allowed ?? existing.is_allowed,
             attended: b.attended ?? existing.attended,
             cost: b.cost ?? existing.cost,
-            teacher_name:
-              existing.teacher_name || b.teacher_name || b.teacher?.full_name,
+            live_session_id: existing.live_session_id || b.live_session_id,
           });
         }
       });
 
-      const nextSessions = Array.from(byId.values()).sort((a, b) => {
+      const nextSessions = Array.from(byId.values())
+        .filter((session: any) => {
+          if (session.status === "ended" || session.status === "live") return true;
+          if (!session.status) return true;
+          return (
+            isLearnerClassEligible(session.status) ||
+            session._source === "live"
+          );
+        })
+        .sort((a, b) => {
         const da = new Date(getSessionStartValue(a) || 0).getTime();
         const db = new Date(getSessionStartValue(b) || 0).getTime();
         return db - da;
@@ -732,16 +748,8 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
     setIsPreview(false);
     setPreviewSecondsLeft(null);
     disposeJitsi();
+    setLayoutMode("whiteboard");
     onEnterRoom?.();
-
-    setChatMessages([
-      {
-        id: "sys-1",
-        author: "StudyBuddy",
-        text: "Use the footer for mic, camera and share when connected.",
-        at: new Date().toISOString(),
-      },
-    ]);
 
     if (!shouldJoinCall) return;
 
@@ -848,72 +856,19 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
     }
   };
 
-  const handleMarkAttended = async (session: any) => {
-    const token = authStorage.getAccessToken();
-    if (!token) {
-      setError("Your session has expired. Please sign in again.");
-      return;
-    }
-
-    try {
-      const bookingId =
-        session.session_booking_id ||
-        session.booking_id ||
-        session.session?.id ||
-        session.id;
-
-      await axios.patch(
-        `${FHOST}/api/student/session-bookings/${bookingId}/`,
-        { attended: true },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
-      setSessions((previous: any) =>
-        previous.map((item: any) =>
-          item.id === session.id ? { ...item, attended: true } : item,
-        ),
-      );
-      setSelectedSession((previous: any) =>
-        previous && previous.id === session.id
-          ? { ...previous, attended: true }
-          : previous,
-      );
-    } catch (requestError: any) {
-      setError(
-        requestError.response?.data?.detail ||
-          "We could not update attendance. Please try again.",
-      );
-    }
-  };
-
-  const sendChat = (e: any) => {
-    e.preventDefault();
-    const text = chatInput.trim();
-    if (!text) return;
-
-    if (jitsiApiRef.current && jitsiReady) {
-      try {
-        jitsiApiRef.current.executeCommand("sendChatMessage", text);
-      } catch (err: any) {
-        console.error("Jitsi sendChatMessage failed:", err);
-      }
-    }
-
-    setChatMessages((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}`,
-        author: "You",
-        text,
-        at: new Date().toISOString(),
-      },
-    ]);
-    setChatInput("");
-  };
-
   const renderSessionCard = (session: any) => {
     const status = getSessionStatus(session);
     const withinJoinWindow = isWithinJoinWindow(session, currentTime);
-    const canOpen = status === "live" || (status !== "ended" && withinJoinWindow);
+    const hasLiveSession =
+      session._source === "live" ||
+      Boolean(session.live_session_id) ||
+      Boolean(session._has_live_session);
+    const canOpen = canLearnerJoinLiveClass({
+      status: session.status || (session._source === "live" ? "confirmed" : ""),
+      hasLiveSession,
+      ended: status === "ended",
+      withinJoinWindow: status === "live" || withinJoinWindow,
+    });
     const countdown = status === "upcoming" ? getCountdownLabel(session, currentTime) : null;
     const duration = getDurationLabel(session);
     const teacher = getTeacherLabel(session);
@@ -964,11 +919,16 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
                 type="button"
                 onClick={() => openRoom(session, true)}
                 disabled={!canOpen}
+                title={
+                  !hasLiveSession
+                    ? "Waiting for your teacher to initialize the live session"
+                    : undefined
+                }
                 className={`text-sm font-semibold ${
                   canOpen ? "text-[#015575] hover:underline" : "text-gray-400"
                 }`}
               >
-                Open class →
+                {!hasLiveSession ? "Waiting for teacher" : "Open class →"}
               </button>
             )}
           </div>
@@ -985,7 +945,7 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
 
     return (
       <div className="flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[#f7f8fa]">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-start gap-3">
             <button
               type="button"
@@ -1022,13 +982,16 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={leaveRoom}
-            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-600"
-          >
-            <FaPhoneSlash /> Leave class
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ClassroomLayoutToggle mode={layoutMode} onChange={setLayoutMode} />
+            <button
+              type="button"
+              onClick={leaveRoom}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-red-600"
+            >
+              <FaPhoneSlash /> Leave class
+            </button>
+          </div>
         </header>
 
         {previewSecondsLeft != null && previewSecondsLeft > 0 && (
@@ -1043,8 +1006,9 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
           </div>
         )}
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
-          <section className="flex min-h-0 flex-col overflow-hidden p-2 sm:p-3">
+        <ClassroomRoomLayout
+          mode={layoutMode}
+          whiteboard={
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
               <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-3 py-2">
                 <div className="flex items-center gap-2">
@@ -1089,9 +1053,8 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
                 )}
               </div>
             </div>
-          </section>
-
-          <aside className="flex min-h-0 flex-col overflow-hidden border-t border-gray-200 bg-white lg:border-l lg:border-t-0">
+          }
+          stage={
             <div className="relative shrink-0 bg-[#0f2744] px-3 pb-3 pt-3 text-white">
               <div className="relative aspect-video min-h-[220px] w-full overflow-hidden rounded-xl bg-black/40 sm:min-h-[260px]">
                 {meetingLoading && !jitsiReady && (
@@ -1144,115 +1107,28 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-              {chatMessages.map((msg) => (
-                <div key={msg.id}>
-                  <p className="mb-1 text-xs font-semibold text-gray-700">
-                    {msg.author}
-                  </p>
-                  <div
-                    className={`inline-block max-w-[95%] rounded-2xl px-3 py-2 text-sm leading-relaxed ${
-                      msg.author === "You"
-                        ? "bg-[#e8f7fc] text-gray-800"
-                        : "bg-[#eef2ff] text-gray-700"
-                    }`}
-                  >
-                    {msg.text}
-                  </div>
-                </div>
-              ))}
-            </div>
+          }
+        />
 
-            <form
-              onSubmit={sendChat}
-              className="flex shrink-0 gap-2 border-t border-gray-100 p-3"
-            >
-              <input
-                type="text"
-                value={chatInput}
-                onChange={(e: any) => setChatInput(e.target.value)}
-                placeholder="Message the class..."
-                className="flex-1 rounded-full border border-gray-200 bg-gray-50 px-4 py-2.5 text-sm outline-none focus:border-[#01B0F1] focus:bg-white focus:ring-1 focus:ring-[#01B0F1]"
-              />
-              <button
-                type="submit"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#015575] text-white hover:bg-[#01415e]"
-              >
-                <FaPaperPlane className="text-sm" />
-              </button>
-            </form>
-          </aside>
-        </div>
-
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 bg-white px-4 py-3 sm:px-6">
-          <p className="hidden items-center gap-2 text-sm text-emerald-600 sm:inline-flex">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            {jitsiReady
-              ? "Controls linked to call"
-              : meetingUrl
-                ? "Meeting ready"
-                : "In classroom"}
-          </p>
-
-          <div className="mx-auto flex items-center gap-2 sm:mx-0">
-            <button
-              type="button"
-              onClick={toggleMic}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                micOn
-                  ? "border-gray-200 bg-gray-50 text-gray-700"
-                  : "border-red-500 bg-red-500 text-white"
-              }`}
-              aria-label="Microphone"
-            >
-              <FaMicrophone />
-            </button>
-            <button
-              type="button"
-              onClick={toggleCamera}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                cameraOn
-                  ? "border-gray-200 bg-gray-50 text-gray-700"
-                  : "border-red-500 bg-red-500 text-white"
-              }`}
-              aria-label="Camera"
-            >
-              {cameraOn ? <FaCamera /> : <FaVideoSlash />}
-            </button>
-            <button
-              type="button"
-              onClick={toggleShare}
-              className={`flex h-11 w-11 items-center justify-center rounded-full border ${
-                shareOn
-                  ? "border-[#01B0F1] bg-[#01B0F1] text-white"
-                  : "border-gray-200 bg-gray-50 text-gray-700"
-              }`}
-              aria-label="Share screen"
-            >
-              <FaShareAlt />
-            </button>
-            <button
-              type="button"
-              onClick={leaveRoom}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-red-500 text-white hover:bg-red-600"
-              aria-label="Leave"
-            >
-              <FaPhoneSlash />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!selectedSession.attended && status !== "upcoming" && (
-              <button
-                type="button"
-                onClick={() => handleMarkAttended(selectedSession)}
-                className="rounded-full bg-green-600 px-3 py-2 text-xs font-semibold text-white hover:bg-green-700"
-              >
-                Mark attended
-              </button>
-            )}
-          </div>
-        </footer>
+        <ClassroomControls
+          micOn={micOn}
+          cameraOn={cameraOn}
+          shareOn={shareOn}
+          onToggleMic={toggleMic}
+          onToggleCamera={toggleCamera}
+          onToggleShare={toggleShare}
+          onLeave={leaveRoom}
+          status={
+            <>
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              {jitsiReady
+                ? "Controls linked to call"
+                : meetingUrl
+                  ? "Meeting ready"
+                  : "In classroom"}
+            </>
+          }
+        />
       </div>
     );
   }
@@ -1268,7 +1144,7 @@ const StudentLiveClass = ({ onEnterRoom, onLeaveRoom }: any) => {
             My classes
           </h1>
           <p className="mt-1 text-gray-500">
-            Tap a class to open the live call, chat and whiteboard.
+            Tap a class to open the live call and shared whiteboard.
           </p>
         </div>
         <button
