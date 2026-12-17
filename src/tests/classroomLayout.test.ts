@@ -10,11 +10,14 @@ import {
   ClassroomControls,
   ClassroomLayoutToggle,
   ClassroomRoomLayout,
+  END_CLASS_DIALOG_FOCUSABLE_SELECTOR,
   JAAS_TOOLBAR_BUTTONS,
   assertAuthorizedClassroomAccess,
   canLearnerJoinLiveClass,
+  handleConfirmationDialogKeyDown,
   isLearnerClassEligible,
   isTeacherReviewActionAllowed,
+  restoreFocusToElement,
   switchClassroomLayout,
 } from "@/components/conferencing/classroomLayout";
 
@@ -165,7 +168,7 @@ describe("live classroom layout rendering", () => {
     assert.match(html, />Chat</);
   });
 
-  it("shared footer keeps mic/camera/share/leave reachable in both roles", () => {
+  it("shared footer keeps mic/camera/share toggles and leave action reachable", () => {
     const html = renderToStaticMarkup(
       React.createElement(ClassroomControls, {
         micOn: true,
@@ -178,11 +181,118 @@ describe("live classroom layout rendering", () => {
         status: React.createElement("span", null, "Controls linked to call"),
       }),
     );
-    for (const label of ["Microphone", "Camera", "Share screen", "Leave"]) {
-      assert.match(html, new RegExp(`aria-label="${label}"`));
-    }
+    const button = (testId: string) =>
+      html.match(new RegExp(`<button[^>]*data-testid="${testId}"[^>]*>`))?.[0] || "";
+    const mic = button("classroom-control-mic");
+    const camera = button("classroom-control-camera");
+    const share = button("classroom-control-share");
+    const leave = html.match(/<button[^>]*aria-label="Leave"[^>]*>/)?.[0] || "";
+
+    // Toggle state is exposed programmatically and derived from props.
+    assert.match(mic, /aria-pressed="true"/);
+    assert.match(mic, /aria-label="Microphone on — mute microphone"/);
+    assert.match(camera, /aria-pressed="false"/);
+    assert.match(camera, /aria-label="Camera off — turn camera on"/);
+    assert.match(share, /aria-pressed="false"/);
+    assert.match(share, /aria-label="Screen share off — share screen"/);
+
+    // Leave remains an action, not a toggle.
+    assert.match(leave, /aria-label="Leave"/);
+    assert.doesNotMatch(leave, /aria-pressed/);
     assert.match(html, /Controls linked to call/);
     assert.doesNotMatch(html, /aria-label="Chat"/);
+  });
+
+  it("mic/camera/share aria-pressed and labels flip when parent state changes", () => {
+    const render = (micOn: boolean, cameraOn: boolean, shareOn: boolean) =>
+      renderToStaticMarkup(
+        React.createElement(ClassroomControls, {
+          micOn,
+          cameraOn,
+          shareOn,
+          onToggleMic: () => {},
+          onToggleCamera: () => {},
+          onToggleShare: () => {},
+          onLeave: () => {},
+        }),
+      );
+    const first = render(true, true, true);
+    const second = render(false, false, false);
+    const button = (html: string, testId: string) =>
+      html.match(new RegExp(`<button[^>]*data-testid="${testId}"[^>]*>`))?.[0] || "";
+
+    assert.match(button(first, "classroom-control-mic"), /aria-pressed="true"/);
+    assert.match(button(first, "classroom-control-mic"), /aria-label="Microphone on — mute microphone"/);
+    assert.match(button(second, "classroom-control-mic"), /aria-pressed="false"/);
+    assert.match(button(second, "classroom-control-mic"), /aria-label="Microphone off — unmute microphone"/);
+
+    assert.match(button(first, "classroom-control-camera"), /aria-pressed="true"/);
+    assert.match(button(first, "classroom-control-camera"), /aria-label="Camera on — turn camera off"/);
+    assert.match(button(second, "classroom-control-camera"), /aria-pressed="false"/);
+    assert.match(button(second, "classroom-control-camera"), /aria-label="Camera off — turn camera on"/);
+
+    assert.match(button(first, "classroom-control-share"), /aria-pressed="true"/);
+    assert.match(button(first, "classroom-control-share"), /aria-label="Screen share on — stop sharing screen"/);
+    assert.match(button(second, "classroom-control-share"), /aria-pressed="false"/);
+    assert.match(button(second, "classroom-control-share"), /aria-label="Screen share off — share screen"/);
+  });
+
+  it("confirmation dialog key handler traps Tab/Shift+Tab and cancels on Escape only", () => {
+    const focused: number[] = [];
+    const makeFocusable = (index: number) => ({
+      focus: () => focused.push(index),
+    });
+    const focusables = [makeFocusable(0), makeFocusable(1)];
+
+    let cancelled = 0;
+    let prevented = 0;
+    const onCancel = () => {
+      cancelled += 1;
+    };
+    const options = {
+      focusables,
+      activeElement: focusables[0],
+      onCancel,
+    };
+
+    // Tab from last wraps to first; Shift+Tab from first wraps to last.
+    let ev = { key: "Tab", preventDefault: () => { prevented += 1; } };
+    assert.equal(handleConfirmationDialogKeyDown(ev, { ...options, activeElement: focusables[1] }), "focused");
+    assert.deepEqual(focused, [0]);
+    assert.equal(cancelled, 0);
+
+    ev = { key: "Tab", shiftKey: true, preventDefault: () => { prevented += 1; } };
+    assert.equal(handleConfirmationDialogKeyDown(ev, options), "focused");
+    assert.deepEqual(focused, [0, 1]);
+    assert.equal(cancelled, 0);
+
+    // Tab with focus outside the dialog is pulled back inside.
+    assert.equal(handleConfirmationDialogKeyDown({ key: "Tab", preventDefault: () => {} }, { ...options, activeElement: {} }), "focused");
+    assert.equal(focused[focused.length - 1], 0);
+
+    // Escape cancels via the cancel callback; the key handler has no confirm path.
+    let escapePrevented = 0;
+    const result = handleConfirmationDialogKeyDown(
+      { key: "Escape", preventDefault: () => { escapePrevented += 1; } },
+      { ...options, onCancel: () => { cancelled += 1; } },
+    );
+    assert.equal(result, "cancelled");
+    assert.equal(escapePrevented, 1);
+    assert.equal(cancelled, 1);
+
+    // Other keys are ignored; no navigation or cancel.
+    assert.equal(handleConfirmationDialogKeyDown({ key: "Enter" }, options), "ignored");
+    assert.equal(cancelled, 1);
+    assert.equal(prevented, 2);
+    assert.match(END_CLASS_DIALOG_FOCUSABLE_SELECTOR, /button:not\(\[disabled\]\)/);
+  });
+
+  it("restoreFocusToElement safely returns focus to the invoking control", () => {
+    let focused = 0;
+    restoreFocusToElement({ focus: () => { focused += 1; } });
+    assert.equal(focused, 1);
+    assert.doesNotThrow(() => restoreFocusToElement(null));
+    assert.doesNotThrow(() => restoreFocusToElement({ focus: () => { throw new Error("detached"); } }));
   });
 });
 
@@ -261,5 +371,25 @@ describe("classroom component wiring invariants", () => {
   it("student room does not render a self-attendance control (teacher/admin only in backend)", () => {
     assert.doesNotMatch(studentSource, /Mark attended/);
     assert.doesNotMatch(studentSource, /handleMarkAttended/);
+  });
+
+  it("teacher End class dialog manages focus, restores trigger, and Escape cancels without complete", () => {
+    assert.match(teacherSource, /handleConfirmationDialogKeyDown/);
+    assert.match(teacherSource, /restoreFocusToElement/);
+    assert.match(teacherSource, /endCancelRef\.current\?\.focus\(\)/);
+    assert.match(teacherSource, /role="dialog"/);
+    assert.match(teacherSource, /aria-modal="true"/);
+    assert.match(teacherSource, /ref=\{endDialogRef\}/);
+    assert.match(teacherSource, /ref=\{endCancelRef\}/);
+    assert.match(teacherSource, /requestEndClass\(roomSession\.id, event\.currentTarget\)/);
+    assert.match(teacherSource, /Confirm end class/);
+
+    const effectStart = teacherSource.indexOf("if (!pendingEndSessionId) return undefined;");
+    const effectEnd = teacherSource.indexOf("}, [pendingEndSessionId]);");
+    assert.ok(effectStart > -1 && effectEnd > effectStart);
+    const keyEffectBlock = teacherSource.slice(effectStart, effectEnd);
+    assert.match(keyEffectBlock, /onCancel:\s*\(\)\s*=>\s*setPendingEndSessionId\(null\)/);
+    assert.doesNotMatch(keyEffectBlock, /handleEndClass\(/);
+    assert.doesNotMatch(keyEffectBlock, /setPendingEndSessionId\(null\)[\s\S]*handleEndClass/);
   });
 });

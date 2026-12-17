@@ -242,6 +242,67 @@ export function ClassroomRoomLayout({ mode, whiteboard, stage }: ClassroomRoomLa
   );
 }
 
+/**
+ * Keyboard/focus helpers for confirmation dialogs (e.g. teacher End class).
+ * Pure and dependency-free so focus-trap behaviour can be unit tested without
+ * a browser DOM while still being used by the live modal.
+ */
+export const END_CLASS_DIALOG_FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export interface DialogKeyEventLike {
+  key: string;
+  shiftKey?: boolean;
+  preventDefault?: () => void;
+}
+
+export interface ConfirmationDialogKeyOptions {
+  focusables: Array<{ focus: () => void }>;
+  activeElement?: unknown;
+  onCancel: () => void;
+  onFocusChange?: (index: number) => void;
+}
+
+export function handleConfirmationDialogKeyDown(
+  event: DialogKeyEventLike,
+  options: ConfirmationDialogKeyOptions,
+): "cancelled" | "focused" | "ignored" {
+  if (event.key === "Escape") {
+    event.preventDefault?.();
+    options.onCancel();
+    return "cancelled";
+  }
+  if (event.key !== "Tab") return "ignored";
+  const focusables = options.focusables || [];
+  if (focusables.length === 0) return "ignored";
+  event.preventDefault?.();
+  const activeIndex = focusables.findIndex(
+    (el) => el === options.activeElement,
+  );
+  const nextIndex = event.shiftKey
+    ? activeIndex <= 0
+      ? focusables.length - 1
+      : activeIndex - 1
+    : activeIndex < 0 || activeIndex >= focusables.length - 1
+      ? 0
+      : activeIndex + 1;
+  focusables[nextIndex].focus();
+  options.onFocusChange?.(nextIndex);
+  return "focused";
+}
+
+export function restoreFocusToElement(
+  element: { focus?: () => void } | null | undefined,
+): void {
+  if (element && typeof element.focus === "function") {
+    try {
+      element.focus();
+    } catch {
+      // Target may have been unmounted when the dialog closed.
+    }
+  }
+}
+
 export interface ClassroomControlsProps {
   micOn: boolean;
   cameraOn: boolean;
@@ -285,7 +346,11 @@ export function ClassroomControls({
         {
           type: "button",
           onClick: onToggleMic,
-          "aria-label": "Microphone",
+          "aria-label": micOn
+            ? "Microphone on — mute microphone"
+            : "Microphone off — unmute microphone",
+          "aria-pressed": micOn,
+          "data-testid": "classroom-control-mic",
           className: `flex h-11 w-11 items-center justify-center rounded-full border ${
             micOn
               ? "border-gray-200 bg-gray-50 text-gray-700"
@@ -299,7 +364,11 @@ export function ClassroomControls({
         {
           type: "button",
           onClick: onToggleCamera,
-          "aria-label": "Camera",
+          "aria-label": cameraOn
+            ? "Camera on — turn camera off"
+            : "Camera off — turn camera on",
+          "aria-pressed": cameraOn,
+          "data-testid": "classroom-control-camera",
           className: `flex h-11 w-11 items-center justify-center rounded-full border ${
             cameraOn
               ? "border-gray-200 bg-gray-50 text-gray-700"
@@ -313,7 +382,11 @@ export function ClassroomControls({
         {
           type: "button",
           onClick: onToggleShare,
-          "aria-label": "Share screen",
+          "aria-label": shareOn
+            ? "Screen share on — stop sharing screen"
+            : "Screen share off — share screen",
+          "aria-pressed": shareOn,
+          "data-testid": "classroom-control-share",
           className: `flex h-11 w-11 items-center justify-center rounded-full border ${
             shareOn
               ? "border-[#01B0F1] bg-[#01B0F1] text-white"

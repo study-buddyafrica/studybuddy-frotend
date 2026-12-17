@@ -17,8 +17,11 @@ import {
   ClassroomControls,
   ClassroomLayoutToggle,
   ClassroomRoomLayout,
+  END_CLASS_DIALOG_FOCUSABLE_SELECTOR,
   JAAS_TOOLBAR_BUTTONS,
   assertAuthorizedClassroomAccess,
+  handleConfirmationDialogKeyDown,
+  restoreFocusToElement,
   type ClassroomLayoutMode,
 } from "@/components/conferencing/classroomLayout";
 import { formatEATDateTime } from "@/utils/dateUtils";
@@ -128,6 +131,9 @@ const LiveClass = ({ userInfo }: any) => {
   const jitsiApiRef = useRef<any>(null);
   const jitsiContainerRef = useRef<any>(null);
   const bookingByLiveSessionRef = useRef<Record<string, string>>({});
+  const endDialogRef = useRef<HTMLDivElement | null>(null);
+  const endCancelRef = useRef<HTMLButtonElement | null>(null);
+  const endTriggerRef = useRef<HTMLElement | null>(null);
 
   const disposeJitsi = useCallback(() => {
     if (jitsiApiRef.current) {
@@ -489,10 +495,40 @@ const LiveClass = ({ userInfo }: any) => {
     }
   };
 
-  const requestEndClass = (sessionId: any) => {
+  const requestEndClass = (sessionId: any, trigger?: HTMLElement | null) => {
     if (!sessionId) return;
+    const active =
+      trigger ||
+      (typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null);
+    endTriggerRef.current = active;
     setPendingEndSessionId(sessionId);
   };
+
+  useEffect(() => {
+    if (!pendingEndSessionId) return undefined;
+    endCancelRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const dialog = endDialogRef.current;
+      if (!dialog) return;
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(END_CLASS_DIALOG_FOCUSABLE_SELECTOR),
+      );
+      handleConfirmationDialogKeyDown(event, {
+        focusables,
+        activeElement: document.activeElement,
+        onCancel: () => setPendingEndSessionId(null),
+      });
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      restoreFocusToElement(endTriggerRef.current);
+    };
+  }, [pendingEndSessionId]);
 
   const handleEndClass = async (sessionId: any) => {
     if (!sessionId) return;
@@ -679,7 +715,7 @@ const LiveClass = ({ userInfo }: any) => {
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => requestEndClass(roomSession.id)}
+                onClick={(event) => requestEndClass(roomSession.id, event.currentTarget)}
                 className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
               >
                 End class
@@ -962,7 +998,7 @@ const LiveClass = ({ userInfo }: any) => {
                           </h3>
                           <button
                             type="button"
-                            onClick={() => requestEndClass(session.id)}
+                            onClick={(event) => requestEndClass(session.id, event.currentTarget)}
                             className="rounded-lg bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700"
                             disabled={loading}
                           >
@@ -1022,7 +1058,10 @@ const LiveClass = ({ userInfo }: any) => {
           aria-modal="true"
           aria-labelledby="end-class-confirm-title"
         >
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 font-josefin">
+          <div
+            ref={endDialogRef}
+            className="w-full max-w-md rounded-2xl bg-white p-6 font-josefin"
+          >
             <h2
               id="end-class-confirm-title"
               className="font-lilita text-xl text-[#015575]"
@@ -1038,6 +1077,7 @@ const LiveClass = ({ userInfo }: any) => {
             <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
+                ref={endCancelRef}
                 onClick={() => setPendingEndSessionId(null)}
                 disabled={loading}
                 className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
@@ -1083,7 +1123,7 @@ const LiveClass = ({ userInfo }: any) => {
               {meetingData.id && (
                 <button
                   type="button"
-                  onClick={() => requestEndClass(meetingData.id)}
+                  onClick={(event) => requestEndClass(meetingData.id, event.currentTarget)}
                   className="w-full rounded-xl bg-red-600 py-2 text-white hover:bg-red-700"
                 >
                   End class
