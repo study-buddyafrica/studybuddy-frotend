@@ -2,12 +2,12 @@
 
 import React from "react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
-import StudentDashboard from "@/features/students/components/StudentDashboard";
+import StudentWorkspace from "@/features/students/workspace/StudentWorkspace";
 
 export default function StudentDashboardPage() {
   return (
     <ProtectedRoute requiredRole="student">
-      <StudentDashboard />
+      <StudentWorkspace section="overview" />
     </ProtectedRoute>
   );
 }
